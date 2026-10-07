@@ -1,0 +1,140 @@
+import { useState, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Users, FileText, Shield, CreditCard, UserCog, MessageSquareWarning } from 'lucide-react';
+import { TeacherManagement } from './TeacherManagement';
+import { AdmissionEnquiries } from './AdmissionEnquiries/AdmissionEnquiries';
+import { FeeManagement } from './FeeManagement/FeeManagement';
+import { StudentAccountManagement } from './StudentAccountManagement/StudentAccountManagement';
+import { ComplaintManagement } from './ComplaintManagement/ComplaintManagement';
+import './AdminPortal.css';
+
+type AdminTab = 'teachers' | 'admissions' | 'fees' | 'student-accounts' | 'complaints';
+
+export function AdminPortal() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // Determine active tab from URL path
+  const getInitialTab = (): AdminTab => {
+    if (location.pathname.includes('/complaints')) return 'complaints';
+    if (location.pathname.includes('/fees')) return 'fees';
+    if (location.pathname.includes('/admissions')) return 'admissions';
+    if (location.pathname.includes('/students')) return 'student-accounts';
+    return 'teachers';
+  };
+
+  const [activeTab, setActiveTab] = useState<AdminTab>(getInitialTab);
+
+  useEffect(() => {
+    setActiveTab(getInitialTab());
+  }, [location.pathname]);
+
+  const handleTabChange = (tab: AdminTab) => {
+    setActiveTab(tab);
+    if (tab === 'teachers') {
+      navigate('/admin/teachers', { replace: true });
+    } else if (tab === 'admissions') {
+      navigate('/admin/admissions', { replace: true });
+    } else if (tab === 'fees') {
+      navigate('/admin/fees', { replace: true });
+    } else if (tab === 'complaints') {
+      navigate('/admin/complaints', { replace: true });
+    } else {
+      navigate('/admin/students', { replace: true });
+    }
+  };
+
+  return (
+    <div className="admin-portal-dashboard page-container">
+      {/* Top Portal Navigation Tabs */}
+      <div className="admin-portal-tabs">
+        <div className="admin-portal-tabs__brand">
+          <Shield size={20} className="admin-portal-tabs__brand-icon" />
+          <span>Admin Portal</span>
+        </div>
+
+        <div className="admin-portal-tabs__nav" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'teachers'}
+            className={`admin-portal-tab ${
+              activeTab === 'teachers' ? 'admin-portal-tab--active' : ''
+            }`}
+            onClick={() => handleTabChange('teachers')}
+          >
+            <Users size={18} />
+            <span>Teacher Management</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'admissions'}
+            className={`admin-portal-tab ${
+              activeTab === 'admissions' ? 'admin-portal-tab--active' : ''
+            }`}
+            onClick={() => handleTabChange('admissions')}
+          >
+            <FileText size={18} />
+            <span>Admission Enquiries</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'fees'}
+            className={`admin-portal-tab ${
+              activeTab === 'fees' ? 'admin-portal-tab--active' : ''
+            }`}
+            onClick={() => handleTabChange('fees')}
+          >
+            <CreditCard size={18} />
+            <span>Fee Management</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'complaints'}
+            className={`admin-portal-tab ${
+              activeTab === 'complaints' ? 'admin-portal-tab--active' : ''
+            }`}
+            onClick={() => handleTabChange('complaints')}
+          >
+            <MessageSquareWarning size={18} />
+            <span>Complaints</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'student-accounts'}
+            className={`admin-portal-tab ${
+              activeTab === 'student-accounts' ? 'admin-portal-tab--active' : ''
+            }`}
+            onClick={() => handleTabChange('student-accounts')}
+          >
+            <UserCog size={18} />
+            <span>Student Accounts</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Tab Panels */}
+      <div className="admin-portal-content">
+        {activeTab === 'teachers' ? (
+          <TeacherManagement />
+        ) : activeTab === 'admissions' ? (
+          <AdmissionEnquiries />
+        ) : activeTab === 'fees' ? (
+          <FeeManagement />
+        ) : activeTab === 'complaints' ? (
+          <ComplaintManagement />
+        ) : (
+          <StudentAccountManagement />
+        )}
+      </div>
+    </div>
+  );
+}

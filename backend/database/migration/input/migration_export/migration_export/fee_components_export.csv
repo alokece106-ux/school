@@ -1,0 +1,20 @@
+fee_component_id,fee_structure_id,component_name,component_type,amount,frequency,applicable_month,mandatory,active,updated_at
+admission_fee,*,Admission / Composite Fee,admission_fee,,one_time,,f,t,
+old_dues,*,Old Fee / Previous Dues,old_dues,,ad_hoc,,f,t,
+1-monthly,1,Monthly Tuition Fee,monthly_fee,450,monthly,,t,t,2026-07-06 04:54:59.944+00
+10-monthly,10,Monthly Tuition Fee,monthly_fee,500,monthly,,t,t,2026-07-15 06:50:34.304+00
+11A-monthly,11A,Monthly Tuition Fee,monthly_fee,550,monthly,,t,t,2026-06-25 05:05:06.598+00
+11S-monthly,11S,Monthly Tuition Fee,monthly_fee,700,monthly,,t,t,2026-06-25 05:05:35.154+00
+12A-monthly,12A,Monthly Tuition Fee,monthly_fee,550,monthly,,t,t,2026-06-25 05:05:50.673+00
+12S-monthly,12S,Monthly Tuition Fee,monthly_fee,700,monthly,,t,t,2026-06-25 05:06:27.266+00
+2-monthly,2,Monthly Tuition Fee,monthly_fee,450,monthly,,t,t,2026-06-25 05:03:35.517+00
+3-monthly,3,Monthly Tuition Fee,monthly_fee,450,monthly,,t,t,2026-06-25 05:03:41.738+00
+4-monthly,4,Monthly Tuition Fee,monthly_fee,450,monthly,,t,t,2026-06-25 05:03:47.261+00
+5-monthly,5,Monthly Tuition Fee,monthly_fee,450,monthly,,t,t,2026-06-25 05:03:52.82+00
+6-monthly,6,Monthly Tuition Fee,monthly_fee,500,monthly,,t,t,2026-06-25 05:04:01.19+00
+7-monthly,7,Monthly Tuition Fee,monthly_fee,500,monthly,,t,t,2026-06-25 05:04:10.755+00
+8-monthly,8,Monthly Tuition Fee,monthly_fee,500,monthly,,t,t,2026-06-02 15:52:40.523+00
+9-monthly,9,Monthly Tuition Fee,monthly_fee,500,monthly,,t,t,2026-06-25 05:04:12.395+00
+LKG-monthly,LKG,Monthly Tuition Fee,monthly_fee,400,monthly,,t,t,2026-07-25 06:47:59.085+00
+NUR-monthly,NUR,Monthly Tuition Fee,monthly_fee,400,monthly,,t,t,2026-06-25 05:03:11.221+00
+UKG-monthly,UKG,Monthly Tuition Fee,monthly_fee,400,monthly,,t,t,2026-06-25 05:03:02.846+00

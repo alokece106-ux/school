@@ -1,0 +1,94 @@
+/* ============================================
+   JPID PUBLIC SCHOOL — Admin Portal Styles
+   ============================================ */
+
+.admin-portal-dashboard {
+  padding-top: calc(var(--navbar-height) + var(--space-6));
+  padding-bottom: var(--space-16);
+  max-width: var(--container-max);
+  margin-inline: auto;
+}
+
+.admin-portal-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: var(--radius-xl);
+  padding: var(--space-3) var(--space-6);
+  margin-bottom: var(--space-8);
+  box-shadow: var(--shadow-sm);
+  flex-wrap: wrap;
+}
+
+[data-theme="dark"] .admin-portal-tabs {
+  background: hsl(220, 40%, 13%);
+  border-color: hsla(0, 0%, 100%, 0.1);
+}
+
+.admin-portal-tabs__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--color-primary);
+}
+
+[data-theme="dark"] .admin-portal-tabs__brand {
+  color: var(--color-accent);
+}
+
+.admin-portal-tabs__brand-icon {
+  color: var(--color-secondary);
+}
+
+.admin-portal-tabs__nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  background: var(--color-surface-alt, #f1f5f9);
+  padding: 4px;
+  border-radius: var(--radius-lg);
+}
+
+[data-theme="dark"] .admin-portal-tabs__nav {
+  background: hsl(220, 45%, 10%);
+}
+
+.admin-portal-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-md);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  transition: all 0.2s ease;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+}
+
+.admin-portal-tab:hover {
+  color: var(--color-text-main);
+}
+
+.admin-portal-tab--active {
+  background: var(--color-surface, #ffffff);
+  color: var(--color-secondary);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="dark"] .admin-portal-tab--active {
+  background: hsl(220, 40%, 15%);
+  color: var(--color-accent);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.admin-portal-content {
+  width: 100%;
+}

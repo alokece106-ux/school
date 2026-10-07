@@ -1,0 +1,408 @@
+/* ============================================
+   JPID PUBLIC SCHOOL — Admin Admission Enquiries Styles
+   ============================================ */
+
+.admin-admissions {
+  width: 100%;
+}
+
+.admin-admissions__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-6);
+  margin-bottom: var(--space-6);
+  flex-wrap: wrap;
+}
+
+.admin-admissions__title {
+  font-size: 1.85rem;
+  font-weight: 700;
+  color: var(--color-text-main);
+  margin-bottom: var(--space-1);
+}
+
+.admin-admissions__subtitle {
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+}
+
+.admin-admissions__refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border, #cbd5e1);
+  background: var(--color-surface);
+  color: var(--color-text-main);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.admin-admissions__refresh-btn:hover {
+  background: var(--color-surface-alt);
+}
+
+/* Toolbar */
+.admin-admissions__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+  background: var(--color-surface);
+  padding: var(--space-4) var(--space-6);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border, #e2e8f0);
+  flex-wrap: wrap;
+}
+
+[data-theme="dark"] .admin-admissions__toolbar {
+  background: hsl(220, 40%, 13%);
+  border-color: hsla(0, 0%, 100%, 0.1);
+}
+
+.admin-admissions__search {
+  position: relative;
+  flex: 1;
+  min-width: 260px;
+}
+
+.admin-admissions__search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-muted);
+}
+
+.admin-admissions__search-input {
+  width: 100%;
+  padding: var(--space-2) var(--space-3) var(--space-2) 38px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border, #cbd5e1);
+  background: var(--color-bg-surface, #ffffff);
+  color: var(--color-text-main);
+  font-size: 0.9375rem;
+}
+
+.admin-admissions__filter-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.admin-admissions__filter-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.admin-admissions__select {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border, #cbd5e1);
+  background: var(--color-bg-surface, #ffffff);
+  color: var(--color-text-main);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.admin-admissions__count {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+/* Table */
+.admin-admissions__table-wrap {
+  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border, #e2e8f0);
+  box-shadow: var(--shadow-sm);
+  overflow-x: auto;
+}
+
+[data-theme="dark"] .admin-admissions__table-wrap {
+  background: hsl(220, 40%, 13%);
+  border-color: hsla(0, 0%, 100%, 0.08);
+}
+
+.admin-admissions__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.admin-admissions__table th {
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-surface-alt, #f8fafc);
+  color: var(--color-text-main);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--color-border, #cbd5e1);
+}
+
+[data-theme="dark"] .admin-admissions__table th {
+  background: hsl(220, 45%, 10%);
+  border-bottom-color: hsla(0, 0%, 100%, 0.1);
+}
+
+.admin-admissions__table td {
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--color-border, #f1f5f9);
+  color: var(--color-text-secondary);
+  vertical-align: middle;
+}
+
+[data-theme="dark"] .admin-admissions__table td {
+  border-bottom-color: hsla(0, 0%, 100%, 0.05);
+}
+
+.admin-admissions__id-badge {
+  display: inline-block;
+  font-family: var(--font-mono, monospace);
+  font-weight: 700;
+  color: var(--color-secondary);
+  background: hsla(220, 65%, 38%, 0.1);
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.admin-admissions__student-name {
+  color: var(--color-text-main);
+  display: block;
+}
+
+.admin-admissions__meta-sub {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.admin-admissions__class-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  background: hsla(42, 78%, 55%, 0.15);
+  color: var(--color-accent-dark);
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+[data-theme="dark"] .admin-admissions__class-pill {
+  color: var(--color-accent-light);
+}
+
+.admin-admissions__parent-names {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.admin-admissions__phone-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.admin-admissions__phone-link:hover {
+  text-decoration: underline;
+}
+
+.admin-admissions__aadhaar-masked {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.admin-admissions__date {
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+/* Status Select */
+.admin-admissions__status-select {
+  padding: 4px 8px;
+  border-radius: var(--radius-full);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border: 1px solid var(--color-border, #cbd5e1);
+  background: var(--color-bg-surface);
+  cursor: pointer;
+}
+
+.admin-admissions__status-select--new {
+  color: #2563eb;
+  background: hsla(217, 91%, 60%, 0.12);
+  border-color: hsla(217, 91%, 60%, 0.3);
+}
+
+.admin-admissions__status-select--contacted {
+  color: #d97706;
+  background: hsla(37, 91%, 55%, 0.12);
+  border-color: hsla(37, 91%, 55%, 0.3);
+}
+
+.admin-admissions__status-select--under-review {
+  color: #7c3aed;
+  background: hsla(262, 83%, 58%, 0.12);
+  border-color: hsla(262, 83%, 58%, 0.3);
+}
+
+.admin-admissions__status-select--admitted {
+  color: #16a34a;
+  background: hsla(142, 71%, 45%, 0.12);
+  border-color: hsla(142, 71%, 45%, 0.3);
+}
+
+.admin-admissions__status-select--rejected,
+.admin-admissions__status-select--closed {
+  color: #ef4444;
+  background: hsla(0, 84%, 60%, 0.12);
+  border-color: hsla(0, 84%, 60%, 0.3);
+}
+
+/* Actions */
+.admin-admissions__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.admin-admissions__action-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.admin-admissions__action-btn--view {
+  color: var(--color-secondary);
+}
+
+.admin-admissions__action-btn--view:hover {
+  background: hsla(220, 65%, 38%, 0.1);
+}
+
+.admin-admissions__action-btn--delete {
+  color: #ef4444;
+}
+
+.admin-admissions__action-btn--delete:hover {
+  background: hsla(0, 84%, 60%, 0.1);
+}
+
+/* Empty & Loading */
+.admin-admissions__empty,
+.admin-admissions__loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-16) var(--space-6);
+  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border, #e2e8f0);
+  text-align: center;
+  gap: var(--space-2);
+}
+
+/* Protected Detail Modal */
+.admin-modal--lg {
+  max-width: 680px;
+}
+
+.admin-detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.admin-detail-card {
+  background: var(--color-surface-alt, #f8fafc);
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4) var(--space-5);
+}
+
+[data-theme="dark"] .admin-detail-card {
+  background: hsl(220, 42%, 10%);
+  border-color: hsla(0, 0%, 100%, 0.08);
+}
+
+.admin-detail-card h3 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-secondary);
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px dashed var(--color-border, #cbd5e1);
+}
+
+.admin-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+
+.admin-detail-grid label {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  display: block;
+  margin-bottom: 2px;
+}
+
+.admin-detail-grid p {
+  font-size: 0.9375rem;
+  color: var(--color-text-main);
+}
+
+.admin-detail__aadhaar {
+  font-family: var(--font-mono, monospace);
+  font-weight: 700;
+  color: #16a34a;
+}
+
+.admin-modal__btn-secondary {
+  padding: 8px 20px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border, #cbd5e1);
+  background: var(--color-surface);
+  color: var(--color-text-main);
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.admin-modal__btn-danger {
+  padding: 8px 20px;
+  border-radius: var(--radius-md);
+  background: #ef4444;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+}

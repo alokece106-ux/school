@@ -1,0 +1,50 @@
+/* ============================================
+   JPID PUBLIC SCHOOL — Section Placeholder
+   ============================================ */
+
+.section-placeholder {
+  padding: var(--space-16) 0;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.section-placeholder--alt {
+  background: var(--color-surface-alt);
+}
+
+.section-placeholder__inner {
+  text-align: center;
+}
+
+.section-placeholder__label {
+  display: inline-block;
+  padding: var(--space-1) var(--space-4);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--color-text-muted);
+  background: var(--color-surface-alt);
+  border-radius: var(--radius-full);
+  margin-bottom: var(--space-4);
+  border: 1px solid var(--color-border-light);
+}
+
+.section-placeholder--alt .section-placeholder__label {
+  background: var(--color-surface);
+}
+
+.section-placeholder__title {
+  font-family: var(--font-heading);
+  font-size: clamp(1.3rem, 2.5vw, 1.75rem);
+  font-weight: 700;
+  color: var(--color-text);
+  margin-bottom: var(--space-4);
+}
+
+.section-placeholder__bar {
+  width: 48px;
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-light));
+  border-radius: var(--radius-full);
+  margin: 0 auto;
+}

@@ -1,0 +1,422 @@
+/* ============================================
+   JPID PUBLIC SCHOOL — Admin Teacher Management Styles
+   ============================================ */
+
+.admin-teachers {
+  padding-top: calc(var(--navbar-height) + var(--space-8));
+  padding-bottom: var(--space-16);
+  max-width: var(--container-max);
+  margin-inline: auto;
+}
+
+.admin-teachers__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-6);
+  margin-bottom: var(--space-8);
+  flex-wrap: wrap;
+}
+
+.admin-teachers__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  background: hsla(220, 65%, 38%, 0.1);
+  color: var(--color-secondary);
+  border-radius: var(--radius-full);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  margin-bottom: var(--space-2);
+}
+
+.admin-teachers__title {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--color-text-main);
+  margin-bottom: var(--space-1);
+}
+
+.admin-teachers__subtitle {
+  color: var(--color-text-muted);
+}
+
+.admin-teachers__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+  background: var(--color-surface);
+  padding: var(--space-4) var(--space-6);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border, #e2e8f0);
+}
+
+[data-theme="dark"] .admin-teachers__toolbar {
+  background: hsl(220, 40%, 13%);
+  border-color: hsla(0, 0%, 100%, 0.1);
+}
+
+.admin-teachers__search {
+  position: relative;
+  flex: 1;
+  max-width: 380px;
+}
+
+.admin-teachers__search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-muted);
+}
+
+.admin-teachers__search-input {
+  width: 100%;
+  padding: var(--space-2) var(--space-3) var(--space-2) 38px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border, #cbd5e1);
+  background: var(--color-bg-surface, #ffffff);
+  color: var(--color-text-main);
+  font-size: 0.9375rem;
+}
+
+.admin-teachers__count {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+/* Table */
+.admin-teachers__table-wrap {
+  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border, #e2e8f0);
+  box-shadow: var(--shadow-sm);
+  overflow-x: auto;
+}
+
+[data-theme="dark"] .admin-teachers__table-wrap {
+  background: hsl(220, 40%, 13%);
+  border-color: hsla(0, 0%, 100%, 0.08);
+}
+
+.admin-teachers__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  text-align: left;
+}
+
+.admin-teachers__table th {
+  padding: var(--space-4) var(--space-6);
+  background: var(--color-surface-alt);
+  color: var(--color-text-main);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--color-border, #cbd5e1);
+}
+
+[data-theme="dark"] .admin-teachers__table th {
+  background: hsl(220, 45%, 10%);
+  border-bottom-color: hsla(0, 0%, 100%, 0.1);
+}
+
+.admin-teachers__table td {
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--color-border, #f1f5f9);
+  color: var(--color-text-secondary);
+  vertical-align: middle;
+}
+
+[data-theme="dark"] .admin-teachers__table td {
+  border-bottom-color: hsla(0, 0%, 100%, 0.05);
+}
+
+.tr--inactive {
+  opacity: 0.6;
+  background: hsla(0, 0%, 0%, 0.02);
+}
+
+/* Cells */
+.admin-teachers__avatar-cell {
+  position: relative;
+  width: 44px;
+  height: 44px;
+}
+
+.admin-teachers__avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  object-fit: cover;
+  border: 2px solid var(--color-accent);
+}
+
+.admin-teachers__initials {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: var(--color-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.9375rem;
+}
+
+.admin-teachers__photo-btn {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-full);
+  background: var(--color-secondary);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.admin-teachers__name {
+  color: var(--color-text-main);
+}
+
+.admin-teachers__subject-pill {
+  display: inline-block;
+  padding: 2px 10px;
+  background: hsla(42, 78%, 55%, 0.15);
+  color: var(--color-accent-dark);
+  border-radius: var(--radius-full);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+[data-theme="dark"] .admin-teachers__subject-pill {
+  color: var(--color-accent-light);
+}
+
+.admin-teachers__contact-cell {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.8125rem;
+}
+
+.admin-teachers__status-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-teachers__status-btn--active {
+  background: hsla(142, 71%, 45%, 0.15);
+  color: #16a34a;
+}
+
+.admin-teachers__status-btn--inactive {
+  background: hsla(0, 84%, 60%, 0.15);
+  color: #ef4444;
+}
+
+.admin-teachers__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.admin-teachers__action-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s ease;
+}
+
+.admin-teachers__action-btn--edit {
+  color: var(--color-secondary);
+}
+
+.admin-teachers__action-btn--edit:hover {
+  background: hsla(220, 65%, 38%, 0.1);
+}
+
+.admin-teachers__action-btn--delete {
+  color: #ef4444;
+}
+
+.admin-teachers__action-btn--delete:hover {
+  background: hsla(0, 84%, 60%, 0.1);
+}
+
+.admin-btn-danger {
+  background-color: #ef4444 !important;
+  border-color: #ef4444 !important;
+  color: #ffffff !important;
+}
+
+/* Modals */
+.admin-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+}
+
+.admin-modal {
+  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  width: 100%;
+  max-width: 600px;
+  box-shadow: var(--shadow-xl);
+  overflow: hidden;
+  border: 1px solid var(--color-border, #cbd5e1);
+}
+
+[data-theme="dark"] .admin-modal {
+  background: hsl(220, 40%, 13%);
+  border-color: hsla(0, 0%, 100%, 0.15);
+}
+
+.admin-modal--sm {
+  max-width: 440px;
+}
+
+.admin-modal__header {
+  padding: var(--space-6);
+  border-bottom: 1px solid var(--color-border, #e2e8f0);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+[data-theme="dark"] .admin-modal__header {
+  border-bottom-color: hsla(0, 0%, 100%, 0.1);
+}
+
+.admin-modal__header h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-text-main);
+}
+
+.admin-modal__close {
+  color: var(--color-text-muted);
+}
+
+.admin-modal__form,
+.admin-modal__body {
+  padding: var(--space-6);
+}
+
+.admin-modal__error {
+  padding: var(--space-3);
+  background: hsla(0, 84%, 60%, 0.12);
+  color: #ef4444;
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-4);
+  font-size: 0.875rem;
+}
+
+.admin-form-group {
+  margin-bottom: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.admin-form-group label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-main);
+}
+
+.admin-form-group input,
+.admin-form-group textarea {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border, #cbd5e1);
+  background: var(--color-bg-surface, #ffffff);
+  color: var(--color-text-main);
+  font-size: 0.9375rem;
+}
+
+.admin-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.admin-modal__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border, #e2e8f0);
+}
+
+[data-theme="dark"] .admin-modal__actions {
+  border-top-color: hsla(0, 0%, 100%, 0.1);
+}
+
+.admin-photo-dropzone {
+  width: 100%;
+  height: 180px;
+  border: 2px dashed var(--color-border, #cbd5e1);
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: hidden;
+  background: var(--color-surface-alt);
+}
+
+.admin-photo-preview {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.admin-photo-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.admin-teachers__loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-16);
+  gap: var(--space-3);
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}

@@ -1,0 +1,337 @@
+/* ============================================
+   JPID PUBLIC SCHOOL — Student Profile Styles
+   ============================================ */
+
+.student-profile {
+  padding-top: calc(var(--navbar-height) + var(--space-8));
+  padding-bottom: var(--space-16);
+  max-width: var(--container-max);
+  margin-inline: auto;
+}
+
+.student-profile__header {
+  margin-bottom: var(--space-8);
+}
+
+.student-profile__title {
+  font-family: var(--font-heading);
+  font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+  font-weight: 800;
+  color: var(--color-text);
+  margin-bottom: var(--space-1);
+}
+
+.student-profile__subtitle {
+  font-size: 0.95rem;
+  color: var(--color-text-secondary);
+}
+
+/* ---------- Alerts ---------- */
+.student-profile__alert {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: 0.9rem;
+  margin-bottom: var(--space-6);
+  animation: fadeIn 0.3s ease-out;
+}
+
+.student-profile__alert--success {
+  background: hsla(142, 70%, 45%, 0.12);
+  color: #10b981;
+  border: 1px solid hsla(142, 70%, 45%, 0.3);
+}
+
+.student-profile__alert--error {
+  background: hsla(0, 84%, 60%, 0.12);
+  color: #ef4444;
+  border: 1px solid hsla(0, 84%, 60%, 0.3);
+}
+
+/* ---------- Layout Grid ---------- */
+.student-profile__layout {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: var(--space-8);
+  align-items: start;
+}
+
+/* ---------- Photo Card ---------- */
+.student-profile__photo-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.student-profile__card-title {
+  font-family: var(--font-heading);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  align-self: flex-start;
+  margin-bottom: var(--space-6);
+}
+
+.student-profile__avatar-container {
+  width: 140px;
+  height: 140px;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  border: 4px solid var(--color-accent);
+  box-shadow: var(--shadow-md);
+  margin-bottom: var(--space-4);
+  background: var(--color-surface-alt);
+}
+
+.student-profile__avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.student-profile__avatar-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--color-primary-light) 0%, var(--color-primary) 100%);
+  color: var(--color-accent);
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 2.8rem;
+}
+
+.student-profile__photo-note {
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-6);
+}
+
+.student-profile__photo-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* ---------- Info Card ---------- */
+.student-profile__info-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-8);
+  box-shadow: var(--shadow-sm);
+}
+
+.student-profile__card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+}
+
+.student-profile__managed-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  background: hsla(0, 0%, 50%, 0.1);
+  color: var(--color-text-secondary);
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.student-profile__school-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: hsla(42, 78%, 55%, 0.12);
+  border: 1px solid hsla(42, 70%, 42%, 0.3);
+  border-radius: var(--radius-md);
+  color: hsl(220, 50%, 15%);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  margin-bottom: var(--space-6);
+  font-weight: 500;
+}
+
+[data-theme="dark"] .student-profile__school-notice {
+  background: hsla(42, 78%, 55%, 0.1);
+  border-color: hsla(42, 78%, 55%, 0.25);
+  color: hsl(220, 15%, 92%);
+}
+
+.student-profile__notice-icon {
+  color: var(--color-accent-dark);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+[data-theme="dark"] .student-profile__notice-icon {
+  color: var(--color-accent);
+}
+
+/* ---------- Info Grid ---------- */
+.student-profile__info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-4);
+}
+
+.profile-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.profile-field__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: hsla(42, 78%, 55%, 0.15);
+  color: var(--color-accent-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+[data-theme="dark"] .profile-field__icon {
+  color: var(--color-accent);
+}
+
+.profile-field__content {
+  display: flex;
+  flex-direction: column;
+}
+
+.profile-field__label {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.profile-field__value {
+  font-family: var(--font-heading);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+/* ---------- Photo Preview Modal ---------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+  z-index: var(--z-modal-backdrop);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  animation: fadeIn 0.2s ease-out;
+}
+
+.photo-preview-modal {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  width: min(440px, 95vw);
+  box-shadow: var(--shadow-xl);
+  overflow: hidden;
+}
+
+.photo-preview-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.photo-preview-modal__title {
+  font-family: var(--font-heading);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.photo-preview-modal__close {
+  background: transparent;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  transition: color var(--transition-fast);
+}
+
+.photo-preview-modal__close:hover {
+  color: var(--color-text);
+}
+
+.photo-preview-modal__body {
+  padding: var(--space-6);
+  display: flex;
+  justify-content: center;
+  background: var(--color-surface-alt);
+}
+
+.photo-preview-modal__img {
+  width: 220px;
+  height: 220px;
+  border-radius: var(--radius-full);
+  object-fit: cover;
+  border: 4px solid var(--color-accent);
+  box-shadow: var(--shadow-md);
+}
+
+.photo-preview-modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--color-border);
+}
+
+.spinner {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .student-profile__layout {
+    grid-template-columns: 1fr;
+  }
+
+  .student-profile__photo-card {
+    align-items: center;
+  }
+}

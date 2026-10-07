@@ -1,0 +1,284 @@
+Admission Number,Student Name,Class,Section,Monthly Expected,Monthly Paid,Old Dues Paid,Admission Paid,Total Historical Payments,Current Outstanding Due,Advance Credit,Source Reported Paid,Source Reported Due,Difference Paid,Status,Notes
+ABHI2168,Abhinash,1,A,900.00,0.00,0.00,0.00,0.00,900.00,0.00,0.00,900.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹900.
+ALTA5435,Altab Khan,1,A,1800.00,1350.00,0.00,600.00,1950.00,450.00,0.00,1950.00,450.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ANCH1022,Anchal Yadav,1,A,900.00,0.00,1000.00,0.00,1000.00,900.00,0.00,1000.00,900.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ARYA6426,Aryansh,1,A,1800.00,0.00,0.00,0.00,0.00,1800.00,0.00,0.00,1800.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1800.
+ASHO1513,Ashok Kumar,1,A,1800.00,0.00,0.00,0.00,0.00,1800.00,0.00,0.00,1800.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1800.
+AYAN0506,Ayan,1,A,900.00,0.00,1500.00,0.00,1500.00,900.00,0.00,1500.00,900.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+AYAN2594,Ayansh chaudhary,1,A,1350.00,750.00,450.00,200.00,1400.00,600.00,0.00,1400.00,600.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+GOLU5669,Golu,1,A,1350.00,900.00,0.00,200.00,1100.00,450.00,0.00,1100.00,450.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ISHA7529,Isha,1,A,1800.00,0.00,0.00,0.00,0.00,1800.00,0.00,0.00,1800.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1800.
+JAIB6339,Jaiba,1,A,1800.00,0.00,0.00,0.00,0.00,1800.00,0.00,0.00,1800.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1800.
+MEEN9175,Meena,1,A,1350.00,500.00,500.00,150.00,1150.00,850.00,0.00,1150.00,850.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+NIYA3312,Niyazuddin,1,A,1800.00,0.00,0.00,0.00,0.00,1800.00,0.00,0.00,1800.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1800.
+PRIN2818,Prince Kumar,1,A,1800.00,0.00,0.00,0.00,0.00,1800.00,0.00,0.00,1800.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1800.
+PRIN7153,Princi Shahu,1,A,900.00,450.00,450.00,0.00,900.00,450.00,0.00,900.00,450.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+PRIN715397,Princi Shahu,1,A,900.00,0.00,0.00,0.00,0.00,900.00,0.00,0.00,900.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹900.
+PRIY0862,Priya,1,A,1800.00,950.00,0.00,0.00,950.00,850.00,0.00,950.00,850.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SADH6715,Sadhana,1,A,900.00,0.00,0.00,200.00,200.00,900.00,0.00,200.00,900.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SAME1845,Sameer,1,A,1800.00,900.00,0.00,0.00,900.00,900.00,0.00,900.00,900.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SHAK0083,Shakib,1,A,3600.00,3600.00,1800.00,600.00,6000.00,0.00,0.00,6000.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SHEE9345,Sheelu,1,A,1350.00,900.00,1200.00,300.00,2400.00,450.00,0.00,2400.00,450.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SURY2818,Suryansh,1,A,1800.00,0.00,0.00,0.00,0.00,1800.00,0.00,0.00,1800.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1800.
+TAUH7095,Tauheed,1,A,900.00,0.00,0.00,200.00,200.00,900.00,0.00,200.00,900.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+TAUS7095,Tauseef,1,A,900.00,0.00,0.00,200.00,200.00,900.00,0.00,200.00,900.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+VAHI4722,Vahid,1,,1800.00,400.00,400.00,0.00,800.00,1400.00,0.00,800.00,1400.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+VASH7778,Vashihuddin,1,A,1800.00,0.00,0.00,0.00,0.00,1800.00,0.00,0.00,1800.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1800.
+VATE9175,Vateefa,1,A,1350.00,0.00,0.00,200.00,200.00,1350.00,0.00,200.00,1350.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+AMAR6212,Amar,10,A,1500.00,0.00,0.00,0.00,0.00,1500.00,0.00,0.00,1500.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1500.
+ANKI6850,Ankit Verma,10,A,1500.00,0.00,1000.00,0.00,1000.00,1500.00,0.00,1000.00,1500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ANUJ6426,Anuj Yadav,10,A,1500.00,0.00,0.00,0.00,0.00,1500.00,0.00,0.00,1500.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1500.
+ARCH8880,Archana,10,A,1500.00,0.00,0.00,0.00,0.00,1500.00,0.00,0.00,1500.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1500.
+DURG6825,Durgesh Vishvkarma,10,A,1500.00,0.00,0.00,0.00,0.00,1500.00,0.00,0.00,1500.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1500.
+HEEN3032,Heena,10,A,1500.00,0.00,0.00,0.00,0.00,1500.00,0.00,0.00,1500.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1500.
+HEMA6592,Hemant Verma,10,A,1500.00,0.00,0.00,1000.00,1000.00,1500.00,0.00,1000.00,1500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+JAHN9755,Jahngeer,10,A,1500.00,500.00,2000.00,1000.00,3500.00,1000.00,0.00,3500.00,1000.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+KARA9684,Karan,10,A,1500.00,1000.00,1500.00,0.00,2500.00,500.00,0.00,2500.00,500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+KARM5986,Karm Veer,10,A,1500.00,1500.00,1500.00,1200.00,4200.00,0.00,0.00,4200.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+KMAL6212,Kmal,10,A,1500.00,0.00,0.00,0.00,0.00,1500.00,0.00,0.00,1500.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1500.
+KUMA1402,Kumari Soniya,10,A,1500.00,0.00,0.00,1000.00,1000.00,1500.00,0.00,1000.00,1500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MEEN9950,Meena,10,A,1500.00,1000.00,0.00,1000.00,2000.00,500.00,0.00,2000.00,500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MOHI5206,Mohit,10,A,1500.00,0.00,0.00,0.00,0.00,1500.00,0.00,0.00,1500.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1500.
+NAVA9043,Naval Kishor,10,A,1500.00,0.00,0.00,1000.00,1000.00,1500.00,0.00,1000.00,1500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+NEER1186,Neeraj Yadav,10,A,1500.00,500.00,1500.00,1000.00,3000.00,1000.00,0.00,3000.00,1000.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+OMPR5251,Om Prakash,10,A,1500.00,1000.00,1500.00,0.00,2500.00,500.00,0.00,2500.00,500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+PARD0122,Pardeep,10,A,1500.00,1000.00,500.00,0.00,1500.00,500.00,0.00,1500.00,500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+PRIY6471,Priyanshi,10,A,1500.00,0.00,0.00,0.00,0.00,1500.00,0.00,0.00,1500.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1500.
+RINK5827,Rinku,10,A,1500.00,0.00,0.00,0.00,0.00,1500.00,0.00,0.00,1500.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1500.
+ROHI3862,Rohit,10,A,1500.00,1000.00,2000.00,150.00,3150.00,500.00,0.00,3150.00,500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ROSH4623,Roshan Jaha,10,A,1500.00,0.00,0.00,0.00,0.00,1500.00,0.00,0.00,1500.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1500.
+SACH6471,Sachin,10,A,1500.00,0.00,1500.00,900.00,2400.00,1500.00,0.00,2400.00,1500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SHIV8335,Shiv Dhan,10,A,1500.00,1500.00,1500.00,1000.00,4000.00,0.00,0.00,4000.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SHIV359752,Shivani,10,A,1500.00,0.00,1500.00,1000.00,2500.00,1500.00,0.00,2500.00,1500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SHIV3597,Shivani,10,A,1500.00,1500.00,1500.00,0.00,3000.00,0.00,0.00,3000.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SHIV1830,Shivansh,10,A,1500.00,0.00,1500.00,0.00,1500.00,1500.00,0.00,1500.00,1500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+VISH1086,Vishal Chaudhary,10,A,1500.00,0.00,3300.00,0.00,3300.00,1500.00,0.00,3300.00,1500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+AFIF8695,Afifa,11A,A,1650.00,1650.00,0.00,0.00,1650.00,0.00,0.00,1650.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ARCH7839,Archana,11A,A,1650.00,1100.00,0.00,150.00,1250.00,550.00,0.00,1250.00,550.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ATIK8695,Atika,11A,A,1650.00,1650.00,0.00,250.00,1900.00,0.00,0.00,1900.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+HUDA2707,Huda,11A,A,1650.00,1650.00,0.00,400.00,2050.00,0.00,0.00,2050.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+KAJA0047,Kajal,11A,A,1650.00,1650.00,0.00,150.00,1800.00,0.00,0.00,1800.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+PINK4379,Pinki Yadav,11A,A,1650.00,1650.00,1500.00,350.00,3500.00,0.00,0.00,3500.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+RUCH0000,Ruchi,11A,A,550.00,0.00,1350.00,0.00,1350.00,550.00,0.00,1350.00,550.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SADI5617,Sadiya Khatoon,11A,A,1650.00,1650.00,0.00,150.00,1800.00,0.00,0.00,1800.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SHIV1013,Shivani,11A,A,1650.00,1600.00,0.00,1350.00,2950.00,50.00,0.00,2950.00,50.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SHIV0108,Shivrani,11A,A,1650.00,1650.00,0.00,150.00,1800.00,0.00,0.00,1800.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SONI5887,Soni Yadav,11A,A,1650.00,1650.00,0.00,150.00,1800.00,0.00,0.00,1800.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ANJU5522,Anjum,11S,A,2100.00,0.00,0.00,150.00,150.00,2100.00,0.00,150.00,2100.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SABA8261,Saba Khatoon,11S,A,2100.00,0.00,0.00,150.00,150.00,2100.00,0.00,150.00,2100.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SAUB1365,Saubiya,11S,A,1400.00,1400.00,0.00,250.00,1650.00,0.00,0.00,1650.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SOBI1365,Sobiya,11S,A,2100.00,700.00,0.00,1250.00,1950.00,1400.00,0.00,1950.00,1400.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+LAKS6939,Lakshmi Yadav,12A,A,1650.00,0.00,0.00,0.00,0.00,1650.00,0.00,0.00,1650.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1650.
+VINE3223,Vineeta,12A,A,1650.00,0.00,650.00,0.00,650.00,1650.00,0.00,650.00,1650.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ANCH9554,Anchal,12S,A,2100.00,0.00,2000.00,0.00,2000.00,2100.00,0.00,2000.00,2100.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ANSH0686,Anshu Lodhi,12S,A,2100.00,0.00,1400.00,0.00,1400.00,2100.00,0.00,1400.00,2100.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MANS5705,Mansi,12S,A,2100.00,0.00,0.00,0.00,0.00,2100.00,0.00,0.00,2100.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹2100.
+MOHI4501,Mohini,12S,A,2100.00,0.00,2800.00,0.00,2800.00,2100.00,0.00,2800.00,2100.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SHIV4501,Shivani,12S,A,2100.00,0.00,2800.00,0.00,2800.00,2100.00,0.00,2800.00,2100.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ASHI8614,Ashif Ali,2,A,1350.00,800.00,900.00,150.00,1850.00,550.00,0.00,1850.00,550.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+HANJ1558,Hanjla,2,A,1350.00,450.00,1350.00,150.00,1950.00,900.00,0.00,1950.00,900.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+HEMA0488,Hemant Lal,2,A,1350.00,0.00,0.00,0.00,0.00,1350.00,0.00,0.00,1350.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1350.
+LUKM8614,Lukman,2,A,1350.00,800.00,900.00,150.00,1850.00,550.00,0.00,1850.00,550.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MIKA1558,Mikail,2,A,1800.00,1350.00,900.00,200.00,2450.00,450.00,0.00,2450.00,450.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MOHI6208,Mohini,2,A,1350.00,0.00,0.00,0.00,0.00,1350.00,0.00,0.00,1350.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1350.
+RAJ2597,Raj,2,A,1350.00,900.00,1350.00,750.00,3000.00,450.00,0.00,3000.00,450.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+RIYA1774,Riyajuddin,2,A,1800.00,0.00,0.00,0.00,0.00,1800.00,0.00,0.00,1800.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1800.
+SACH4308,Sachin,2,A,1350.00,0.00,2250.00,200.00,2450.00,1350.00,0.00,2450.00,1350.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SAHI1781,Sahil,2,A,1350.00,0.00,0.00,150.00,150.00,1350.00,0.00,150.00,1350.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SALO9345,Saloni,2,A,1350.00,900.00,1350.00,150.00,2400.00,450.00,0.00,2400.00,450.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SANI4011,Sani Vishwakarma,2,A,1350.00,0.00,0.00,0.00,0.00,1350.00,0.00,0.00,1350.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1350.
+SHAH1781,Shahil,2,A,1800.00,0.00,0.00,0.00,0.00,1800.00,0.00,0.00,1800.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1800.
+SHIV7463,Shivam,2,A,1350.00,0.00,3000.00,200.00,3200.00,1350.00,0.00,3200.00,1350.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+YUNU0506,Yunush,2,A,1800.00,600.00,900.00,200.00,1700.00,1200.00,0.00,1700.00,1200.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ADAR4641,Adarsh,3,A,1350.00,0.00,0.00,0.00,0.00,1350.00,0.00,0.00,1350.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1350.
+AKAS2017,Akash,3,A,900.00,0.00,400.00,0.00,400.00,900.00,0.00,400.00,900.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ANUJ0803,Anuj Vishwakarma,3,A,1350.00,0.00,800.00,150.00,950.00,1350.00,0.00,950.00,1350.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ASAD1032,Asad,3,A,1350.00,0.00,0.00,0.00,0.00,1350.00,0.00,0.00,1350.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1350.
+ASHI4612,Ashif,3,A,900.00,450.00,450.00,650.00,1550.00,450.00,0.00,1550.00,450.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+GULJ8954,Guljar,3,A,5400.00,5400.00,0.00,0.00,5400.00,0.00,0.00,5400.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+JANN6545,Jannan,3,A,1350.00,0.00,0.00,0.00,0.00,1350.00,0.00,0.00,1350.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1350.
+KAJA5705,Kajal,3,A,1350.00,0.00,0.00,0.00,0.00,1350.00,0.00,0.00,1350.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1350.
+KAMI1981,Kamil Khan,3,A,1350.00,0.00,0.00,150.00,150.00,1350.00,0.00,150.00,1350.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+KRIS1981,Krishna,3,A,1350.00,0.00,1000.00,550.00,1550.00,1350.00,0.00,1550.00,1350.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MAHT7252,Mahtab,3,A,900.00,0.00,1750.00,0.00,1750.00,900.00,0.00,1750.00,900.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MUKH4717,Mukhtar Ali Khan,3,A,1350.00,0.00,0.00,200.00,200.00,1350.00,0.00,200.00,1350.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+RAJJ8954,Rajjab Ali,3,A,5400.00,5400.00,0.00,0.00,5400.00,0.00,0.00,5400.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SAHI8567,Sahil,3,A,1350.00,0.00,0.00,200.00,200.00,1350.00,0.00,200.00,1350.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SANJ1402,Sanjana,3,A,1350.00,0.00,0.00,0.00,0.00,1350.00,0.00,0.00,1350.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1350.
+SAUR2688,Saurabh,3,A,1350.00,0.00,0.00,0.00,0.00,1350.00,0.00,0.00,1350.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1350.
+SUBA0485,Subash,3,A,1350.00,450.00,0.00,200.00,650.00,900.00,0.00,650.00,900.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+VIKA5484,Vikash,3,A,1350.00,0.00,0.00,0.00,0.00,1350.00,0.00,0.00,1350.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1350.
+VINO4656,Vinod Kumar,3,A,1350.00,0.00,0.00,0.00,0.00,1350.00,0.00,0.00,1350.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1350.
+ZIKR8488,Zikra,3,A,1350.00,450.00,1800.00,600.00,2850.00,900.00,0.00,2850.00,900.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ABUZ9755,Abuzaid,4,A,1350.00,450.00,1200.00,200.00,1850.00,900.00,0.00,1850.00,900.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ADIT4161,Aditya Kumar,4,A,1350.00,0.00,0.00,0.00,0.00,1350.00,0.00,0.00,1350.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1350.
+AFIY4492,Afiya,4,A,1350.00,450.00,0.00,0.00,450.00,900.00,0.00,450.00,900.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ANUJ8348,Anuj,4,A,1350.00,0.00,0.00,0.00,0.00,1350.00,0.00,0.00,1350.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1350.
+DIPA0686,Dipankar Lodhi,4,A,1350.00,0.00,0.00,0.00,0.00,1350.00,0.00,0.00,1350.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1350.
+KULD6467,Kuldeep Verma,4,A,1350.00,0.00,0.00,0.00,0.00,1350.00,0.00,0.00,1350.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1350.
+MARU8396,Maruf,4,A,1350.00,1300.00,400.00,400.00,2100.00,50.00,0.00,2100.00,50.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MDUS4892,Md. Usman,4,A,1350.00,1350.00,1350.00,400.00,3100.00,0.00,0.00,3100.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SANI3561,Sani,4,A,1350.00,0.00,0.00,200.00,200.00,1350.00,0.00,200.00,1350.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SHUB8341,Shubham Verma,4,A,1350.00,0.00,0.00,0.00,0.00,1350.00,0.00,0.00,1350.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1350.
+SUMI6584,Sumit Verma,4,A,1350.00,0.00,1800.00,200.00,2000.00,1350.00,0.00,2000.00,1350.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+UVAI9245,Uvaish,4,A,1350.00,0.00,0.00,200.00,200.00,1350.00,0.00,200.00,1350.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ALTA1030,Altamash,5,A,1350.00,0.00,0.00,0.00,0.00,1350.00,0.00,0.00,1350.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1350.
+ANUJ1059,Anuj,5,A,1350.00,900.00,1350.00,150.00,2400.00,450.00,0.00,2400.00,450.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ATIF4367,Atif Khan,5,A,900.00,0.00,1800.00,150.00,1950.00,900.00,0.00,1950.00,900.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+DILS8985,Dilshad Ali,5,A,1350.00,0.00,0.00,200.00,200.00,1350.00,0.00,200.00,1350.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+DIVY4236,Divyanshi Verma,5,A,1350.00,0.00,0.00,0.00,0.00,1350.00,0.00,0.00,1350.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1350.
+KHUS4635,Khushbu,5,A,1350.00,0.00,0.00,150.00,150.00,1350.00,0.00,150.00,1350.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+KIRA8760,Kiran Yadav,5,A,1350.00,0.00,1000.00,150.00,1150.00,1350.00,0.00,1150.00,1350.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MAYA6148,Mayankr,5,A,900.00,0.00,1800.00,200.00,2000.00,900.00,0.00,2000.00,900.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+PRIY2963,Priya Verma,5,A,1350.00,900.00,900.00,400.00,2200.00,450.00,0.00,2200.00,450.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+RAVI6592,Ravi Verma,5,A,1350.00,0.00,4000.00,0.00,4000.00,1350.00,0.00,4000.00,1350.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SATY0686,Satya Lodhi,5,A,1350.00,0.00,0.00,150.00,150.00,1350.00,0.00,150.00,1350.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SAUM0614,Saumya Verma,5,A,1350.00,0.00,0.00,200.00,200.00,1350.00,0.00,200.00,1350.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SHIF7529,Shifa,5,A,1350.00,0.00,0.00,0.00,0.00,1350.00,0.00,0.00,1350.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1350.
+SHIV5014,Shivam Verma,5,A,1350.00,0.00,0.00,0.00,0.00,1350.00,0.00,0.00,1350.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1350.
+SHIV2956,Shivam Yadav,5,A,1350.00,0.00,0.00,0.00,0.00,1350.00,0.00,0.00,1350.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1350.
+VIPI7984,Vipin,5,A,1350.00,0.00,0.00,0.00,0.00,1350.00,0.00,0.00,1350.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1350.
+ANJA7284,Anjani,6,A,1000.00,0.00,0.00,150.00,150.00,1000.00,0.00,150.00,1000.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ANUR3251,Anurag Maurya,6,A,1500.00,1000.00,0.00,650.00,1650.00,500.00,0.00,1650.00,500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+KRIS2707,Krishna,6,A,1500.00,500.00,0.00,500.00,1000.00,1000.00,0.00,1000.00,1000.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+KRIS3742,Krishna Verma,6,A,500.00,500.00,3000.00,0.00,3500.00,0.00,0.00,3500.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MITH3718,Mithun,6,A,1500.00,0.00,0.00,0.00,0.00,1500.00,0.00,0.00,1500.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1500.
+MOHD8488,Mohd. Umar,6,A,1500.00,500.00,2000.00,350.00,2850.00,1000.00,0.00,2850.00,1000.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MOHI2818,Mohini Vishwakarma,6,A,1500.00,0.00,0.00,0.00,0.00,1500.00,0.00,0.00,1500.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1500.
+MOHI4088,Mohit Verma,6,A,1500.00,0.00,1800.00,150.00,1950.00,1500.00,0.00,1950.00,1500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+NAAN1560,Naan Ali,6,A,1500.00,1500.00,250.00,150.00,1900.00,0.00,0.00,1900.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+PRIY9395,Priyansh,6,A,1500.00,0.00,0.00,0.00,0.00,1500.00,0.00,0.00,1500.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1500.
+SAYA2857,Sayana Begam,6,A,1500.00,0.00,0.00,0.00,0.00,1500.00,0.00,0.00,1500.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1500.
+SUMI2265,Sumit Vishwakrma,6,A,1500.00,0.00,0.00,0.00,0.00,1500.00,0.00,0.00,1500.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1500.
+SUSH6715,Sushma,6,A,1500.00,0.00,0.00,150.00,150.00,1500.00,0.00,150.00,1500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+VIVE0434,Vivek Yadav,6,A,1500.00,0.00,0.00,0.00,0.00,1500.00,0.00,0.00,1500.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1500.
+ANJA0000,Anjali Vishwakarma,7,A,1500.00,1000.00,0.00,550.00,1550.00,500.00,0.00,1550.00,500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+GULA4623,Gulab Jaha,7,A,1500.00,0.00,0.00,150.00,150.00,1500.00,0.00,150.00,1500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MOHD655262,Mohd. Vashi,7,A,500.00,0.00,500.00,150.00,650.00,500.00,0.00,650.00,500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ROHA4501,Rohani,7,A,1500.00,0.00,0.00,150.00,150.00,1500.00,0.00,150.00,1500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+RUBI9221,Rubi,7,A,1500.00,0.00,0.00,0.00,0.00,1500.00,0.00,0.00,1500.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1500.
+SACH0613,Sachin,7,A,1500.00,0.00,0.00,150.00,150.00,1500.00,0.00,150.00,1500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SALI1856,Salim Ali,7,A,1500.00,1500.00,1000.00,0.00,2500.00,0.00,0.00,2500.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+TUSH3251,Tushi Maurya,7,A,1500.00,1000.00,0.00,650.00,1650.00,500.00,0.00,1650.00,500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ARPI5290,Arpit Kumar,8,A,1500.00,1500.00,2500.00,150.00,4150.00,0.00,0.00,4150.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ASHO8639,Ashok Gautam,8,A,1500.00,0.00,500.00,150.00,650.00,1500.00,0.00,650.00,1500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+FAIZ8006,Faizan,8,A,1500.00,500.00,0.00,0.00,500.00,1000.00,0.00,500.00,1000.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+KRAN2930,Kranti Gautam,8,A,1500.00,0.00,1000.00,150.00,1150.00,1500.00,0.00,1150.00,1500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MONI0000,Moni,8,A,1500.00,1500.00,0.00,0.00,1500.00,0.00,0.00,1500.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MONI0434,Monika,8,A,1500.00,0.00,0.00,150.00,150.00,1500.00,0.00,150.00,1500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+PALA2665,Palak,8,A,1500.00,1500.00,1000.00,200.00,2700.00,0.00,0.00,2700.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+PRIY4088,Priyanshu Verma,8,,1500.00,0.00,2000.00,150.00,2150.00,1500.00,0.00,2150.00,1500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SAMR4668,Samrat,8,A,1500.00,1000.00,1500.00,200.00,2700.00,500.00,0.00,2700.00,500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SAUR2484,Saurabh Verma,8,A,1500.00,1500.00,1500.00,350.00,3350.00,0.00,0.00,3350.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SAVI3081,Savitri,8,A,1500.00,0.00,0.00,150.00,150.00,1500.00,0.00,150.00,1500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SHAL6581,Shalini,8,A,500.00,0.00,0.00,150.00,150.00,500.00,0.00,150.00,500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SHIL0563,Shilpa,8,A,1500.00,0.00,0.00,0.00,0.00,1500.00,0.00,0.00,1500.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1500.
+TAIS2930,Taiseem,8,A,1500.00,0.00,0.00,150.00,150.00,1500.00,0.00,150.00,1500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+UMME5522,Umme Salma,8,A,1500.00,0.00,0.00,150.00,150.00,1500.00,0.00,150.00,1500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ADAR4501,Adarsh Gautam,9,A,1500.00,1500.00,0.00,400.00,1900.00,0.00,0.00,1900.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ADNA7261,Adnan,9,A,1500.00,0.00,0.00,0.00,0.00,1500.00,0.00,0.00,1500.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1500.
+AFSA8261,Afsari Begam,9,A,1500.00,0.00,0.00,150.00,150.00,1500.00,0.00,150.00,1500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+AKRA4985,Akram,9,A,1500.00,1000.00,0.00,900.00,1900.00,500.00,0.00,1900.00,500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ANCH6212,Anchal,9,A,1500.00,0.00,0.00,0.00,0.00,1500.00,0.00,0.00,1500.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1500.
+ANKU9321,Ankul kumar,9,A,1500.00,0.00,0.00,0.00,0.00,1500.00,0.00,0.00,1500.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1500.
+ANSH1366,Anshu,9,A,1500.00,500.00,0.00,850.00,1350.00,1000.00,0.00,1350.00,1000.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ASFI1365,Asfiya,9,A,1500.00,1500.00,0.00,850.00,2350.00,0.00,0.00,2350.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+HAQE7252,Haqeeq  Khan,9,A,1500.00,500.00,1500.00,150.00,2150.00,1000.00,0.00,2150.00,1000.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+KRIS4559,Krishna,9,A,1500.00,500.00,0.00,900.00,1400.00,1000.00,0.00,1400.00,1000.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MARI6518,Mariyam,9,A,1500.00,1000.00,2000.00,0.00,3000.00,500.00,0.00,3000.00,500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MOHD6552,Mohd. Taki,9,A,1500.00,0.00,0.00,0.00,0.00,1500.00,0.00,0.00,1500.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1500.
+MONU4352,Monu Yadav,9,A,1500.00,500.00,0.00,950.00,1450.00,1000.00,0.00,1450.00,1000.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+RAJE9624,Rajesh kumar,9,A,1000.00,500.00,500.00,850.00,1850.00,500.00,0.00,1850.00,500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+RUMA2688,Ruma,9,A,500.00,0.00,1000.00,150.00,1150.00,500.00,0.00,1150.00,500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SAND5295,Sandesh Kumar,9,A,1500.00,1000.00,0.00,150.00,1150.00,500.00,0.00,1150.00,500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SANJ5522,Sanjum,9,A,1000.00,0.00,1150.00,750.00,1900.00,1000.00,0.00,1900.00,1000.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SHIV6998,Shivakant,9,A,1500.00,0.00,0.00,0.00,0.00,1500.00,0.00,0.00,1500.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1500.
+ABDU3925,Abdul Hamid,LKG,A,1600.00,1600.00,0.00,200.00,1800.00,0.00,0.00,1800.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ABHI2963,Abhishek,LKG,A,800.00,0.00,1200.00,0.00,1200.00,800.00,0.00,1200.00,800.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+AJAY5048,Ajay,LKG,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.
+ANNU0803,Annu,LKG,A,800.00,0.00,0.00,100.00,100.00,800.00,0.00,100.00,800.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+FARH9245,Farhan khan,LKG,A,1600.00,400.00,800.00,650.00,1850.00,1200.00,0.00,1850.00,1200.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+HARI4492,Harish,LKG,A,1600.00,1200.00,0.00,0.00,1200.00,400.00,0.00,1200.00,400.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MOHK6339,Moh. Kasim,LKG,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.
+NAVE4049,Naveid khan,LKG,A,1600.00,400.00,0.00,200.00,600.00,1200.00,0.00,600.00,1200.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+OMJI4305,Om Ji,LKG,A,400.00,0.00,400.00,0.00,400.00,400.00,0.00,400.00,400.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SAJM7653,Sajmin khan,LKG,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.
+SHAN1022,Shanti Yadav,LKG,A,800.00,0.00,1000.00,0.00,1000.00,800.00,0.00,1000.00,800.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SUDH6467,sudheer,LKG,A,400.00,0.00,1000.00,0.00,1000.00,400.00,0.00,1000.00,400.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+TAIM8618,Taimoor,LKG,A,1200.00,1200.00,1600.00,400.00,3200.00,0.00,0.00,3200.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+TAUS5961,Tauseef Ali,LKG,A,1200.00,400.00,1200.00,200.00,1800.00,800.00,0.00,1800.00,800.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+UMME5796,Umme Adifa,LKG,A,3200.00,3200.00,0.00,800.00,4000.00,0.00,0.00,4000.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ZISH8567,zishan,LKG,A,400.00,0.00,800.00,0.00,800.00,400.00,0.00,800.00,400.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+AADI4114,Aadil,NUR,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.
+ABUZ9924,Abuzar,NUR,A,1200.00,800.00,0.00,0.00,800.00,400.00,0.00,800.00,400.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+AKAS9861,Akash Gautam,NUR,A,1200.00,800.00,0.00,0.00,800.00,400.00,0.00,800.00,400.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+AKRA3059,Akram,NUR,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.
+AMAN6265,Aman khan,NUR,A,1200.00,1200.00,0.00,700.00,1900.00,0.00,0.00,1900.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+AMAR5478,Amarjit,NUR,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.
+AMAT7653,Amat,NUR,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.
+AMNA1856,Amna,NUR,A,1600.00,1200.00,0.00,0.00,1200.00,400.00,0.00,1200.00,400.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ANJA9861,Anjali,NUR,A,1200.00,800.00,0.00,0.00,800.00,400.00,0.00,800.00,400.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ANKI6467,Ankit,NUR,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.
+ANUR8524,Anurag Verma,NUR,A,1200.00,1200.00,0.00,0.00,1200.00,0.00,0.00,1200.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ARUN9048,Arun Kumar,NUR,A,800.00,0.00,0.00,600.00,600.00,800.00,0.00,600.00,800.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+AWDH5990,Awdhesh kumar,NUR,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.
+DISH5843,Disha Yadav,NUR,A,800.00,0.00,0.00,200.00,200.00,800.00,0.00,200.00,800.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ELMA4146,Elma,NUR,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.
+FHAK3059,Fhakre Alam,NUR,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.
+JOYA6265,Joya khan,NUR,A,1200.00,1200.00,0.00,700.00,1900.00,0.00,0.00,1900.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+KASH0000,Kashif,NUR,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.
+KASI5617,Kasif,NUR,A,400.00,400.00,800.00,0.00,1200.00,0.00,0.00,1200.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+KRIS5219,Krishna,NUR,A,400.00,0.00,500.00,0.00,500.00,400.00,0.00,500.00,400.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+KULS1845,Kulsum khan,NUR,A,1200.00,800.00,0.00,0.00,800.00,400.00,0.00,800.00,400.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+LAKS5826,Lakshay Yadav,NUR,A,1200.00,1200.00,0.00,0.00,1200.00,0.00,0.00,1200.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MAHE1813,Mahendra Yadav,NUR,A,1200.00,0.00,0.00,150.00,150.00,1200.00,0.00,150.00,1200.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MANV4011,Manvi,NUR,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.
+MEEN8620,Meenakshi,NUR,A,1200.00,400.00,0.00,0.00,400.00,800.00,0.00,400.00,800.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MEET8341,Meethi,NUR,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.
+MOHD7834,Mohd. Kasif,NUR,A,1200.00,400.00,0.00,0.00,400.00,800.00,0.00,400.00,800.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+NEET3973,Neetish Kumar Verma,NUR,A,1200.00,400.00,0.00,600.00,1000.00,800.00,0.00,1000.00,800.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+NEHA1365,Neha Khan,NUR,A,800.00,300.00,0.00,200.00,500.00,500.00,0.00,500.00,500.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+OMCH3163,Om Chaudhari,NUR,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.
+RAGH5750,Raghunandan Lodhi,NUR,A,800.00,0.00,400.00,150.00,550.00,800.00,0.00,550.00,800.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+RAJV0000,Rajveer,NUR,A,1200.00,400.00,0.00,600.00,1000.00,800.00,0.00,1000.00,800.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+RUTB1030,Rutba,NUR,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.
+SADA1859,Sadan,NUR,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.
+SADI0000,Sadik Khan,NUR,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.
+SAFI1845,Safiya,NUR,A,1200.00,0.00,0.00,0.00,0.00,1200.00,0.00,0.00,1200.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1200.
+SAMA7653,Samar Khan,NUR,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.
+SAUR1013,Saurabh,NUR,A,1600.00,1600.00,0.00,400.00,2000.00,0.00,0.00,2000.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SHAN7653,Shan Mohamd,NUR,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.
+SHRI9048,Shrishti,NUR,A,800.00,0.00,0.00,600.00,600.00,800.00,0.00,600.00,800.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+VANS1096,Vansh Maurya,NUR,A,1200.00,0.00,0.00,200.00,200.00,1200.00,0.00,200.00,1200.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+VIPI0343,Vipin,NUR,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.
+YUSU0000,Yusuf khan,NUR,A,1200.00,400.00,0.00,0.00,400.00,800.00,0.00,400.00,800.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ADIT0000,Aditya,UKG,A,800.00,0.00,5500.00,0.00,5500.00,800.00,0.00,5500.00,800.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ADNA7529,Adnan,UKG,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.
+AFEE9806,Afeefa Khan,UKG,A,1600.00,400.00,1200.00,450.00,2050.00,1200.00,0.00,2050.00,1200.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+AHMA7912,Ahmad Raza,UKG,A,1200.00,400.00,0.00,0.00,400.00,800.00,0.00,400.00,800.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+AKAN8341,Akanskhi,UKG,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.
+ALFI4492,Alfia,UKG,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.
+ALKA0083,Alkama,UKG,A,1600.00,0.00,0.00,1150.00,1150.00,1600.00,0.00,1150.00,1600.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+AMIT3403,Amit,UKG,A,800.00,400.00,1600.00,100.00,2100.00,400.00,0.00,2100.00,400.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ANKI0803,Ankit,UKG,A,1600.00,400.00,800.00,150.00,1350.00,1200.00,0.00,1350.00,1200.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ASRA1371,Asraf,UKG,A,1600.00,0.00,0.00,150.00,150.00,1600.00,0.00,150.00,1600.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+DIVY7233,Divyanshu,UKG,A,1200.00,0.00,800.00,150.00,950.00,1200.00,0.00,950.00,1200.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+FAIZ8242,Faizan,UKG,A,1600.00,0.00,0.00,200.00,200.00,1600.00,0.00,200.00,1600.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+FALA8618,Falak,UKG,A,2000.00,2000.00,0.00,400.00,2400.00,0.00,0.00,2400.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+HAMZ4746,Hamza,UKG,A,1200.00,0.00,400.00,200.00,600.00,1200.00,0.00,600.00,1200.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+KAJA0485,Kajal,UKG,A,1200.00,0.00,0.00,0.00,0.00,1200.00,0.00,0.00,1200.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1200.
+KART4556,Kartavya Chaudhry,UKG,A,1200.00,400.00,0.00,500.00,900.00,800.00,0.00,900.00,800.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MAHB8465,Mahboob Khan,UKG,A,1600.00,0.00,0.00,200.00,200.00,1600.00,0.00,200.00,1600.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MOHA4586,Mohammad Raj Khan,UKG,A,1600.00,0.00,0.00,195.00,195.00,1600.00,0.00,195.00,1600.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MOHD497021,Mohd. Hamja,UKG,A,2400.00,2400.00,0.00,400.00,2800.00,0.00,0.00,2800.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MOHD4970,mohd.Maj Khan,UKG,A,2400.00,2400.00,0.00,400.00,2800.00,0.00,0.00,2800.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MUDA0658,Mudassir,UKG,A,1600.00,800.00,0.00,150.00,950.00,800.00,0.00,950.00,800.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MUJA0658,Mujakkir,UKG,A,1600.00,800.00,0.00,150.00,950.00,800.00,0.00,950.00,800.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+MUJE1371,Mujeeb,UKG,A,1600.00,0.00,0.00,150.00,150.00,1600.00,0.00,150.00,1600.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+RINK2519,Rinku,UKG,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.
+RITI5649,Ritik,UKG,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.
+SAMA9561,Sama khatun,UKG,A,1200.00,1200.00,1200.00,600.00,3000.00,0.00,0.00,3000.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SHAG4011,Shagun Vishwakarma,UKG,A,1600.00,1200.00,0.00,450.00,1650.00,400.00,0.00,1650.00,400.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SHER3948,Sher khan,UKG,A,400.00,400.00,400.00,240.00,1040.00,0.00,0.00,1040.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+SONA0757,Sonam,UKG,A,1600.00,1600.00,800.00,500.00,2900.00,0.00,0.00,2900.00,0.00,0.00,BALANCED,"Financials balanced across payments, allocations, and monthly status."
+ZAIN6339,Zainab,UKG,A,1600.00,0.00,0.00,0.00,0.00,1600.00,0.00,0.00,1600.00,0.00,NO_PAYMENTS,No payments on record. Full pending amount: ₹1600.

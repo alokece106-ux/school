@@ -1,0 +1,561 @@
+// ============================================
+// JPID PUBLIC SCHOOL — Admin Teacher Management
+// ============================================
+// Protected page: Admin only.
+// Full CRUD interface to add, edit, toggle active status,
+// upload photos, and delete teacher records.
+// ============================================
+
+import { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  UserPlus,
+  Edit2,
+  Trash2,
+  Upload,
+  CheckCircle,
+  XCircle,
+  Search,
+  ShieldAlert,
+  X,
+  Sparkles,
+  RefreshCw,
+  Image as ImageIcon,
+} from 'lucide-react';
+import type { Teacher } from '../../types';
+import {
+  getAllTeachersAdmin,
+  createTeacher,
+  updateTeacher,
+  deleteTeacher,
+  uploadTeacherPhoto,
+  type TeacherFormData,
+} from '../../services/teachers/teacherService';
+import { Button } from '../../components/common/ui/Button';
+import './TeacherManagement.css';
+
+export function TeacherManagement() {
+  const { t } = useTranslation();
+  const [teachers, setTeachers] = useState<Teacher[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+
+  // Modal states
+  const [isFormModalOpen, setIsFormModalOpen] = useState<boolean>(false);
+  const [editingTeacher, setEditingTeacher] = useState<Teacher | null>(null);
+  const [deleteConfirmTeacher, setDeleteConfirmTeacher] = useState<Teacher | null>(null);
+  const [photoModalTeacher, setPhotoModalTeacher] = useState<Teacher | null>(null);
+
+  // Form states
+  const [formData, setFormData] = useState<TeacherFormData>({
+    name: '',
+    designation: '',
+    qualification: '',
+    subject: '',
+    contactEmail: '',
+    contactPhone: '',
+    joinedYear: new Date().getFullYear(),
+    bio: '',
+    isActive: true,
+  });
+
+  const [formSubmitting, setFormSubmitting] = useState<boolean>(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [filePreview, setFilePreview] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const fetchTeachers = async () => {
+    try {
+      setLoading(true);
+      const data = await getAllTeachersAdmin();
+      setTeachers(data);
+    } catch (err) {
+      console.error('Failed to load teachers:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchTeachers();
+  }, []);
+
+  const handleOpenAddModal = () => {
+    setEditingTeacher(null);
+    setFormData({
+      name: '',
+      designation: 'Teacher',
+      qualification: '',
+      subject: '',
+      contactEmail: '',
+      contactPhone: '',
+      joinedYear: new Date().getFullYear(),
+      bio: '',
+      isActive: true,
+    });
+    setFormError(null);
+    setIsFormModalOpen(true);
+  };
+
+  const handleOpenEditModal = (teacher: Teacher) => {
+    setEditingTeacher(teacher);
+    setFormData({
+      name: teacher.name,
+      designation: teacher.designation,
+      qualification: teacher.qualification,
+      subject: teacher.subject,
+      contactEmail: teacher.contactEmail || '',
+      contactPhone: teacher.contactPhone || '',
+      joinedYear: teacher.joinedYear || new Date().getFullYear(),
+      bio: teacher.bio || '',
+      isActive: teacher.isActive,
+    });
+    setFormError(null);
+    setIsFormModalOpen(true);
+  };
+
+  const handleSaveTeacher = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.name.trim() || !formData.subject.trim() || !formData.qualification.trim()) {
+      setFormError(t('admin.teachers.validationError'));
+      return;
+    }
+
+    try {
+      setFormSubmitting(true);
+      setFormError(null);
+
+      if (editingTeacher) {
+        const res = await updateTeacher(editingTeacher.id, formData);
+        if (!res.success) throw new Error(res.error);
+      } else {
+        const res = await createTeacher(formData);
+        if (!res.success) throw new Error(res.error);
+      }
+
+      setIsFormModalOpen(false);
+      fetchTeachers();
+    } catch (err: any) {
+      setFormError(err.message || 'Operation failed');
+    } finally {
+      setFormSubmitting(false);
+    }
+  };
+
+  const handleToggleStatus = async (teacher: Teacher) => {
+    try {
+      await updateTeacher(teacher.id, { isActive: !teacher.isActive });
+      fetchTeachers();
+    } catch (err) {
+      console.error('Failed to toggle active status:', err);
+    }
+  };
+
+  const handleDeleteTeacher = async () => {
+    if (!deleteConfirmTeacher) return;
+    try {
+      setFormSubmitting(true);
+      await deleteTeacher(deleteConfirmTeacher.id);
+      setDeleteConfirmTeacher(null);
+      fetchTeachers();
+    } catch (err) {
+      console.error('Failed to delete teacher:', err);
+    } finally {
+      setFormSubmitting(false);
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setSelectedFile(file);
+      setFilePreview(URL.createObjectURL(file));
+    }
+  };
+
+  const handleUploadPhoto = async () => {
+    if (!photoModalTeacher || !selectedFile) return;
+
+    try {
+      setFormSubmitting(true);
+      const res = await uploadTeacherPhoto(photoModalTeacher.id, selectedFile);
+      if (!res.success) {
+        alert(res.error || 'Upload failed');
+      } else {
+        setPhotoModalTeacher(null);
+        setSelectedFile(null);
+        setFilePreview(null);
+        fetchTeachers();
+      }
+    } catch (err) {
+      alert('Photo upload failed');
+    } finally {
+      setFormSubmitting(false);
+    }
+  };
+
+  const filteredTeachers = teachers.filter(
+    (t) =>
+      t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      t.subject.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      t.designation.toLowerCase().includes(searchQuery.toLowerCase()),
+  );
+
+  return (
+    <div className="admin-teachers page-container">
+      {/* Header */}
+      <div className="admin-teachers__header">
+        <div>
+          <div className="admin-teachers__badge">
+            <Sparkles size={14} />
+            <span>Admin Control Panel</span>
+          </div>
+          <h1 className="admin-teachers__title">{t('admin.teachers.title')}</h1>
+          <p className="admin-teachers__subtitle">{t('admin.teachers.subtitle')}</p>
+        </div>
+
+        <Button variant="accent" size="md" onClick={handleOpenAddModal}>
+          <UserPlus size={18} />
+          <span>{t('admin.teachers.addBtn')}</span>
+        </Button>
+      </div>
+
+      {/* Toolbar */}
+      <div className="admin-teachers__toolbar">
+        <div className="admin-teachers__search">
+          <Search size={18} className="admin-teachers__search-icon" />
+          <input
+            type="text"
+            className="admin-teachers__search-input"
+            placeholder={t('teachers.searchPlaceholder')}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </div>
+        <div className="admin-teachers__count">
+          Total: <strong>{teachers.length}</strong> teachers ({teachers.filter((t) => t.isActive).length} active)
+        </div>
+      </div>
+
+      {/* Main Table */}
+      {loading ? (
+        <div className="admin-teachers__loading">
+          <RefreshCw size={28} className="spin" />
+          <p>{t('common.loading')}</p>
+        </div>
+      ) : (
+        <div className="admin-teachers__table-wrap">
+          <table className="admin-teachers__table">
+            <thead>
+              <tr>
+                <th>Photo</th>
+                <th>Name</th>
+                <th>Designation</th>
+                <th>Subject</th>
+                <th>Qualification</th>
+                <th>Contact</th>
+                <th>Status</th>
+                <th style={{ textAlign: 'right' }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredTeachers.map((teacher) => {
+                const initials = teacher.name
+                  .split(' ')
+                  .map((n) => n[0])
+                  .join('')
+                  .substring(0, 2);
+
+                return (
+                  <tr key={teacher.id} className={!teacher.isActive ? 'tr--inactive' : ''}>
+                    <td>
+                      <div className="admin-teachers__avatar-cell">
+                        {teacher.photoUrl ? (
+                          <img src={teacher.photoUrl} alt={teacher.name} className="admin-teachers__avatar" />
+                        ) : (
+                          <div className="admin-teachers__initials">{initials}</div>
+                        )}
+                        <button
+                          className="admin-teachers__photo-btn"
+                          title="Upload / Change Photo"
+                          onClick={() => {
+                            setPhotoModalTeacher(teacher);
+                            setSelectedFile(null);
+                            setFilePreview(null);
+                          }}
+                        >
+                          <Upload size={12} />
+                        </button>
+                      </div>
+                    </td>
+                    <td>
+                      <strong className="admin-teachers__name">{teacher.name}</strong>
+                    </td>
+                    <td>{teacher.designation}</td>
+                    <td>
+                      <span className="admin-teachers__subject-pill">{teacher.subject}</span>
+                    </td>
+                    <td>{teacher.qualification}</td>
+                    <td>
+                      <div className="admin-teachers__contact-cell">
+                        {teacher.contactEmail && <span>{teacher.contactEmail}</span>}
+                        {teacher.contactPhone && <span>{teacher.contactPhone}</span>}
+                      </div>
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className={`admin-teachers__status-btn ${
+                          teacher.isActive
+                            ? 'admin-teachers__status-btn--active'
+                            : 'admin-teachers__status-btn--inactive'
+                        }`}
+                        onClick={() => handleToggleStatus(teacher)}
+                        title="Click to toggle active status"
+                      >
+                        {teacher.isActive ? (
+                          <>
+                            <CheckCircle size={14} /> Active
+                          </>
+                        ) : (
+                          <>
+                            <XCircle size={14} /> Inactive
+                          </>
+                        )}
+                      </button>
+                    </td>
+                    <td style={{ textAlign: 'right' }}>
+                      <div className="admin-teachers__actions">
+                        <button
+                          className="admin-teachers__action-btn admin-teachers__action-btn--edit"
+                          onClick={() => handleOpenEditModal(teacher)}
+                          title="Edit details"
+                        >
+                          <Edit2 size={16} />
+                        </button>
+                        <button
+                          className="admin-teachers__action-btn admin-teachers__action-btn--delete"
+                          onClick={() => setDeleteConfirmTeacher(teacher)}
+                          title="Delete teacher"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Modal: Add / Edit Teacher */}
+      {isFormModalOpen && (
+        <div className="admin-modal-overlay">
+          <div className="admin-modal">
+            <div className="admin-modal__header">
+              <h2>{editingTeacher ? t('admin.teachers.editTitle') : t('admin.teachers.addTitle')}</h2>
+              <button className="admin-modal__close" onClick={() => setIsFormModalOpen(false)}>
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveTeacher} className="admin-modal__form">
+              {formError && <div className="admin-modal__error">{formError}</div>}
+
+              <div className="admin-form-group">
+                <label>Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  placeholder="e.g. Shri Ramesh Kumar"
+                />
+              </div>
+
+              <div className="admin-form-row">
+                <div className="admin-form-group">
+                  <label>Designation *</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.designation}
+                    onChange={(e) => setFormData({ ...formData, designation: e.target.value })}
+                    placeholder="e.g. Senior Teacher"
+                  />
+                </div>
+
+                <div className="admin-form-group">
+                  <label>Subject *</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.subject}
+                    onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                    placeholder="e.g. Mathematics"
+                  />
+                </div>
+              </div>
+
+              <div className="admin-form-row">
+                <div className="admin-form-group">
+                  <label>Qualification *</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.qualification}
+                    onChange={(e) => setFormData({ ...formData, qualification: e.target.value })}
+                    placeholder="e.g. M.Sc., B.Ed."
+                  />
+                </div>
+
+                <div className="admin-form-group">
+                  <label>Joining Year</label>
+                  <input
+                    type="number"
+                    value={formData.joinedYear}
+                    onChange={(e) => setFormData({ ...formData, joinedYear: Number(e.target.value) })}
+                  />
+                </div>
+              </div>
+
+              <div className="admin-form-row">
+                <div className="admin-form-group">
+                  <label>Contact Email</label>
+                  <input
+                    type="email"
+                    value={formData.contactEmail}
+                    onChange={(e) => setFormData({ ...formData, contactEmail: e.target.value })}
+                    placeholder="email@jpidschool.edu.in"
+                  />
+                </div>
+
+                <div className="admin-form-group">
+                  <label>Contact Phone</label>
+                  <input
+                    type="tel"
+                    value={formData.contactPhone}
+                    onChange={(e) => setFormData({ ...formData, contactPhone: e.target.value })}
+                    placeholder="9839400000"
+                  />
+                </div>
+              </div>
+
+              <div className="admin-form-group">
+                <label>Biography / Description</label>
+                <textarea
+                  rows={3}
+                  value={formData.bio}
+                  onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
+                  placeholder="Brief profile note..."
+                />
+              </div>
+
+              <div className="admin-modal__actions">
+                <Button type="button" variant="outline" onClick={() => setIsFormModalOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="accent" disabled={formSubmitting}>
+                  {formSubmitting ? 'Saving...' : 'Save Teacher'}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Delete Confirmation */}
+      {deleteConfirmTeacher && (
+        <div className="admin-modal-overlay">
+          <div className="admin-modal admin-modal--sm">
+            <div className="admin-modal__header">
+              <h2 style={{ color: '#ef4444', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <ShieldAlert size={20} />
+                Delete Teacher Record
+              </h2>
+              <button className="admin-modal__close" onClick={() => setDeleteConfirmTeacher(null)}>
+                <X size={20} />
+              </button>
+            </div>
+            <div className="admin-modal__body">
+              <p>
+                Are you sure you want to delete <strong>{deleteConfirmTeacher.name}</strong>? This action cannot be undone.
+              </p>
+            </div>
+            <div className="admin-modal__actions">
+              <Button variant="outline" onClick={() => setDeleteConfirmTeacher(null)}>
+                Cancel
+              </Button>
+              <Button
+                variant="accent"
+                className="admin-btn-danger"
+                onClick={handleDeleteTeacher}
+                disabled={formSubmitting}
+              >
+                {formSubmitting ? 'Deleting...' : 'Confirm Delete'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Photo Upload */}
+      {photoModalTeacher && (
+        <div className="admin-modal-overlay">
+          <div className="admin-modal admin-modal--sm">
+            <div className="admin-modal__header">
+              <h2>Upload Teacher Photo</h2>
+              <button className="admin-modal__close" onClick={() => setPhotoModalTeacher(null)}>
+                <X size={20} />
+              </button>
+            </div>
+            <div className="admin-modal__body">
+              <p style={{ marginBottom: '16px' }}>
+                Target Teacher: <strong>{photoModalTeacher.name}</strong>
+              </p>
+
+              <div
+                className="admin-photo-dropzone"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {filePreview ? (
+                  <img src={filePreview} alt="Preview" className="admin-photo-preview" />
+                ) : photoModalTeacher.photoUrl ? (
+                  <img src={photoModalTeacher.photoUrl} alt="Current" className="admin-photo-preview" />
+                ) : (
+                  <div className="admin-photo-placeholder">
+                    <ImageIcon size={32} />
+                    <span>Click to select JPG or PNG photo</span>
+                  </div>
+                )}
+              </div>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png"
+                style={{ display: 'none' }}
+                onChange={handleFileChange}
+              />
+            </div>
+            <div className="admin-modal__actions">
+              <Button variant="outline" onClick={() => setPhotoModalTeacher(null)}>
+                Cancel
+              </Button>
+              <Button
+                variant="accent"
+                disabled={!selectedFile || formSubmitting}
+                onClick={handleUploadPhoto}
+              >
+                {formSubmitting ? 'Uploading...' : 'Save Photo'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,36 @@
+{
+  "timestamp": "2026-09-22T16:43:00.504Z",
+  "executionMode": "ACTUAL_IMPORT",
+  "academicSession": "2026-27",
+  "counts": {
+    "students": 283,
+    "enrollments": 283,
+    "feeStructures": 18,
+    "feeComponents": 19,
+    "feeAssignments": 283,
+    "payments": 338,
+    "allocations": 551,
+    "monthlyStatusRecords": 897,
+    "openingBalanceRecordsInExport": 92,
+    "openingBalancesImportedAsLiabilities": 0
+  },
+  "financials": {
+    "totalPaymentsAmountPaid": 246600,
+    "totalPaymentsOldFee": 123900,
+    "totalPaymentsAdmissionFee": 53935,
+    "totalEconomicPaymentValue": 300535,
+    "totalMonthlyFeeAllocated": 122700,
+    "totalOldDuesAllocated": 123900,
+    "totalAdmissionFeeAllocated": 53935,
+    "totalAllocatedAmount": 300535,
+    "totalMonthlyFeeOutstandingDue": 287900
+  },
+  "reconciliationStats": {
+    "balancedStudents": 195,
+    "studentsWithZeroPayments": 88,
+    "studentsWithDiscrepancies": 0,
+    "studentsWithCrossSessionAdvances": 2
+  },
+  "dataQualityIssuesCount": 70,
+  "manualReviewItemsCount": 100
+}

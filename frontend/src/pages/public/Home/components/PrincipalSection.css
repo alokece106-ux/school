@@ -1,0 +1,127 @@
+/* ============================================
+   JPID PUBLIC SCHOOL — Principal's Message Section
+   ============================================ */
+
+.principal {
+  padding: var(--space-20) 0;
+  background: var(--color-surface);
+}
+
+.principal__inner {
+  max-width: 860px;
+  margin: 0 auto;
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.principal__inner--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.principal__header {
+  text-align: center;
+  margin-bottom: var(--space-10);
+}
+
+.principal__accent-line {
+  width: 60px;
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-light));
+  border-radius: var(--radius-full);
+  margin: 0 auto var(--space-5);
+}
+
+.principal__heading {
+  font-family: var(--font-heading);
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.principal__content {
+  display: flex;
+  gap: var(--space-8);
+  align-items: flex-start;
+}
+
+.principal__avatar {
+  flex-shrink: 0;
+}
+
+.principal__avatar-placeholder {
+  width: 88px;
+  height: 88px;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-light));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-accent);
+}
+
+[data-theme="dark"] .principal__avatar-placeholder {
+  background: linear-gradient(135deg, hsl(220, 35%, 15%), hsl(220, 32%, 20%));
+}
+
+.principal__message-wrap {
+  flex: 1;
+}
+
+.principal__message {
+  font-size: clamp(0.95rem, 1.1vw, 1.1rem);
+  line-height: 1.85;
+  color: var(--color-text-secondary);
+  padding-left: var(--space-6);
+  border-left: 3px solid var(--color-accent);
+  margin-bottom: var(--space-6);
+}
+
+.principal__message p {
+  font-style: italic;
+}
+
+.principal__signature {
+  font-family: var(--font-heading);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--color-text);
+  margin-bottom: var(--space-1);
+}
+
+.principal__designation {
+  font-size: 0.85rem;
+  color: var(--color-accent-dark);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+[data-theme="dark"] .principal__designation {
+  color: var(--color-accent);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 640px) {
+  .principal {
+    padding: var(--space-16) 0;
+  }
+
+  .principal__content {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .principal__message {
+    border-left: none;
+    padding-left: 0;
+    border-top: 3px solid var(--color-accent);
+    padding-top: var(--space-6);
+  }
+
+  .principal__avatar-placeholder {
+    width: 72px;
+    height: 72px;
+  }
+}

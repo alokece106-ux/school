@@ -1,0 +1,52 @@
+/* ============================================
+   JPID PUBLIC SCHOOL — About Section (Home)
+   ============================================ */
+
+.about-home {
+  padding: var(--space-20) 0;
+  background: var(--color-surface);
+}
+
+.about-home__inner {
+  max-width: 720px;
+  margin: 0 auto;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.about-home__inner--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.about-home__accent-line {
+  width: 60px;
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-light));
+  border-radius: var(--radius-full);
+  margin: 0 auto var(--space-6);
+}
+
+.about-home__heading {
+  font-family: var(--font-heading);
+  font-size: clamp(1.75rem, 4vw, 2.75rem);
+  font-weight: 800;
+  color: var(--color-text);
+  margin-bottom: var(--space-6);
+  line-height: 1.2;
+}
+
+.about-home__description {
+  font-size: clamp(1rem, 1.2vw, 1.15rem);
+  line-height: 1.8;
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-8);
+}
+
+@media (max-width: 640px) {
+  .about-home {
+    padding: var(--space-16) 0;
+  }
+}

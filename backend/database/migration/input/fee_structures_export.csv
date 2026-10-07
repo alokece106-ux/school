@@ -1,0 +1,18 @@
+fee_structure_id,academic_session,fee_structure_name,description,applicable_class,active,monthly_fee,created_at,updated_at
+1,,Monthly Fee - Class 1,,1,t,450,,2026-07-06 04:54:59.944+00
+10,,Monthly Fee - Class 10,,10,t,500,,2026-07-15 06:50:34.304+00
+11A,,Monthly Fee - Class 11A,,11A,t,550,,2026-06-25 05:05:06.598+00
+11S,,Monthly Fee - Class 11S,,11S,t,700,,2026-06-25 05:05:35.154+00
+12A,,Monthly Fee - Class 12A,,12A,t,550,,2026-06-25 05:05:50.673+00
+12S,,Monthly Fee - Class 12S,,12S,t,700,,2026-06-25 05:06:27.266+00
+2,,Monthly Fee - Class 2,,2,t,450,,2026-06-25 05:03:35.517+00
+3,,Monthly Fee - Class 3,,3,t,450,,2026-06-25 05:03:41.738+00
+4,,Monthly Fee - Class 4,,4,t,450,,2026-06-25 05:03:47.261+00
+5,,Monthly Fee - Class 5,,5,t,450,,2026-06-25 05:03:52.82+00
+6,,Monthly Fee - Class 6,,6,t,500,,2026-06-25 05:04:01.19+00
+7,,Monthly Fee - Class 7,,7,t,500,,2026-06-25 05:04:10.755+00
+8,,Monthly Fee - Class 8,,8,t,500,,2026-06-02 15:52:40.523+00
+9,,Monthly Fee - Class 9,,9,t,500,,2026-06-25 05:04:12.395+00
+LKG,,Monthly Fee - Class LKG,,LKG,t,400,,2026-07-25 06:47:59.085+00
+NUR,,Monthly Fee - Class NUR,,NUR,t,400,,2026-06-25 05:03:11.221+00
+UKG,,Monthly Fee - Class UKG,,UKG,t,400,,2026-06-25 05:03:02.846+00

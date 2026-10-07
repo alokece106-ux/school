@@ -1,0 +1,300 @@
+/* ============================================
+   JPID PUBLIC SCHOOL — Student Dashboard Styles
+   ============================================ */
+
+.student-dashboard {
+  padding-top: calc(var(--navbar-height) + var(--space-8));
+  padding-bottom: var(--space-16);
+  max-width: var(--container-max);
+  margin-inline: auto;
+}
+
+/* ---------- Hero Welcome Card ---------- */
+.student-dashboard__hero {
+  position: relative;
+  background: linear-gradient(135deg, hsl(220, 55%, 10%) 0%, hsl(220, 50%, 16%) 100%);
+  border-radius: var(--radius-xl);
+  padding: var(--space-8);
+  color: #ffffff;
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+  border: 1px solid hsla(0, 0%, 100%, 0.15);
+  margin-bottom: var(--space-10);
+}
+
+[data-theme="dark"] .student-dashboard__hero {
+  background: linear-gradient(135deg, hsl(220, 50%, 7%) 0%, hsl(220, 45%, 12%) 100%);
+  border-color: hsla(0, 0%, 100%, 0.08);
+}
+
+.student-dashboard__hero-glow {
+  position: absolute;
+  top: -50%;
+  right: -20%;
+  width: 400px;
+  height: 400px;
+  background: radial-gradient(circle, hsla(42, 85%, 55%, 0.18) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.student-dashboard__hero-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+}
+
+.student-dashboard__avatar-wrap {
+  width: 84px;
+  height: 84px;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 3px solid var(--color-accent);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+  background: var(--color-primary-light);
+}
+
+.student-dashboard__avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.student-dashboard__avatar-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-dark) 100%);
+  color: var(--color-primary);
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 1.8rem;
+}
+
+.student-dashboard__welcome-text {
+  flex: 1;
+  min-width: 260px;
+}
+
+.student-dashboard__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 4px 12px;
+  background: hsla(42, 78%, 55%, 0.18);
+  border: 1px solid hsla(42, 78%, 55%, 0.35);
+  border-radius: var(--radius-full);
+  color: var(--color-accent);
+  font-size: 0.78rem;
+  font-weight: 600;
+  margin-bottom: var(--space-2);
+}
+
+.student-dashboard__title {
+  font-family: var(--font-heading);
+  font-size: clamp(1.4rem, 3vw, 1.85rem);
+  font-weight: 800;
+  color: #ffffff;
+  margin-bottom: var(--space-1);
+}
+
+.student-dashboard__subtitle {
+  font-size: 0.92rem;
+  color: hsla(0, 0%, 100%, 0.85);
+  margin-bottom: var(--space-4);
+}
+
+.student-dashboard__meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.student-dashboard__meta-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  background: hsla(0, 0%, 100%, 0.12);
+  border: 1px solid hsla(0, 0%, 100%, 0.18);
+  backdrop-filter: blur(4px);
+  border-radius: var(--radius-md);
+  font-size: 0.8rem;
+}
+
+.student-dashboard__chip-label {
+  color: hsla(0, 0%, 100%, 0.75);
+}
+
+.student-dashboard__chip-val {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.student-dashboard__hero-actions {
+  flex-shrink: 0;
+}
+
+.student-dashboard__profile-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  background: var(--color-accent);
+  color: var(--color-primary);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 0.88rem;
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  transition: all var(--transition-fast);
+  box-shadow: 0 4px 14px rgba(230, 169, 25, 0.3);
+}
+
+.student-dashboard__profile-btn:hover {
+  background: var(--color-accent-light);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(230, 169, 25, 0.4);
+}
+
+/* ---------- Grid Section ---------- */
+.student-dashboard__section-title {
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--color-text);
+  margin-bottom: var(--space-6);
+}
+
+.student-dashboard__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-6);
+}
+
+.student-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  transition: all var(--transition-medium);
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  overflow: hidden;
+}
+
+[data-theme="dark"] .student-card {
+  background: var(--color-surface-alt);
+}
+
+.student-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+  border-color: hsla(42, 78%, 55%, 0.4);
+}
+
+.student-card__icon-box {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  background: hsla(0, 0%, 50%, 0.08);
+  color: var(--card-accent, var(--color-accent));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform var(--transition-fast);
+}
+
+.student-card:hover .student-card__icon-box {
+  transform: scale(1.08);
+  background: var(--card-accent, var(--color-accent));
+  color: #fff;
+}
+
+.student-card__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.student-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: 4px;
+}
+
+.student-card__title {
+  font-family: var(--font-heading);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.student-card__tag {
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-alt);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.student-card__desc {
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+  line-height: 1.45;
+}
+
+.student-card--active {
+  cursor: pointer;
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.student-card--active:hover {
+  border-color: #10b981;
+  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.15);
+}
+
+.student-card__tag--live {
+  background: rgba(16, 185, 129, 0.12);
+  color: #10b981;
+  border-color: rgba(16, 185, 129, 0.3);
+  font-weight: 700;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 768px) {
+  .student-dashboard__hero {
+    padding: var(--space-6);
+  }
+
+  .student-dashboard__hero-content {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .student-dashboard__hero-actions {
+    width: 100%;
+    margin-top: var(--space-2);
+  }
+
+  .student-dashboard__profile-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

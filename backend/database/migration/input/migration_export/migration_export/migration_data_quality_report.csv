@@ -1,0 +1,23 @@
+metric,value,detail
+total_students,283,students table
+total_enrollments,283,derived 1 per student (no session table)
+total_payments,338,fee_payments
+total_payment_allocations,551,monthly + old dues + admission
+total_fee_structures,17,one per class
+total_fee_components,19,monthly per class + admission + old dues
+total_opening_balances,92,derived from old_fee
+duplicate_admission_numbers,0,admission_no groups >1
+missing_admission_numbers,0,""
+duplicate_student_names_same_class,2,""
+duplicate_mobile_numbers,57,""
+missing_mobile_numbers,0,""
+payments_without_student_reference,0,""
+allocations_without_payment_reference,0,""
+payments_without_receipt_number,0,""
+allocations_exceeding_payment_amount,0,""
+students_missing_class_fee_structure,0,""
+students_with_no_payments,88,""
+students_missing_start_period,283,monthly status derived from created_at
+academic_sessions_available,0,no academic session table exists in source
+fee_component_overrides_available,0,no override table exists in source
+explicit_opening_balance_table,0,not present; derived from old_fee column

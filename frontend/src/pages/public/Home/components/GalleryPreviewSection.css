@@ -1,0 +1,149 @@
+/* ============================================
+   JPID PUBLIC SCHOOL — Gallery Preview Section
+   ============================================ */
+
+.gallery-preview {
+  padding: var(--space-20) 0;
+  background: var(--color-surface-alt);
+}
+
+.gallery-preview__header {
+  text-align: center;
+  margin-bottom: var(--space-12);
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.gallery-preview__header--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.gallery-preview__accent-line {
+  width: 60px;
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-light));
+  border-radius: var(--radius-full);
+  margin: 0 auto var(--space-5);
+}
+
+.gallery-preview__heading {
+  font-family: var(--font-heading);
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+/* ---------- Grid ---------- */
+.gallery-preview__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-5);
+  margin-bottom: var(--space-10);
+}
+
+/* ---------- Card ---------- */
+.gallery-preview__card {
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  transition: transform var(--transition-base), box-shadow var(--transition-base),
+    opacity 0.6s ease;
+  opacity: 0;
+  transform: translateY(20px);
+}
+
+.gallery-preview__grid--visible .gallery-preview__card {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.gallery-preview__card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg);
+}
+
+.gallery-preview__card-visual {
+  aspect-ratio: 4 / 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  background:
+    linear-gradient(135deg, var(--color-surface-alt) 0%, var(--color-surface) 100%);
+}
+
+[data-theme="dark"] .gallery-preview__card-visual {
+  background:
+    linear-gradient(135deg, hsl(220, 30%, 12%) 0%, hsl(220, 32%, 16%) 100%);
+}
+
+.gallery-preview__placeholder-icon {
+  color: var(--color-border);
+}
+
+.gallery-preview__placeholder-text {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+.gallery-preview__card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  font-family: var(--font-heading);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text);
+  border-top: 1px solid var(--color-border-light);
+}
+
+.gallery-preview__card-footer svg {
+  color: var(--color-accent-dark);
+}
+
+[data-theme="dark"] .gallery-preview__card-footer svg {
+  color: var(--color-accent);
+}
+
+/* ---------- CTA ---------- */
+.gallery-preview__cta-wrap {
+  text-align: center;
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.6s ease 0.3s, transform 0.6s ease 0.3s;
+}
+
+.gallery-preview__cta-wrap--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1024px) {
+  .gallery-preview__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .gallery-preview {
+    padding: var(--space-16) 0;
+  }
+
+  .gallery-preview__grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-4);
+  }
+
+  .gallery-preview__card-footer {
+    padding: var(--space-3);
+    font-size: 0.8rem;
+  }
+}

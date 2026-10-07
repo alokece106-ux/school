@@ -1,0 +1,302 @@
+// ============================================
+// JPID PUBLIC SCHOOL — Login Modal
+// ============================================
+
+import { useState, useEffect, useRef, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import {
+  X,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  BookOpen,
+  ShieldCheck,
+  LogIn,
+  Loader2,
+} from 'lucide-react';
+import { useAuth } from '../../../hooks/useAuth';
+import type { UserRole } from '../../../types';
+import './LoginModal.css';
+
+const ROLES: { key: UserRole; labelKey: string; Icon: typeof GraduationCap }[] = [
+  { key: 'student', labelKey: 'auth.roles.student', Icon: GraduationCap },
+  { key: 'teacher', labelKey: 'auth.roles.teacher', Icon: BookOpen },
+  { key: 'admin', labelKey: 'auth.roles.admin', Icon: ShieldCheck },
+];
+
+const IDENTIFIER_LABELS: Record<UserRole, string> = {
+  student: 'auth.form.studentId',
+  teacher: 'auth.form.teacherId',
+  admin: 'auth.form.adminId',
+};
+
+const IDENTIFIER_PLACEHOLDERS: Record<UserRole, string> = {
+  student: 'auth.form.studentIdPlaceholder',
+  teacher: 'auth.form.teacherIdPlaceholder',
+  admin: 'auth.form.adminIdPlaceholder',
+};
+
+export function LoginModal() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const {
+    isLoginModalOpen,
+    closeLoginModal,
+    login,
+    intendedPath,
+  } = useAuth();
+
+  const [role, setRole] = useState<UserRole>('student');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const modalRef = useRef<HTMLDivElement>(null);
+  const firstInputRef = useRef<HTMLInputElement>(null);
+
+  // Reset form when modal opens
+  useEffect(() => {
+    if (isLoginModalOpen) {
+      setIdentifier('');
+      setPassword('');
+      setShowPassword(false);
+      setError(null);
+      setIsLoading(false);
+      // Focus the identifier input after animation
+      const timer = setTimeout(() => {
+        firstInputRef.current?.focus();
+      }, 200);
+      return () => clearTimeout(timer);
+    }
+  }, [isLoginModalOpen]);
+
+  // Prevent body scroll when modal is open
+  useEffect(() => {
+    if (isLoginModalOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isLoginModalOpen]);
+
+  // Close on Escape
+  useEffect(() => {
+    if (!isLoginModalOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeLoginModal();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isLoginModalOpen, closeLoginModal]);
+
+  // Handle form submission
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    if (!identifier.trim()) {
+      setError('auth.error.idRequired');
+      return;
+    }
+    if (!password) {
+      setError('auth.error.passwordRequired');
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const result = await login(role, identifier, password);
+      if (result.success && result.user) {
+        closeLoginModal();
+        const authoritativeRole = result.user.role;
+
+        // Students who must change password are redirected before dashboard
+        if (result.mustChangePassword && authoritativeRole === 'student') {
+          navigate('/student/change-password');
+          return;
+        }
+
+        // Navigate to intended path if set, otherwise navigate strictly by database profile role
+        if (intendedPath) {
+          navigate(intendedPath);
+        } else if (authoritativeRole === 'admin') {
+          navigate('/admin/teachers');
+        } else if (authoritativeRole === 'teacher') {
+          navigate('/teachers');
+        } else {
+          navigate('/student/dashboard');
+        }
+      } else {
+        setError(result.error ?? 'auth.error.invalidCredentials');
+      }
+    } catch {
+      setError('auth.error.generic');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Handle backdrop click
+  const handleBackdropClick = (e: React.MouseEvent) => {
+    if (e.target === e.currentTarget) {
+      closeLoginModal();
+    }
+  };
+
+  if (!isLoginModalOpen) return null;
+
+  return (
+    <div
+      className="login-backdrop"
+      onClick={handleBackdropClick}
+      aria-hidden="true"
+    >
+      <div
+        className="login-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="login-modal-title"
+        ref={modalRef}
+      >
+        {/* Close Button */}
+        <button
+          className="login-modal__close"
+          onClick={closeLoginModal}
+          aria-label={t('auth.close')}
+          type="button"
+        >
+          <X size={20} />
+        </button>
+
+        {/* Header */}
+        <div className="login-modal__header">
+          <div className="login-modal__brand">
+            <div className="login-modal__brand-icon">JPID</div>
+          </div>
+          <h2 id="login-modal-title" className="login-modal__title">
+            {t('auth.title')}
+          </h2>
+          <p className="login-modal__subtitle">{t('auth.subtitle')}</p>
+          {intendedPath && (
+            <p className="login-modal__intent-msg">{t('auth.loginRequired')}</p>
+          )}
+        </div>
+
+        {/* Role Selector */}
+        <div className="login-modal__roles" role="tablist" aria-label={t('auth.selectRole')}>
+          {ROLES.map(({ key, labelKey, Icon }) => (
+            <button
+              key={key}
+              role="tab"
+              type="button"
+              aria-selected={role === key}
+              className={`login-modal__role-tab ${role === key ? 'login-modal__role-tab--active' : ''}`}
+              onClick={() => {
+                setRole(key);
+                setError(null);
+              }}
+            >
+              <Icon size={16} />
+              <span>{t(labelKey)}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Form */}
+        <form className="login-modal__form" onSubmit={handleSubmit} noValidate>
+          {/* Identifier */}
+          <div className="login-modal__field">
+            <label htmlFor="login-identifier" className="login-modal__label">
+              {t(IDENTIFIER_LABELS[role])}
+            </label>
+            <input
+              ref={firstInputRef}
+              id="login-identifier"
+              type="text"
+              className="login-modal__input"
+              placeholder={t(IDENTIFIER_PLACEHOLDERS[role])}
+              value={identifier}
+              onChange={(e) => {
+                setIdentifier(e.target.value);
+                setError(null);
+              }}
+              autoComplete="username"
+              disabled={isLoading}
+            />
+          </div>
+
+          {/* Password */}
+          <div className="login-modal__field">
+            <label htmlFor="login-password" className="login-modal__label">
+              {t('auth.form.password')}
+            </label>
+            <div className="login-modal__password-wrap">
+              <input
+                id="login-password"
+                type={showPassword ? 'text' : 'password'}
+                className="login-modal__input login-modal__input--password"
+                placeholder={t('auth.form.passwordPlaceholder')}
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setError(null);
+                }}
+                autoComplete="current-password"
+                disabled={isLoading}
+              />
+              <button
+                type="button"
+                className="login-modal__password-toggle"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? t('auth.form.hidePassword') : t('auth.form.showPassword')}
+                tabIndex={-1}
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
+          </div>
+
+          {/* Remember Me */}
+          <label className="login-modal__remember">
+            <input
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
+              disabled={isLoading}
+            />
+            <span>{t('auth.form.rememberMe')}</span>
+          </label>
+
+          {/* Error Message */}
+          {error && (
+            <p className="login-modal__error" role="alert">
+              {t(error)}
+            </p>
+          )}
+
+          {/* Submit */}
+          <button
+            type="submit"
+            className="login-modal__submit"
+            disabled={isLoading}
+          >
+            {isLoading ? (
+              <Loader2 size={18} className="login-modal__spinner" />
+            ) : (
+              <LogIn size={18} />
+            )}
+            <span>{isLoading ? t('auth.form.loggingIn') : t('auth.form.login')}</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,148 @@
+/* ============================================
+   JPID PUBLIC SCHOOL — Hero Section
+   ============================================ */
+
+.hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* ---------- Background ---------- */
+.hero__bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.hero__bg-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+.hero__overlay {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      180deg,
+      hsla(220, 50%, 8%, 0.75) 0%,
+      hsla(220, 50%, 10%, 0.65) 40%,
+      hsla(220, 50%, 8%, 0.8) 100%
+    );
+}
+
+/* ---------- Content ---------- */
+.hero__content {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  padding: var(--space-24) var(--space-6) var(--space-16);
+  max-width: 880px;
+}
+
+.hero__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: hsla(42, 78%, 55%, 0.15);
+  border: 1px solid hsla(42, 78%, 55%, 0.3);
+  border-radius: var(--radius-full);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-accent);
+  letter-spacing: 0.04em;
+  margin-bottom: var(--space-8);
+}
+
+.hero__title {
+  font-family: var(--font-heading);
+  font-size: clamp(2.5rem, 7vw, 4.5rem);
+  font-weight: 900;
+  color: var(--color-text-on-dark);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  margin-bottom: var(--space-6);
+  text-shadow: 0 2px 20px hsla(0, 0%, 0%, 0.3);
+}
+
+.hero__accent-line {
+  width: 80px;
+  height: 4px;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-light));
+  border-radius: var(--radius-full);
+  margin: 0 auto var(--space-6);
+}
+
+.hero__tagline {
+  font-size: clamp(1.05rem, 2vw, 1.35rem);
+  color: hsla(0, 0%, 100%, 0.8);
+  font-style: italic;
+  line-height: 1.6;
+  margin-bottom: var(--space-4);
+  max-width: 600px;
+  margin-inline: auto;
+}
+
+.hero__values {
+  font-family: var(--font-heading);
+  font-size: clamp(0.85rem, 1.2vw, 1rem);
+  color: var(--color-accent);
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: var(--space-10);
+}
+
+/* ---------- CTA Buttons ---------- */
+.hero__cta-group {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+/* ---------- Scroll Indicator ---------- */
+.hero__scroll-indicator {
+  position: absolute;
+  bottom: var(--space-8);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+}
+
+.hero__scroll-line {
+  width: 2px;
+  height: 40px;
+  background: linear-gradient(180deg, var(--color-accent), transparent);
+  border-radius: var(--radius-full);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 640px) {
+  .hero__content {
+    padding: var(--space-20) var(--space-4) var(--space-12);
+  }
+
+  .hero__cta-group {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .hero__cta-group .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .hero__badge {
+    font-size: 0.7rem;
+  }
+}

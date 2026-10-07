@@ -1,0 +1,426 @@
+/* ============================================
+   JPID PUBLIC SCHOOL — Teachers Page Styles
+   ============================================ */
+
+.teachers-page {
+  padding-top: calc(var(--navbar-height) + var(--space-8));
+  padding-bottom: var(--space-16);
+  max-width: var(--container-max);
+  margin-inline: auto;
+}
+
+/* ---------- Hero Banner ---------- */
+.teachers-hero {
+  position: relative;
+  background: linear-gradient(135deg, hsl(220, 55%, 10%) 0%, hsl(220, 50%, 16%) 100%);
+  border-radius: var(--radius-xl);
+  padding: var(--space-8);
+  color: #ffffff;
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+  border: 1px solid hsla(0, 0%, 100%, 0.15);
+  margin-bottom: var(--space-8);
+}
+
+[data-theme="dark"] .teachers-hero {
+  background: linear-gradient(135deg, hsl(220, 50%, 7%) 0%, hsl(220, 45%, 12%) 100%);
+  border-color: hsla(0, 0%, 100%, 0.08);
+}
+
+.teachers-hero__glow {
+  position: absolute;
+  top: -50%;
+  right: -10%;
+  width: 450px;
+  height: 450px;
+  background: radial-gradient(circle, hsla(42, 85%, 55%, 0.15) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.teachers-hero__content {
+  position: relative;
+  z-index: 1;
+  max-width: 720px;
+}
+
+.teachers-hero__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  background: hsla(42, 85%, 55%, 0.2);
+  border: 1px solid hsla(42, 85%, 55%, 0.4);
+  border-radius: var(--radius-full);
+  color: var(--color-accent-light);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: var(--space-4);
+}
+
+.teachers-hero__title {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.2;
+  margin-bottom: var(--space-3);
+  color: #ffffff;
+}
+
+.teachers-hero__subtitle {
+  font-size: 1.05rem;
+  color: hsla(0, 0%, 100%, 0.85);
+  line-height: 1.6;
+  margin-bottom: var(--space-6);
+}
+
+.teachers-hero__stats {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+}
+
+.teachers-hero__stat {
+  display: flex;
+  flex-direction: column;
+}
+
+.teachers-hero__stat-num {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-accent);
+}
+
+.teachers-hero__stat-label {
+  font-size: 0.8125rem;
+  color: hsla(0, 0%, 100%, 0.7);
+}
+
+.teachers-hero__stat-divider {
+  width: 1px;
+  height: 32px;
+  background: hsla(0, 0%, 100%, 0.2);
+}
+
+/* ---------- Controls / Search / Filter ---------- */
+.teachers-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-8);
+  flex-wrap: wrap;
+  background: var(--color-surface);
+  padding: var(--space-4) var(--space-6);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border, #e2e8f0);
+  box-shadow: var(--shadow-sm);
+}
+
+[data-theme="dark"] .teachers-controls {
+  background: hsl(220, 40%, 13%);
+  border-color: hsla(0, 0%, 100%, 0.1);
+}
+
+.teachers-controls__search {
+  position: relative;
+  flex: 1;
+  min-width: 260px;
+}
+
+.teachers-controls__search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-muted);
+}
+
+.teachers-controls__input {
+  width: 100%;
+  padding: var(--space-2) var(--space-3) var(--space-2) 38px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border, #cbd5e1);
+  background: var(--color-bg-surface, #ffffff);
+  color: var(--color-text-main);
+  font-size: 0.9375rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.teachers-controls__input:focus {
+  outline: none;
+  border-color: var(--color-secondary);
+  box-shadow: 0 0 0 3px hsla(220, 65%, 38%, 0.15);
+}
+
+.teachers-controls__filter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.teachers-controls__filter-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-main);
+  white-space: nowrap;
+}
+
+.teachers-controls__select {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border, #cbd5e1);
+  background: var(--color-bg-surface, #ffffff);
+  color: var(--color-text-main);
+  font-size: 0.9375rem;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.teachers-controls__select:focus {
+  outline: none;
+  border-color: var(--color-secondary);
+}
+
+/* ---------- Grid ---------- */
+.teachers-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-6);
+}
+
+@media (max-width: 1024px) {
+  .teachers-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .teachers-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Teacher Card ---------- */
+.teacher-card {
+  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border, #e2e8f0);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+[data-theme="dark"] .teacher-card {
+  background: hsl(220, 40%, 13%);
+  border-color: hsla(0, 0%, 100%, 0.08);
+}
+
+.teacher-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg);
+  border-color: var(--color-accent);
+}
+
+.teacher-card__header {
+  position: relative;
+  background: linear-gradient(135deg, var(--color-primary-dark) 0%, var(--color-primary) 100%);
+  padding: var(--space-6) var(--space-6) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.teacher-card__avatar {
+  width: 90px;
+  height: 90px;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  border: 3px solid var(--color-accent);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  background: var(--color-primary-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.teacher-card__photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.teacher-card__initials {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--color-accent);
+}
+
+.teacher-card__badge {
+  margin-top: var(--space-3);
+  padding: 3px 10px;
+  background: hsla(0, 0%, 100%, 0.15);
+  backdrop-filter: blur(4px);
+  border-radius: var(--radius-full);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.teacher-card__body {
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.teacher-card__name {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--color-text-main);
+  text-align: center;
+  margin-bottom: var(--space-2);
+}
+
+.teacher-card__subject-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  align-self: center;
+  padding: var(--space-1) var(--space-3);
+  background: hsla(42, 78%, 55%, 0.12);
+  color: var(--color-accent-dark);
+  border-radius: var(--radius-full);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  margin-bottom: var(--space-4);
+}
+
+[data-theme="dark"] .teacher-card__subject-tag {
+  background: hsla(42, 78%, 55%, 0.2);
+  color: var(--color-accent-light);
+}
+
+.teacher-card__details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px dashed var(--color-border, #e2e8f0);
+}
+
+[data-theme="dark"] .teacher-card__details {
+  border-bottom-color: hsla(0, 0%, 100%, 0.1);
+}
+
+.teacher-card__detail-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+.teacher-card__detail-icon {
+  color: var(--color-secondary);
+  flex-shrink: 0;
+}
+
+.teacher-card__bio {
+  font-size: 0.84375rem;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+  margin-bottom: var(--space-4);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.teacher-card__contact {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border, #f1f5f9);
+}
+
+[data-theme="dark"] .teacher-card__contact {
+  border-top-color: hsla(0, 0%, 100%, 0.06);
+}
+
+.teacher-card__contact-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.8125rem;
+  color: var(--color-secondary-light);
+  word-break: break-all;
+  transition: color 0.2s ease;
+}
+
+.teacher-card__contact-link:hover {
+  color: var(--color-accent);
+}
+
+/* ---------- Loading, Error, Empty ---------- */
+.teachers-loading,
+.teachers-error,
+.teachers-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--space-16) var(--space-6);
+  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border, #e2e8f0);
+}
+
+.teachers-loading__spinner {
+  animation: spin 1s linear infinite;
+  color: var(--color-accent);
+  margin-bottom: var(--space-4);
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.teachers-error {
+  color: #ef4444;
+}
+
+.teachers-error__btn {
+  margin-top: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-primary);
+  color: #ffffff;
+  border-radius: var(--radius-md);
+  font-weight: 600;
+}
+
+.teachers-empty h3 {
+  font-size: 1.25rem;
+  color: var(--color-text-main);
+  margin-top: var(--space-3);
+  margin-bottom: var(--space-1);
+}
+
+.teachers-empty p {
+  color: var(--color-text-muted);
+}

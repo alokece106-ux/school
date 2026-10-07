@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment files (contain secrets — never commit)
+.env
+.env.*
+!.env.example
+
+# OS files
+.DS_Store
+Thumbs.db

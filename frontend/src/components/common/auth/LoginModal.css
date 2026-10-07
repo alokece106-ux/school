@@ -1,0 +1,386 @@
+/* ============================================
+   JPID PUBLIC SCHOOL — Login Modal
+   ============================================ */
+
+/* ---------- Backdrop ---------- */
+.login-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal-backdrop);
+  background: hsla(220, 40%, 6%, 0.6);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6);
+  animation: fadeIn 0.2s ease;
+}
+
+/* ---------- Modal Card ---------- */
+.login-modal {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--color-surface);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-xl), 0 0 80px hsla(220, 50%, 10%, 0.15);
+  padding: var(--space-8);
+  animation: scaleIn 0.25s ease;
+}
+
+[data-theme="dark"] .login-modal {
+  background: hsl(220, 35%, 10%);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-xl), 0 0 80px hsla(0, 0%, 0%, 0.3);
+}
+
+/* ---------- Close Button ---------- */
+.login-modal__close {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.login-modal__close:hover {
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+}
+
+/* ---------- Header ---------- */
+.login-modal__header {
+  text-align: center;
+  margin-bottom: var(--space-6);
+}
+
+.login-modal__brand {
+  display: flex;
+  justify-content: center;
+  margin-bottom: var(--space-4);
+}
+
+.login-modal__brand-icon {
+  width: 52px;
+  height: 52px;
+  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-dark));
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-heading);
+  font-weight: 900;
+  font-size: 1.1rem;
+  color: var(--color-primary);
+  letter-spacing: -0.02em;
+}
+
+.login-modal__title {
+  font-family: var(--font-heading);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--color-text);
+  margin-bottom: var(--space-2);
+}
+
+.login-modal__subtitle {
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.login-modal__intent-msg {
+  margin-top: var(--space-3);
+  font-size: 0.82rem;
+  color: var(--color-accent-dark);
+  font-weight: 600;
+  background: hsla(42, 78%, 55%, 0.08);
+  border: 1px solid hsla(42, 78%, 55%, 0.18);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+}
+
+[data-theme="dark"] .login-modal__intent-msg {
+  color: var(--color-accent);
+  background: hsla(42, 78%, 55%, 0.06);
+  border-color: hsla(42, 78%, 55%, 0.12);
+}
+
+/* ---------- Role Selector ---------- */
+.login-modal__roles {
+  display: flex;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  margin-bottom: var(--space-6);
+}
+
+.login-modal__role-tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-family: var(--font-heading);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  transition: all var(--transition-fast);
+  position: relative;
+}
+
+.login-modal__role-tab + .login-modal__role-tab {
+  border-left: 1px solid var(--color-border);
+}
+
+.login-modal__role-tab:hover {
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+}
+
+.login-modal__role-tab--active {
+  background: var(--color-primary);
+  color: var(--color-text-on-primary);
+}
+
+.login-modal__role-tab--active:hover {
+  background: var(--color-primary-light);
+  color: var(--color-text-on-primary);
+}
+
+[data-theme="dark"] .login-modal__role-tab--active {
+  background: var(--color-secondary);
+}
+
+[data-theme="dark"] .login-modal__role-tab--active:hover {
+  background: var(--color-secondary-light);
+}
+
+/* ---------- Form ---------- */
+.login-modal__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.login-modal__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.login-modal__label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  letter-spacing: 0.02em;
+}
+
+.login-modal__input {
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  font-size: 0.95rem;
+  font-family: var(--font-body);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.login-modal__input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.login-modal__input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px hsla(42, 78%, 55%, 0.12);
+}
+
+[data-theme="dark"] .login-modal__input {
+  background: hsl(220, 30%, 14%);
+  border-color: hsl(220, 20%, 22%);
+}
+
+[data-theme="dark"] .login-modal__input:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px hsla(42, 78%, 55%, 0.1);
+}
+
+/* ---------- Password ---------- */
+.login-modal__password-wrap {
+  position: relative;
+}
+
+.login-modal__input--password {
+  padding-right: var(--space-12);
+}
+
+.login-modal__password-toggle {
+  position: absolute;
+  right: var(--space-2);
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--color-text-muted);
+  border-radius: var(--radius-sm);
+  transition: color var(--transition-fast);
+}
+
+.login-modal__password-toggle:hover {
+  color: var(--color-text);
+}
+
+/* ---------- Remember Me ---------- */
+.login-modal__remember {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+}
+
+.login-modal__remember input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+/* ---------- Error ---------- */
+.login-modal__error {
+  font-size: 0.85rem;
+  color: var(--color-error);
+  background: hsla(0, 72%, 51%, 0.06);
+  border: 1px solid hsla(0, 72%, 51%, 0.15);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  text-align: center;
+  font-weight: 500;
+  animation: fadeIn 0.2s ease;
+}
+
+/* ---------- Submit ---------- */
+.login-modal__submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-3) var(--space-6);
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-dark));
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-base);
+  position: relative;
+  overflow: hidden;
+}
+
+.login-modal__submit::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, hsla(0, 0%, 100%, 0.15), transparent);
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.login-modal__submit:hover::after {
+  opacity: 1;
+}
+
+.login-modal__submit:hover {
+  box-shadow: 0 4px 16px hsla(42, 78%, 55%, 0.3);
+}
+
+.login-modal__submit:active {
+  transform: scale(0.98);
+}
+
+.login-modal__submit:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.login-modal__spinner {
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* ---------- Demo Hint ---------- */
+.login-modal__demo-hint {
+  margin-top: var(--space-5);
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  text-align: center;
+  line-height: 1.5;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-alt);
+  border-radius: var(--radius-md);
+}
+
+[data-theme="dark"] .login-modal__demo-hint {
+  background: hsl(220, 30%, 12%);
+}
+
+/* ---------- Mobile: Full-height sheet ---------- */
+@media (max-width: 640px) {
+  .login-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .login-modal {
+    max-width: 100%;
+    max-height: 95vh;
+    border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
+    padding: var(--space-6);
+    padding-top: var(--space-8);
+    animation: slideUp 0.3s ease;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

@@ -1,0 +1,146 @@
+/* ============================================
+   JPID PUBLIC SCHOOL — Games Promo Section
+   ============================================ */
+
+.games-promo {
+  padding: var(--space-20) 0;
+  background: var(--color-surface);
+}
+
+.games-promo__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  max-width: 1040px;
+  margin: 0 auto;
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.games-promo__inner--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ---------- Content ---------- */
+.games-promo__content {
+  flex: 1;
+}
+
+.games-promo__accent-line {
+  width: 60px;
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-light));
+  border-radius: var(--radius-full);
+  margin-bottom: var(--space-5);
+}
+
+.games-promo__heading {
+  font-family: var(--font-heading);
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-weight: 700;
+  color: var(--color-text);
+  margin-bottom: var(--space-4);
+  line-height: 1.25;
+}
+
+.games-promo__description {
+  font-size: clamp(0.95rem, 1.1vw, 1.1rem);
+  color: var(--color-text-secondary);
+  line-height: 1.7;
+  margin-bottom: var(--space-8);
+  max-width: 480px;
+}
+
+/* ---------- Previews ---------- */
+.games-promo__previews {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-4);
+  flex-shrink: 0;
+}
+
+.games-promo__preview-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  background: var(--color-surface-alt);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border-light);
+  min-width: 140px;
+  transition: transform var(--transition-base), box-shadow var(--transition-base),
+    border-color var(--transition-base), opacity 0.6s ease;
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+.games-promo__inner--visible .games-promo__preview-card {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.games-promo__preview-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+  border-color: hsla(42, 78%, 55%, 0.2);
+}
+
+.games-promo__preview-icon {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, hsla(42, 78%, 55%, 0.12), hsla(42, 78%, 55%, 0.04));
+  color: var(--color-accent-dark);
+}
+
+[data-theme="dark"] .games-promo__preview-icon {
+  color: var(--color-accent);
+  background: linear-gradient(135deg, hsla(42, 78%, 55%, 0.15), hsla(42, 78%, 55%, 0.05));
+}
+
+.games-promo__preview-label {
+  font-family: var(--font-heading);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 768px) {
+  .games-promo {
+    padding: var(--space-16) 0;
+  }
+
+  .games-promo__inner {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .games-promo__accent-line {
+    margin-inline: auto;
+  }
+
+  .games-promo__description {
+    margin-inline: auto;
+  }
+
+  .games-promo__previews {
+    width: 100%;
+    max-width: 340px;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 400px) {
+  .games-promo__preview-card {
+    min-width: 0;
+    padding: var(--space-5);
+  }
+}

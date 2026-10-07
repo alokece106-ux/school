@@ -1,0 +1,109 @@
+/* ============================================
+   JPID PUBLIC SCHOOL — Values Section
+   ============================================ */
+
+.values {
+  padding: var(--space-20) 0;
+  background: var(--color-surface-alt);
+}
+
+.values__heading {
+  text-align: center;
+  font-family: var(--font-heading);
+  font-size: clamp(1.3rem, 2.5vw, 1.75rem);
+  font-weight: 700;
+  color: var(--color-accent-dark);
+  letter-spacing: 0.06em;
+  margin-bottom: var(--space-12);
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+[data-theme="dark"] .values__heading {
+  color: var(--color-accent);
+}
+
+.values__heading--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.values__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-8);
+}
+
+/* ---------- Card ---------- */
+.values__card {
+  text-align: center;
+  padding: var(--space-10) var(--space-6);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  transition: transform var(--transition-base), box-shadow var(--transition-base),
+    opacity 0.6s ease, border-color var(--transition-base);
+  opacity: 0;
+  transform: translateY(24px);
+}
+
+.values__grid--visible .values__card {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.values__card:hover {
+  transform: translateY(-6px);
+  box-shadow: var(--shadow-lg);
+  border-color: hsla(42, 78%, 55%, 0.25);
+}
+
+.values__card-icon {
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, hsla(42, 78%, 55%, 0.12), hsla(42, 78%, 55%, 0.04));
+  color: var(--color-accent-dark);
+  margin: 0 auto var(--space-6);
+}
+
+[data-theme="dark"] .values__card-icon {
+  color: var(--color-accent);
+  background: linear-gradient(135deg, hsla(42, 78%, 55%, 0.15), hsla(42, 78%, 55%, 0.05));
+}
+
+.values__card-title {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-text);
+  margin-bottom: var(--space-3);
+}
+
+.values__card-desc {
+  font-size: 0.95rem;
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 768px) {
+  .values__grid {
+    grid-template-columns: 1fr;
+    max-width: 420px;
+    margin: 0 auto;
+    gap: var(--space-6);
+  }
+
+  .values {
+    padding: var(--space-16) 0;
+  }
+
+  .values__card {
+    padding: var(--space-8) var(--space-5);
+  }
+}

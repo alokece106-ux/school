@@ -1,0 +1,622 @@
+{
+  "nav": {
+    "home": "Home",
+    "about": "About",
+    "academics": "Academics",
+    "admission": "Admission",
+    "teachers": "Teachers",
+    "gallery": "Gallery",
+    "games": "Games",
+    "feePortal": "Fee Portal",
+    "contact": "Contact",
+    "complain": "Complain"
+  },
+  "common": {
+    "schoolName": "JPID PUBLIC SCHOOL",
+    "tagline": "Learning today, making a better tomorrow.",
+    "coreValues": "Knowledge • Wisdom • Excellence",
+    "established": "Established 2000",
+    "learnMore": "Learn More",
+    "explore": "Explore",
+    "viewAll": "View All",
+    "comingSoon": "Coming Soon",
+    "backToHome": "Back to Home",
+    "readMore": "Read More",
+    "submit": "Submit",
+    "cancel": "Cancel",
+    "loading": "Loading...",
+    "error": "Something went wrong",
+    "language": "Language",
+    "theme": "Theme",
+    "lightMode": "Light Mode",
+    "darkMode": "Dark Mode"
+  },
+  "hero": {
+    "headline": "JPID PUBLIC SCHOOL",
+    "subheadline": "Learning today, making a better tomorrow.",
+    "cta1": "Explore Our School",
+    "cta2": "Admissions"
+  },
+  "home": {
+    "title": "Home",
+    "sections": {
+      "introduction": "Welcome to JPID Public School",
+      "coreValues": "Knowledge • Wisdom • Excellence",
+      "academics": "Our Academics",
+      "facilities": "School Facilities",
+      "achievements": "Our Achievements",
+      "notices": "Latest Notices",
+      "gallery": "School Gallery",
+      "admissionsCTA": "Start Your Journey",
+      "feePortalCTA": "Fee Portal",
+      "gamesCTA": "Learning Through Games"
+    },
+    "stats": {
+      "years": "25+",
+      "yearsLabel": "Years of Education",
+      "students": "2000+",
+      "studentsLabel": "Students Passed Out",
+      "teachers": "Qualified",
+      "teachersLabel": "Teachers",
+      "results": "100%",
+      "resultsLabel": "Board Results"
+    },
+    "about": {
+      "heading": "Education That Cares.",
+      "description": "Since 2000, JPID Public School has been working to provide quality education and a supportive learning environment for children in the local community. We believe every child deserves attention, encouragement and the opportunity to grow.",
+      "cta": "Know More About JPID"
+    },
+    "values": {
+      "heading": "Knowledge • Wisdom • Excellence",
+      "knowledge": "Knowledge",
+      "knowledgeDesc": "Building a strong foundation through quality education.",
+      "wisdom": "Wisdom",
+      "wisdomDesc": "Encouraging good values, understanding and responsible thinking.",
+      "excellence": "Excellence",
+      "excellenceDesc": "Helping every child grow with confidence and purpose."
+    },
+    "principal": {
+      "heading": "Principal's Message",
+      "designation": "Principal",
+      "message": "At JPID Public School, we believe that every child deserves care, attention and a good opportunity to learn. Our aim is to provide quality education in our village while also encouraging students to take part in games, sports and practical activities. We want our students to grow not only in their studies, but also in confidence, discipline and everyday skills. With the support of our teachers, parents and community, we continue to work towards a better future for every child.",
+      "signature": "— Principal"
+    },
+    "facilities": {
+      "heading": "Why Choose JPID?",
+      "subheading": "A safe and supportive environment for learning and growth.",
+      "computerClasses": "Computer Classes",
+      "computerClassesDesc": "Students learn essential computer skills in dedicated classes.",
+      "cctv": "Safe & Secure Campus",
+      "cctvDesc": "Campus and classrooms are equipped with CCTV cameras.",
+      "waterCoolers": "Water Coolers",
+      "waterCoolersDesc": "Clean drinking water available throughout the campus.",
+      "washrooms": "Separate Washrooms",
+      "washroomsDesc": "Separate washrooms for boys and girls.",
+      "waterTank": "Water Tank",
+      "waterTankDesc": "Dedicated water tank ensures consistent water supply.",
+      "playground": "Playground",
+      "playgroundDesc": "Open playground for sports and outdoor activities.",
+      "fans": "Fans in Every Classroom",
+      "fansDesc": "Every classroom is equipped with fans for comfort."
+    },
+    "academic": {
+      "heading": "Academic Excellence",
+      "highlight": "100%",
+      "highlightLabel": "Board Results",
+      "description": "We focus on building clear concepts, regular learning habits and strong academic foundations for our students.",
+      "board": "UP Board",
+      "medium": "Hindi & English Medium",
+      "cta": "Explore Academics"
+    },
+    "admissions": {
+      "heading": "Admissions Open",
+      "description": "Give your child a strong foundation for learning, confidence and a better tomorrow.",
+      "cta1": "Admission Information",
+      "cta2": "Apply for Admission"
+    },
+    "games": {
+      "heading": "Learning Doesn't Stop at the Classroom",
+      "description": "Explore fun and mindful games designed to help children learn, think and challenge themselves.",
+      "mathematics": "Mathematics",
+      "quiz": "Quiz",
+      "memory": "Memory",
+      "reasoning": "Reasoning",
+      "cta": "Explore Games"
+    },
+    "gallery": {
+      "heading": "Life at JPID",
+      "events": "Events",
+      "celebrations": "Celebrations",
+      "sports": "Sports",
+      "activities": "Activities",
+      "placeholder": "Photos coming soon",
+      "cta": "View Gallery"
+    },
+    "contact": {
+      "heading": "Visit JPID Public School",
+      "addressLine1": "Metukaha Chauraha,",
+      "addressLine2": "Tarapur Khurd,",
+      "addressLine3": "Bahraich, Uttar Pradesh, India",
+      "phone": "9839428705",
+      "email": "jpidpschool@gmail.com",
+      "callBtn": "Call",
+      "emailBtn": "Email",
+      "directionsBtn": "Directions",
+      "mapPlaceholder": "Map coming soon"
+    },
+    "finalCta": {
+      "tagline": "Learning today, making a better tomorrow.",
+      "values": "Knowledge • Wisdom • Excellence",
+      "cta": "Admissions Open"
+    }
+  },
+  "about": {
+    "title": "About Us",
+    "subtitle": "Discover the story of JPID Public School"
+  },
+  "academics": {
+    "title": "Academic Approach",
+    "subtitle": "Building strong concepts, regular study habits, and character through quality education.",
+    "badge": "Academic Excellence",
+    "heroTitle": "Our Academic Approach",
+    "heroSubtitle": "At JPID Public School, we focus on foundational understanding, consistent guidance, and parent-teacher cooperation for every student's growth.",
+    "pillars": {
+      "medium": {
+        "title": "Hindi & English Medium Education",
+        "desc": "Education is offered in both Hindi and English medium to support strong language and conceptual clarity."
+      },
+      "youngLearners": {
+        "title": "Special Attention to Young Learners",
+        "desc": "Special attention and care are given to primary and pre-primary students in their early learning journey."
+      },
+      "activityLearning": {
+        "title": "Activity-Based Learning",
+        "desc": "Learning is supported through age-appropriate activities to make concepts easier to understand and engage with."
+      },
+      "boardResults": {
+        "title": "100% Board Results",
+        "desc": "The school has maintained a consistent record of 100% board exam success."
+      },
+      "boardSupport": {
+        "title": "Board Exam Support",
+        "desc": "Special coaching and additional academic support are provided to board-class students to prepare with confidence."
+      },
+      "homeworkAssessment": {
+        "title": "Regular Homework Assessment",
+        "desc": "Students' homework is checked and assessed regularly to encourage consistent learning habits."
+      },
+      "timelyExams": {
+        "title": "Regular Tests & Examinations",
+        "desc": "Regular tests and examinations are conducted on time to monitor and support students' academic progress."
+      },
+      "ptm": {
+        "title": "Regular Parent-Teacher Meetings",
+        "desc": "Regular Parent-Teacher Meetings (PTMs) maintain active communication between parents and teachers to discuss student progress."
+      }
+    }
+  },
+  "admission": {
+    "title": "Admission",
+    "subtitle": "Begin your journey with JPID Public School",
+    "intro": {
+      "heading": "Begin Your Child’s Journey Towards a Better Future",
+      "paragraph": "Every child has the potential to achieve great things. At JPID Public School, we provide the right environment, guidance and opportunities to help your child learn, grow and succeed.",
+      "highlight": "Give your child a strong foundation today for a brighter and better tomorrow.",
+      "cta": "Apply for Admission"
+    },
+    "form": {
+      "heading": "Admission Enquiry Form",
+      "description": "Please provide the following details to submit an admission enquiry. Our school representative will contact you regarding the admission process.",
+      "studentDetails": "Student Details",
+      "studentName": "Student Name",
+      "studentNamePlaceholder": "Enter full student name",
+      "dateOfBirth": "Date of Birth",
+      "gender": "Gender",
+      "selectGender": "Select Gender",
+      "genderOptions": {
+        "Male": "Male",
+        "Female": "Female",
+        "Other": "Other"
+      },
+      "classApplyingFor": "Class Applying For",
+      "selectClass": "Select Class",
+      "parentDetails": "Parent / Guardian Details",
+      "fatherGuardianName": "Father's / Guardian's Name",
+      "fatherGuardianPlaceholder": "Enter father's or guardian's name",
+      "motherName": "Mother's Name",
+      "motherPlaceholder": "Enter mother's name",
+      "mobileNumber": "Mobile Number",
+      "mobilePlaceholder": "Enter 10-digit mobile number",
+      "otherDetails": "Other Details",
+      "address": "Address",
+      "addressPlaceholder": "Enter complete residential address",
+      "religion": "Religion",
+      "selectReligion": "Select Religion",
+      "caste": "Caste",
+      "optional": "(Optional)",
+      "castePlaceholder": "Enter caste (optional)",
+      "aadhaarNumber": "Aadhaar Number",
+      "aadhaarPlaceholder": "Enter 12-digit Aadhaar number",
+      "submitBtn": "Submit Admission Enquiry",
+      "submitting": "Submitting Enquiry..."
+    },
+    "validation": {
+      "studentName": "Please enter the student's name.",
+      "dateOfBirth": "Please enter a valid date of birth.",
+      "dateFuture": "Date of birth cannot be in the future.",
+      "gender": "Please select the student's gender.",
+      "classApplyingFor": "Please select the class you are applying for.",
+      "fatherGuardianName": "Please enter the father's or guardian's name.",
+      "motherName": "Please enter the mother's name.",
+      "mobileNumber": "Please enter a valid 10-digit mobile number.",
+      "address": "Please enter the address.",
+      "religion": "Please enter/select the religion.",
+      "aadhaarNumber": "Please enter a valid 12-digit Aadhaar number."
+    },
+    "success": {
+      "heading": "Thank You!",
+      "message": "Thank you for your interest in JPID Public School! Your admission enquiry has been submitted successfully. Our school representative will contact you shortly regarding the admission process.",
+      "enquiryIdLabel": "Enquiry ID",
+      "doneBtn": "Done / Submit Another",
+      "copied": "Copied Enquiry ID!"
+    },
+    "error": {
+      "generic": "We couldn't submit your enquiry right now. Please check your details and try again."
+    }
+  },
+  "gallery": {
+    "title": "Gallery",
+    "subtitle": "Moments captured at JPID Public School"
+  },
+  "games": {
+    "title": "Learning Games",
+    "subtitle": "Fun and educational games for students",
+    "categories": {
+      "mathematics": "Mathematics",
+      "mathematicsDesc": "Sharpen your math skills with fun games",
+      "science": "Science",
+      "scienceDesc": "Explore the wonders of science",
+      "quiz": "Quiz",
+      "quizDesc": "Test your knowledge across subjects",
+      "memory": "Memory",
+      "memoryDesc": "Train your brain with memory games",
+      "reasoning": "Reasoning",
+      "reasoningDesc": "Develop logical thinking skills",
+      "english": "English",
+      "englishDesc": "Improve your language skills",
+      "puzzle": "Puzzle",
+      "puzzleDesc": "Challenge yourself with puzzles"
+    }
+  },
+  "feePortal": {
+    "title": "Fee Portal",
+    "subtitle": "Manage fees and payments",
+    "loginPrompt": "Student fee management portal coming soon."
+  },
+  "contact": {
+    "title": "Contact Us",
+    "subtitle": "Get in touch with JPID Public School",
+    "address": "Address",
+    "phone": "Phone",
+    "email": "Email"
+  },
+  "footer": {
+    "quickLinks": "Quick Links",
+    "academics": "Academics & More",
+    "connect": "Connect With Us",
+    "phone": "9839428705",
+    "email": "jpidpschool@gmail.com",
+    "address": "Metukaha Chauraha, Tarapur Khurd, Bahraich, Uttar Pradesh, India",
+    "copyright": "© {{year}} JPID Public School. All rights reserved.",
+    "privacyPolicy": "Privacy Policy",
+    "termsConditions": "Terms & Conditions"
+  },
+  "portal": {
+    "studentLogin": "Student Login",
+    "studentDashboard": "Student Dashboard",
+    "adminLogin": "Admin Login",
+    "adminDashboard": "Admin Dashboard",
+    "placeholder": "This portal is under development.",
+    "backToWebsite": "Back to Website"
+  },
+  "auth": {
+    "title": "School Portal",
+    "subtitle": "Sign in to access your student, teacher or admin portal.",
+    "loginRequired": "Please log in to access this section.",
+    "close": "Close",
+    "selectRole": "Select your role",
+    "portalLogin": "Portal Login",
+    "roles": {
+      "student": "Student",
+      "teacher": "Teacher",
+      "admin": "Admin"
+    },
+    "form": {
+      "studentId": "Admission Number",
+      "teacherId": "Teacher ID",
+      "adminId": "Admin ID",
+      "studentIdPlaceholder": "e.g. ABHI2168",
+      "teacherIdPlaceholder": "Enter your Teacher ID",
+      "adminIdPlaceholder": "Enter your Admin ID",
+      "password": "Password",
+      "passwordPlaceholder": "Enter your password",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "rememberMe": "Remember me",
+      "login": "Log In",
+      "loggingIn": "Logging in..."
+    },
+    "error": {
+      "invalidCredentials": "Invalid ID or password. Please try again.",
+      "idRequired": "Please enter your ID.",
+      "passwordRequired": "Please enter your password.",
+      "generic": "Something went wrong. Please try again.",
+      "noProvider": "Authentication is not available."
+    },
+    "gate": {
+      "title": "Login Required",
+      "description": "This section is available to students after login. Please sign in to continue.",
+      "loginButton": "Log In to Continue",
+      "unauthorizedTitle": "Access Denied",
+      "unauthorizedDescription": "You do not have permission to access this section."
+    },
+    "demoHint": "Login with your Admission Number and registered Mobile Number.",
+    "loggedInAs": "Logged in as",
+    "logout": "Log Out",
+    "dropdown": {
+      "myProfile": "My Profile",
+      "dashboard": "Dashboard",
+      "admissionNo": "Admission No."
+    },
+    "changePassword": {
+      "title": "Set Your New Password",
+      "subtitle": "Welcome to JPID Student Portal! Your initial password was your registered mobile number. Please create a new secure password to continue.",
+      "newPassword": "New Password",
+      "newPasswordPlaceholder": "Minimum 8 characters",
+      "confirmPassword": "Confirm New Password",
+      "confirmPasswordPlaceholder": "Re-enter your new password",
+      "submit": "Set New Password",
+      "submitting": "Saving...",
+      "cancelLogout": "Cancel & Log Out",
+      "errorMismatch": "Passwords do not match.",
+      "errorTooShort": "Password must be at least 8 characters.",
+      "errorSameAsMobile": "New password cannot be the same as your mobile number.",
+      "successTitle": "Password Set Successfully!",
+      "successMessage": "You can now log in with your new password."
+    }
+  },
+  "student": {
+    "dashboard": {
+      "welcome": "Welcome, {{name}}!",
+      "subtitle": "Here's your student portal overview.",
+      "class": "Class",
+      "section": "Section",
+      "admissionId": "Admission ID",
+      "admissionNo": "Admission No.",
+      "features": {
+        "attendance": "Attendance",
+        "attendanceDesc": "View your daily and monthly attendance records.",
+        "results": "Results",
+        "resultsDesc": "Check your exam results and report cards.",
+        "homework": "Homework & Assignments",
+        "homeworkDesc": "View pending and submitted assignments.",
+        "notices": "Notices",
+        "noticesDesc": "School announcements and important notices.",
+        "exams": "Upcoming Exams",
+        "examsDesc": "View your exam schedule and timetable.",
+        "fees": "Fees",
+        "feesDesc": "Check fee status and payment history.",
+        "documents": "Documents",
+        "documentsDesc": "Access your certificates and documents."
+      },
+      "comingSoon": "Coming Soon"
+    },
+    "profile": {
+      "title": "My Profile",
+      "subtitle": "Your school-issued student information.",
+      "studentInfo": "Student Information",
+      "personalDetails": "Personal Details",
+      "academicDetails": "Academic Details",
+      "fullName": "Full Name",
+      "admissionId": "Admission ID",
+      "admissionNo": "Admission Number",
+      "class": "Class",
+      "section": "Section",
+      "rollNumber": "Roll Number",
+      "academicSession": "Academic Session",
+      "profilePhoto": "Profile Photo",
+      "changePhoto": "Change Photo",
+      "uploadPhoto": "Upload Photo",
+      "removePhoto": "Remove Photo",
+      "removePhotoConfirm": "Are you sure you want to remove your profile photo?",
+      "photoUpdated": "Profile photo updated successfully!",
+      "photoRemoved": "Profile photo removed.",
+      "uploading": "Uploading...",
+      "noPhoto": "No photo uploaded",
+      "previewTitle": "Photo Preview",
+      "confirmUpload": "Confirm Upload",
+      "schoolManaged": "This information is managed by the school. Contact administration for any corrections."
+    },
+    "photo": {
+      "errorInvalidType": "Please upload a JPG or PNG image.",
+      "errorTooLarge": "File size must be less than 5 MB.",
+      "errorGeneric": "Failed to upload photo. Please try again."
+    }
+  },
+  "teachers": {
+    "title": "Our Faculty & Staff",
+    "subtitle": "Meet the dedicated educators of JPID Public School.",
+    "badge": "JPID Academic Staff",
+    "searchPlaceholder": "Search by name, subject, or qualification...",
+    "filterBySubject": "Filter Subject",
+    "allSubjects": "All Subjects",
+    "teachingSince": "Teaching since {{year}}",
+    "noMatchTitle": "No Teachers Found",
+    "noMatchDesc": "Try adjusting your search query or subject filter.",
+    "fetchError": "Failed to load teachers directory.",
+    "retry": "Retry",
+    "stats": {
+      "total": "Faculty Members",
+      "qualified": "Qualified & Experienced",
+      "avgExp": "Years Avg Experience"
+    }
+  },
+  "admin": {
+    "teachers": {
+      "title": "Teacher Management",
+      "subtitle": "Manage teacher profiles, photo uploads, designations, and active directory status.",
+      "addBtn": "Add New Teacher",
+      "addTitle": "Add New Teacher",
+      "editTitle": "Edit Teacher Profile",
+      "validationError": "Please fill in all required fields (Name, Designation, Subject, Qualification)."
+    },
+    "admissions": {
+      "title": "Admission Enquiries",
+      "subtitle": "Manage online admission enquiry submissions, applicant records, and review statuses.",
+      "searchPlaceholder": "Search by student name, mobile, or enquiry ID...",
+      "filterByClass": "Class",
+      "allClasses": "All Classes",
+      "filterByStatus": "Status",
+      "allStatuses": "All Statuses",
+      "table": {
+        "enquiryId": "Enquiry ID",
+        "student": "Student Name",
+        "class": "Class",
+        "parent": "Parent / Guardian",
+        "mobile": "Mobile",
+        "aadhaar": "Aadhaar",
+        "date": "Date",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "detail": {
+        "title": "Admission Enquiry Details",
+        "close": "Close",
+        "studentInfo": "Student Information",
+        "parentInfo": "Parent / Guardian Information",
+        "otherInfo": "Residential & Demographic Details"
+      }
+    },
+    "fees": {
+      "title": "Fee Management",
+      "subtitle": "Monitor student fee ledgers, transaction records, collections, and defaulter tracking.",
+      "dashboardTitle": "Admin Fee Dashboard",
+      "dashboardSubtitle": "Academic Session 2026–27 (April 2026 – March 2027) • Live Supabase Financial Sync",
+      "sessionBadge": "Session 2026–27",
+      "liveSync": "Live Database Sync",
+      "tabs": {
+        "overview": "Dashboard Overview",
+        "directory": "Student Fee Directory",
+        "defaulters": "Defaulters List",
+        "payments": "Recent Payments & Receipts",
+        "analytics": "Financial Analytics"
+      },
+      "quickActions": {
+        "title": "Quick Actions",
+        "searchStudent": "Search Student",
+        "viewAllStudents": "View All Students",
+        "viewDefaulters": "View Defaulters",
+        "recentPayments": "Recent Payments",
+        "feeReports": "Fee Reports"
+      },
+      "kpi": {
+        "totalExpected": "Total Expected",
+        "totalExpectedSub": "Annual tuition across all 283 students",
+        "totalCollected": "Total Collected",
+        "totalCollectedSub": "Tuition, old dues & composite fees",
+        "totalPending": "Total Pending",
+        "totalPendingSub": "Outstanding balance to collect",
+        "totalDefaulters": "Total Defaulters",
+        "totalDefaultersSub": "Students with pending balance",
+        "currentMonth": "Current Month",
+        "currentMonthExpected": "Month Expected",
+        "currentMonthCollected": "Month Collected",
+        "currentMonthPending": "Month Pending",
+        "collectionEfficiency": "Collection Efficiency",
+        "formula": "Collected / Expected × 100"
+      },
+      "monthTiles": {
+        "title": "Academic Session Billing Months (April → March)",
+        "subtitle": "Click any month tile to open its financial ledger & student status breakdown"
+      },
+      "search": {
+        "title": "Student Fee Search",
+        "placeholder": "Search by admission number, student name, or mobile number...",
+        "results": "Search Results"
+      },
+      "recentPayments": {
+        "title": "Recent Payment Transactions",
+        "subtitle": "Live chronological fee receipts with itemized allocation breakdown",
+        "viewReceipt": "View Receipt"
+      },
+      "defaulters": {
+        "title": "Outstanding Fee Defaulters",
+        "subtitle": "Calculated strictly from actual fee structure schedules and allocation records",
+        "pendingMonths": "Pending Months",
+        "overdueBalance": "Overdue Balance"
+      },
+      "classSummary": {
+        "title": "Class-Wise Fee Summary (2026–27)",
+        "subtitle": "Enrollment, annual expected, collections, and recovery efficiency per class",
+        "filterClass": "Filter Class"
+      },
+      "monthSummary": {
+        "title": "Month-Wise Collection Schedule (April → March)",
+        "subtitle": "Chronological monthly tuition progression for Academic Session 2026–27"
+      },
+      "actions": {
+        "viewProfile": "View Ledger",
+        "viewReceipt": "Receipt",
+        "printReceipt": "Print",
+        "refresh": "Refresh Live Data"
+      },
+      "empty": {
+        "noData": "No fee data available.",
+        "noDefaulters": "No defaulters found.",
+        "noPayments": "No payment transactions recorded.",
+        "noStudents": "No student records match your search criteria."
+      }
+    },
+    "complaints": {
+      "title": "Complaints",
+      "subtitle": "Review, track, and resolve complaints submitted by students and parents."
+    }
+  },
+  "feePortal": {
+    "title": "Student Fee Portal",
+    "subtitle": "Check monthly fee ledger, payment receipts, and balance summary."
+  },
+  "complaints": {
+    "pageTitle": "Submit a Complaint",
+    "pageDescription": "Please describe the issue or concern you are facing in detail. Our school team will review your complaint and take the necessary action.",
+    "supportingText": "Your concern matters to us. Please provide accurate details so that we can understand the issue and assist you appropriately.",
+    "fields": {
+      "studentName": "Student Name",
+      "admissionNumber": "Admission Number",
+      "parentName": "Parent Name",
+      "mobileNumber": "Mobile Number",
+      "describeIssue": "Describe Your Issue",
+      "describePlaceholder": "Please explain the issue or concern in detail, including relevant dates, classes, or specific circumstances..."
+    },
+    "submitButton": "Submit Complaint",
+    "submitting": "Submitting Complaint...",
+    "successTitle": "Complaint Submitted Successfully!",
+    "successMsg": "Your complaint has been logged and assigned reference ID",
+    "submitAnother": "Submit Another Complaint",
+    "autofillNotice": "Verified Student Profile: Student details have been auto-populated from your school record.",
+    "historyTitle": "My Submitted Complaints",
+    "emptyHistory": "No complaints submitted yet.",
+    "status": {
+      "new": "New",
+      "inProgress": "In Progress",
+      "resolved": "Resolved"
+    },
+    "error": {
+      "studentName": "Please provide the student name.",
+      "admissionNumber": "Please provide the admission number.",
+      "parentName": "Please provide the parent or guardian name.",
+      "mobile": "Please enter a valid 10-digit mobile number.",
+      "description": "Please describe your issue or concern in detail (minimum 5 characters)."
+    }
+  }
+}

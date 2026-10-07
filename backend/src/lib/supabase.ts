@@ -1,0 +1,35 @@
+// ============================================
+// JPID PUBLIC SCHOOL — Supabase Client (Server-Only)
+// ============================================
+// This module initialises a Supabase client using the
+// backend service-role (secret) key. It must NEVER be
+// imported from frontend code or exposed via API responses.
+// ============================================
+
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import dotenv from 'dotenv';
+
+dotenv.config();
+
+const supabaseUrl = process.env.SUPABASE_URL?.trim() || '';
+const supabaseSecretKey = process.env.SUPABASE_SECRET_KEY?.trim() || '';
+
+export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseSecretKey);
+
+if (!isSupabaseConfigured && process.env.NODE_ENV === 'production') {
+  throw new Error(
+    'Missing SUPABASE_URL or SUPABASE_SECRET_KEY environment variable. ' +
+    'Set them in backend/.env before starting the production server.'
+  );
+}
+
+if (!isSupabaseConfigured) {
+  console.warn(
+    '[WARN] SUPABASE_URL and/or SUPABASE_SECRET_KEY are not configured in backend/.env. ' +
+    'Database operations will fail safely until valid Supabase credentials are provided.'
+  );
+}
+
+export const supabase: SupabaseClient = isSupabaseConfigured
+  ? createClient(supabaseUrl, supabaseSecretKey)
+  : createClient('https://placeholder.supabase.co', 'placeholder-key');

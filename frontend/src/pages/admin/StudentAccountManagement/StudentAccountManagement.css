@@ -1,0 +1,394 @@
+/* ============================================
+   JPID PUBLIC SCHOOL — Student Account Management
+   Admin panel for provisioning, resetting, disabling
+   and reactivating student authentication accounts.
+   ============================================ */
+
+/* ---- Page Header ---- */
+.sam-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1.75rem;
+}
+
+.sam-header__title {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.sam-header__subtitle {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+/* ---- Summary Stats ---- */
+.sam-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 1.5rem;
+}
+
+.sam-stat {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.85rem;
+  padding: 0.9rem 1rem;
+}
+
+.sam-stat__label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-secondary);
+  margin-bottom: 0.35rem;
+}
+
+.sam-stat__value {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+  line-height: 1;
+}
+
+.sam-stat--provisioned .sam-stat__value { color: hsl(142, 65%, 42%); }
+.sam-stat--pending .sam-stat__value     { color: hsl(38, 90%, 48%); }
+.sam-stat--inactive .sam-stat__value    { color: hsl(0, 68%, 55%); }
+.sam-stat--no-mobile .sam-stat__value   { color: hsl(0, 0%, 55%); }
+
+/* ---- Bulk Provision Bar ---- */
+.sam-bulk-bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  background: linear-gradient(135deg, hsla(262, 80%, 58%, 0.08), hsla(198, 80%, 50%, 0.06));
+  border: 1px solid hsla(262, 80%, 58%, 0.18);
+  border-radius: 0.85rem;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.sam-bulk-bar__text {
+  flex: 1;
+  min-width: 200px;
+}
+
+.sam-bulk-bar__title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-bottom: 0.2rem;
+}
+
+.sam-bulk-bar__desc {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+.sam-bulk-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.25rem;
+  background: linear-gradient(135deg, hsl(262, 80%, 58%), hsl(198, 80%, 50%));
+  color: #fff;
+  border: none;
+  border-radius: 0.6rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: opacity 0.2s, transform 0.1s;
+  white-space: nowrap;
+}
+
+.sam-bulk-btn:hover:not(:disabled) { opacity: 0.88; }
+.sam-bulk-btn:active:not(:disabled) { transform: scale(0.97); }
+.sam-bulk-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.sam-bulk-result {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 0.6rem;
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+}
+
+.sam-bulk-result strong { color: var(--color-text-primary); }
+.sam-bulk-result .sam-bulk-result__ok  { color: hsl(142, 65%, 42%); font-weight: 600; }
+.sam-bulk-result .sam-bulk-result__warn { color: hsl(38, 90%, 48%); font-weight: 600; }
+.sam-bulk-result .sam-bulk-result__err  { color: hsl(0, 68%, 55%);  font-weight: 600; }
+
+/* ---- Toolbar ---- */
+.sam-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.sam-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 200px;
+}
+
+.sam-search-icon {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+
+.sam-search {
+  width: 100%;
+  padding: 0.6rem 0.9rem 0.6rem 2.25rem;
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+  border-radius: 0.55rem;
+  color: var(--color-text-primary);
+  font-size: 0.875rem;
+  font-family: inherit;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  box-sizing: border-box;
+}
+
+.sam-search:focus {
+  outline: none;
+  border-color: hsl(262, 80%, 60%);
+  box-shadow: 0 0 0 3px hsla(262, 80%, 60%, 0.12);
+}
+
+.sam-filter {
+  padding: 0.6rem 0.85rem;
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+  border-radius: 0.55rem;
+  color: var(--color-text-primary);
+  font-size: 0.875rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* ---- Table ---- */
+.sam-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 0.85rem;
+  background: var(--color-surface);
+}
+
+.sam-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.sam-table thead tr {
+  border-bottom: 1.5px solid var(--color-border);
+  background: var(--color-bg);
+}
+
+.sam-table th {
+  padding: 0.7rem 1rem;
+  text-align: left;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.sam-table td {
+  padding: 0.7rem 1rem;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+}
+
+.sam-table tbody tr:last-child td { border-bottom: none; }
+
+.sam-table tbody tr:hover {
+  background: var(--color-bg);
+}
+
+/* Student name */
+.sam-student-name { font-weight: 600; }
+.sam-student-adm  {
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+  font-family: 'Courier New', monospace;
+}
+
+/* Status badge */
+.sam-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.sam-status--none     { background: hsla(0,0%,50%,0.12); color: hsl(0,0%,45%); }
+.sam-status--active   { background: hsla(142,65%,42%,0.12); color: hsl(142,60%,38%); }
+.sam-status--inactive { background: hsla(0,68%,55%,0.12); color: hsl(0,65%,50%); }
+.sam-status--pending  { background: hsla(38,90%,48%,0.12); color: hsl(38,80%,42%); }
+
+/* Action buttons */
+.sam-actions {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.sam-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  border: 1.5px solid transparent;
+  border-radius: 0.45rem;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.sam-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.sam-btn--create {
+  background: hsla(262, 80%, 58%, 0.1);
+  border-color: hsla(262, 80%, 58%, 0.3);
+  color: hsl(262, 80%, 55%);
+}
+.sam-btn--create:hover:not(:disabled) {
+  background: hsla(262, 80%, 58%, 0.18);
+}
+
+.sam-btn--reset {
+  background: hsla(38, 90%, 48%, 0.1);
+  border-color: hsla(38, 90%, 48%, 0.3);
+  color: hsl(38, 80%, 42%);
+}
+.sam-btn--reset:hover:not(:disabled) {
+  background: hsla(38, 90%, 48%, 0.18);
+}
+
+.sam-btn--disable {
+  background: hsla(0, 68%, 55%, 0.08);
+  border-color: hsla(0, 68%, 55%, 0.25);
+  color: hsl(0, 65%, 50%);
+}
+.sam-btn--disable:hover:not(:disabled) {
+  background: hsla(0, 68%, 55%, 0.15);
+}
+
+.sam-btn--enable {
+  background: hsla(142, 65%, 42%, 0.1);
+  border-color: hsla(142, 65%, 42%, 0.3);
+  color: hsl(142, 60%, 38%);
+}
+.sam-btn--enable:hover:not(:disabled) {
+  background: hsla(142, 65%, 42%, 0.18);
+}
+
+/* ---- Pagination ---- */
+.sam-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1rem;
+  border-top: 1px solid var(--color-border);
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+.sam-page-btns { display: flex; gap: 0.4rem; }
+
+.sam-page-btn {
+  padding: 0.35rem 0.7rem;
+  border: 1.5px solid var(--color-border);
+  background: var(--color-surface);
+  border-radius: 0.45rem;
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: var(--color-text-primary);
+  font-family: inherit;
+  transition: border-color 0.15s, background 0.15s;
+}
+.sam-page-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.sam-page-btn:hover:not(:disabled) { border-color: hsl(262, 80%, 60%); }
+.sam-page-btn--active {
+  background: hsl(262, 80%, 58%);
+  border-color: hsl(262, 80%, 58%);
+  color: #fff;
+}
+
+/* ---- Loading / Empty ---- */
+.sam-loading, .sam-empty {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+}
+
+.sam-spinner {
+  display: inline-block;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2.5px solid var(--color-border);
+  border-top-color: hsl(262, 80%, 58%);
+  border-radius: 50%;
+  animation: sam-spin 0.8s linear infinite;
+  margin-bottom: 0.75rem;
+}
+@keyframes sam-spin { to { transform: rotate(360deg); } }
+
+/* ---- No-mobile flagged section ---- */
+.sam-no-mobile {
+  margin-top: 1.25rem;
+  padding: 0.85rem 1rem;
+  background: hsla(38, 90%, 48%, 0.06);
+  border: 1px solid hsla(38, 90%, 48%, 0.2);
+  border-radius: 0.75rem;
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+}
+
+.sam-no-mobile__title {
+  font-weight: 700;
+  color: hsl(38, 80%, 42%);
+  margin-bottom: 0.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.sam-no-mobile ul {
+  margin: 0;
+  padding-left: 1.2em;
+  line-height: 1.8;
+}

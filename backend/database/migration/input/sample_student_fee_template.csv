@@ -1,0 +1,4 @@
+admission_number,student_name,mobile_number,monthly_fee,april,may,june,july,august,september,october,november,december,january,february,march,total_pending,opening_balance,class,section,roll_number
+1001,Aarav Sharma,9876543210,400,400,400,400,400,400,400,0,0,0,0,0,0,2400,0,Class 5,A,1
+1002,Priya Patel,9876543211,500,500,500,500,500,500,500,500,500,500,500,500,500,0,0,Class 8,B,14
+1003,Rohan Verma,9876543212,400,400,200,0,0,0,0,0,0,0,0,0,0,4200,1000,Class 3,A,7

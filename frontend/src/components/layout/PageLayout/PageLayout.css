@@ -1,0 +1,57 @@
+/* ============================================
+   JPID PUBLIC SCHOOL — Page Layout
+   ============================================ */
+
+.page-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.page-layout__main {
+  flex: 1;
+  padding-top: var(--navbar-height);
+}
+
+/* Pages with hero (no extra padding needed) */
+.page-layout__main--flush {
+  padding-top: 0;
+}
+
+/* Default inner page content area */
+.page-content {
+  padding: var(--space-16) 0;
+}
+
+.page-content__placeholder {
+  text-align: center;
+  padding: var(--space-12) var(--space-6);
+  color: var(--color-text-muted);
+}
+
+.page-content__placeholder-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-alt);
+  margin: 0 auto var(--space-6);
+  color: var(--color-accent);
+}
+
+.page-content__placeholder-title {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--color-text);
+  margin-bottom: var(--space-2);
+}
+
+.page-content__placeholder-text {
+  font-size: 0.95rem;
+  color: var(--color-text-muted);
+  max-width: 480px;
+  margin-inline: auto;
+}

@@ -1,0 +1,101 @@
+Issue Type,Admission Number,Student Name,Class,Description,Suggested Action
+DUPLICATE_NAME_SAME_CLASS,PRIN7153,Princi Shahu,1,"Duplicate name with another student in Class 1. Current roll: 22, Phone: 8795637153",Verify school registry to confirm whether these are two distinct students or duplicate registration.
+DUPLICATE_NAME_SAME_CLASS,PRIN715397,Princi Shahu,1,"Duplicate name with another student in Class 1. Current roll: 22, Phone: 8795637153",Verify school registry to confirm whether these are two distinct students or duplicate registration.
+DUPLICATE_NAME_SAME_CLASS,SHIV359752,Shivani,10,"Duplicate name with another student in Class 10. Current roll: 28, Phone: 7524823597",Verify school registry to confirm whether these are two distinct students or duplicate registration.
+DUPLICATE_NAME_SAME_CLASS,SHIV3597,Shivani,10,"Duplicate name with another student in Class 10. Current roll: 2, Phone: 9838852956",Verify school registry to confirm whether these are two distinct students or duplicate registration.
+NON_NUMERIC_ROLL_NUMBER,MEEN9175,Meena,1,"Source roll number is 'A', which is non-numeric.",Assign a valid integer roll number in student_enrollments.
+NON_NUMERIC_ROLL_NUMBER,VAHI4722,Vahid,1,"Source roll number is 'A', which is non-numeric.",Assign a valid integer roll number in student_enrollments.
+STUDENT_WITH_ZERO_PAYMENTS,ABHI2168,Abhinash,1,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,ARYA6426,Aryansh,1,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,ASHO1513,Ashok Kumar,1,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,ISHA7529,Isha,1,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,JAIB6339,Jaiba,1,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,NIYA3312,Niyazuddin,1,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,PRIN2818,Prince Kumar,1,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,PRIN715397,Princi Shahu,1,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,SURY2818,Suryansh,1,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,VASH7778,Vashihuddin,1,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,AMAR6212,Amar,10,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,ANUJ6426,Anuj Yadav,10,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,ARCH8880,Archana,10,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,DURG6825,Durgesh Vishvkarma,10,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,HEEN3032,Heena,10,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,KMAL6212,Kmal,10,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,MOHI5206,Mohit,10,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,PRIY6471,Priyanshi,10,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,RINK5827,Rinku,10,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,ROSH4623,Roshan Jaha,10,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,LAKS6939,Lakshmi Yadav,12A,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,MANS5705,Mansi,12S,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,HEMA0488,Hemant Lal,2,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,MOHI6208,Mohini,2,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,RIYA1774,Riyajuddin,2,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,SANI4011,Sani Vishwakarma,2,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,SHAH1781,Shahil,2,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,ADAR4641,Adarsh,3,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,ASAD1032,Asad,3,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,JANN6545,Jannan,3,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,KAJA5705,Kajal,3,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,SANJ1402,Sanjana,3,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,SAUR2688,Saurabh,3,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,VIKA5484,Vikash,3,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,VINO4656,Vinod Kumar,3,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,ADIT4161,Aditya Kumar,4,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,ANUJ8348,Anuj,4,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,DIPA0686,Dipankar Lodhi,4,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,KULD6467,Kuldeep Verma,4,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,SHUB8341,Shubham Verma,4,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,ALTA1030,Altamash,5,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,DIVY4236,Divyanshi Verma,5,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,SHIF7529,Shifa,5,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,SHIV5014,Shivam Verma,5,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,SHIV2956,Shivam Yadav,5,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,VIPI7984,Vipin,5,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,MITH3718,Mithun,6,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,MOHI2818,Mohini Vishwakarma,6,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,PRIY9395,Priyansh,6,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,SAYA2857,Sayana Begam,6,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,SUMI2265,Sumit Vishwakrma,6,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,VIVE0434,Vivek Yadav,6,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,RUBI9221,Rubi,7,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,SHIL0563,Shilpa,8,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,ADNA7261,Adnan,9,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,ANCH6212,Anchal,9,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,ANKU9321,Ankul kumar,9,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,MOHD6552,Mohd. Taki,9,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,SHIV6998,Shivakant,9,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,AJAY5048,Ajay,LKG,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,MOHK6339,Moh. Kasim,LKG,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,SAJM7653,Sajmin khan,LKG,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,AADI4114,Aadil,NUR,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,AKRA3059,Akram,NUR,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,AMAR5478,Amarjit,NUR,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,AMAT7653,Amat,NUR,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,ANKI6467,Ankit,NUR,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,AWDH5990,Awdhesh kumar,NUR,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,ELMA4146,Elma,NUR,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,FHAK3059,Fhakre Alam,NUR,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,KASH0000,Kashif,NUR,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,MANV4011,Manvi,NUR,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,MEET8341,Meethi,NUR,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,OMCH3163,Om Chaudhari,NUR,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,RUTB1030,Rutba,NUR,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,SADA1859,Sadan,NUR,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,SADI0000,Sadik Khan,NUR,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,SAFI1845,Safiya,NUR,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,SAMA7653,Samar Khan,NUR,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,SHAN7653,Shan Mohamd,NUR,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,VIPI0343,Vipin,NUR,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,ADNA7529,Adnan,UKG,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,AKAN8341,Akanskhi,UKG,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,ALFI4492,Alfia,UKG,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,KAJA0485,Kajal,UKG,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,RINK2519,Rinku,UKG,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,RITI5649,Ritik,UKG,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+STUDENT_WITH_ZERO_PAYMENTS,ZAIN6339,Zainab,UKG,Student is enrolled with fee assignment but has zero historical payments recorded.,Verify whether student has pending fees or is a recent admission.
+CROSS_SESSION_ADVANCE,RAJJ8954,Rajjab Ali,3,Paid ₹450 for Month 4/2027 (future academic session).,Confirm whether advance credit carries forward to 2027-28 session ledger.
+CROSS_SESSION_ADVANCE,RAJJ8954,Rajjab Ali,3,Paid ₹450 for Month 5/2027 (future academic session).,Confirm whether advance credit carries forward to 2027-28 session ledger.
+CROSS_SESSION_ADVANCE,RAJJ8954,Rajjab Ali,3,Paid ₹450 for Month 6/2027 (future academic session).,Confirm whether advance credit carries forward to 2027-28 session ledger.
+CROSS_SESSION_ADVANCE,GULJ8954,Guljar,3,Paid ₹450 for Month 4/2027 (future academic session).,Confirm whether advance credit carries forward to 2027-28 session ledger.
+CROSS_SESSION_ADVANCE,GULJ8954,Guljar,3,Paid ₹450 for Month 5/2027 (future academic session).,Confirm whether advance credit carries forward to 2027-28 session ledger.
+CROSS_SESSION_ADVANCE,GULJ8954,Guljar,3,Paid ₹450 for Month 6/2027 (future academic session).,Confirm whether advance credit carries forward to 2027-28 session ledger.

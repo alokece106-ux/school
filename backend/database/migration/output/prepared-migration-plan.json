@@ -1,0 +1,164 @@
+[
+  {
+    "admissionNumber": 1001,
+    "admissionId": "ADM-1001",
+    "fullName": "Aarav Sharma",
+    "contactPhone": "9876543210",
+    "monthlyFee": 400,
+    "payments": [
+      {
+        "amount": 2400,
+        "receiptNumber": "MIG-REC-1001",
+        "paymentMode": "cash",
+        "paymentDate": "2026-09-21",
+        "isMigrated": true,
+        "migrationSource": "legacy_fee_export",
+        "allocations": [
+          {
+            "month": 4,
+            "amount": 400,
+            "allocationType": "fee"
+          },
+          {
+            "month": 5,
+            "amount": 400,
+            "allocationType": "fee"
+          },
+          {
+            "month": 6,
+            "amount": 400,
+            "allocationType": "fee"
+          },
+          {
+            "month": 7,
+            "amount": 400,
+            "allocationType": "fee"
+          },
+          {
+            "month": 8,
+            "amount": 400,
+            "allocationType": "fee"
+          },
+          {
+            "month": 9,
+            "amount": 400,
+            "allocationType": "fee"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "admissionNumber": 1002,
+    "admissionId": "ADM-1002",
+    "fullName": "Priya Patel",
+    "contactPhone": "9876543211",
+    "monthlyFee": 500,
+    "payments": [
+      {
+        "amount": 6000,
+        "receiptNumber": "MIG-REC-1002",
+        "paymentMode": "cash",
+        "paymentDate": "2026-09-21",
+        "isMigrated": true,
+        "migrationSource": "legacy_fee_export",
+        "allocations": [
+          {
+            "month": 4,
+            "amount": 500,
+            "allocationType": "fee"
+          },
+          {
+            "month": 5,
+            "amount": 500,
+            "allocationType": "fee"
+          },
+          {
+            "month": 6,
+            "amount": 500,
+            "allocationType": "fee"
+          },
+          {
+            "month": 7,
+            "amount": 500,
+            "allocationType": "fee"
+          },
+          {
+            "month": 8,
+            "amount": 500,
+            "allocationType": "fee"
+          },
+          {
+            "month": 9,
+            "amount": 500,
+            "allocationType": "fee"
+          },
+          {
+            "month": 10,
+            "amount": 500,
+            "allocationType": "fee"
+          },
+          {
+            "month": 11,
+            "amount": 500,
+            "allocationType": "fee"
+          },
+          {
+            "month": 12,
+            "amount": 500,
+            "allocationType": "fee"
+          },
+          {
+            "month": 1,
+            "amount": 500,
+            "allocationType": "fee"
+          },
+          {
+            "month": 2,
+            "amount": 500,
+            "allocationType": "fee"
+          },
+          {
+            "month": 3,
+            "amount": 500,
+            "allocationType": "fee"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "admissionNumber": 1003,
+    "admissionId": "ADM-1003",
+    "fullName": "Rohan Verma",
+    "contactPhone": "9876543212",
+    "monthlyFee": 400,
+    "openingBalance": {
+      "amount": 1000,
+      "balanceType": "due",
+      "sourceReference": "Legacy System Export — Arrears"
+    },
+    "payments": [
+      {
+        "amount": 600,
+        "receiptNumber": "MIG-REC-1003",
+        "paymentMode": "cash",
+        "paymentDate": "2026-09-21",
+        "isMigrated": true,
+        "migrationSource": "legacy_fee_export",
+        "allocations": [
+          {
+            "month": 4,
+            "amount": 400,
+            "allocationType": "fee"
+          },
+          {
+            "month": 5,
+            "amount": 200,
+            "allocationType": "fee"
+          }
+        ]
+      }
+    ]
+  }
+]

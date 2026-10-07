@@ -1,0 +1,139 @@
+/* ============================================
+   JPID PUBLIC SCHOOL — Contact Section (Home)
+   ============================================ */
+
+.contact-home {
+  padding: var(--space-20) 0;
+  background: var(--color-surface);
+}
+
+.contact-home__inner {
+  display: flex;
+  gap: var(--space-12);
+  align-items: stretch;
+  max-width: 1040px;
+  margin: 0 auto;
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.contact-home__inner--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ---------- Info ---------- */
+.contact-home__info {
+  flex: 1;
+}
+
+.contact-home__accent-line {
+  width: 60px;
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-light));
+  border-radius: var(--radius-full);
+  margin-bottom: var(--space-5);
+}
+
+.contact-home__heading {
+  font-family: var(--font-heading);
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-weight: 700;
+  color: var(--color-text);
+  margin-bottom: var(--space-8);
+}
+
+.contact-home__details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin-bottom: var(--space-8);
+}
+
+.contact-home__detail {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.contact-home__detail-icon {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, hsla(42, 78%, 55%, 0.12), hsla(42, 78%, 55%, 0.04));
+  color: var(--color-accent-dark);
+}
+
+[data-theme="dark"] .contact-home__detail-icon {
+  color: var(--color-accent);
+  background: linear-gradient(135deg, hsla(42, 78%, 55%, 0.15), hsla(42, 78%, 55%, 0.05));
+}
+
+.contact-home__detail p {
+  font-size: 0.95rem;
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+}
+
+.contact-home__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* ---------- Map Placeholder ---------- */
+.contact-home__map {
+  flex: 1;
+  min-height: 300px;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  border: 1px solid var(--color-border-light);
+}
+
+.contact-home__map-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  background:
+    linear-gradient(135deg, var(--color-surface-alt) 0%, var(--color-surface) 100%);
+  color: var(--color-text-muted);
+}
+
+[data-theme="dark"] .contact-home__map-placeholder {
+  background:
+    linear-gradient(135deg, hsl(220, 30%, 10%) 0%, hsl(220, 32%, 14%) 100%);
+}
+
+.contact-home__map-placeholder svg {
+  color: var(--color-border);
+}
+
+.contact-home__map-placeholder span {
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 768px) {
+  .contact-home {
+    padding: var(--space-16) 0;
+  }
+
+  .contact-home__inner {
+    flex-direction: column;
+    gap: var(--space-8);
+  }
+
+  .contact-home__map {
+    min-height: 220px;
+  }
+}

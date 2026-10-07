@@ -1,0 +1,194 @@
+/* ============================================
+   JPID PUBLIC SCHOOL — Footer
+   ============================================ */
+
+.footer {
+  background: var(--color-primary);
+  color: hsla(0, 0%, 100%, 0.85);
+  padding-top: var(--space-16);
+}
+
+[data-theme="dark"] .footer {
+  background: hsl(220, 42%, 6%);
+  border-top: 1px solid var(--color-border);
+}
+
+.footer__grid {
+  display: grid;
+  grid-template-columns: 1.5fr repeat(3, 1fr);
+  gap: var(--space-10);
+  padding-bottom: var(--space-12);
+}
+
+/* ---------- Brand Column ---------- */
+.footer__brand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.footer__brand-logo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.footer__brand-icon {
+  width: 44px;
+  height: 44px;
+  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-dark));
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-heading);
+  font-weight: 900;
+  font-size: 1rem;
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.footer__brand-name {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--color-text-on-dark);
+}
+
+.footer__brand-tagline {
+  font-size: 0.9rem;
+  color: hsla(0, 0%, 100%, 0.6);
+  font-style: italic;
+  line-height: 1.5;
+}
+
+.footer__brand-address {
+  font-size: 0.85rem;
+  color: hsla(0, 0%, 100%, 0.55);
+  line-height: 1.6;
+}
+
+.footer__brand-contact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.footer__contact-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.85rem;
+  color: hsla(0, 0%, 100%, 0.65);
+  transition: color var(--transition-fast);
+  text-decoration: none;
+}
+
+.footer__contact-link:hover {
+  color: var(--color-accent);
+}
+
+.footer__brand-established {
+  font-size: 0.8rem;
+  color: var(--color-accent);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+/* ---------- Link Columns ---------- */
+.footer__section-title {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--color-text-on-dark);
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-2);
+  border-bottom: 2px solid var(--color-accent);
+  display: inline-block;
+}
+
+.footer__links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.footer__link {
+  font-size: 0.875rem;
+  color: hsla(0, 0%, 100%, 0.65);
+  transition: color var(--transition-fast), padding-left var(--transition-fast);
+  text-decoration: none;
+  display: inline-block;
+}
+
+.footer__link:hover {
+  color: var(--color-accent);
+  padding-left: var(--space-1);
+}
+
+.footer__link--placeholder {
+  font-style: italic;
+  opacity: 0.5;
+  cursor: default;
+}
+
+.footer__link--placeholder:hover {
+  padding-left: 0;
+  color: hsla(0, 0%, 100%, 0.65);
+}
+
+/* ---------- Bottom Bar ---------- */
+.footer__bottom {
+  border-top: 1px solid hsla(0, 0%, 100%, 0.1);
+  padding: var(--space-5) 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.footer__copyright {
+  font-size: 0.8rem;
+  color: hsla(0, 0%, 100%, 0.45);
+}
+
+.footer__legal {
+  display: flex;
+  gap: var(--space-6);
+}
+
+.footer__legal-link {
+  font-size: 0.8rem;
+  color: hsla(0, 0%, 100%, 0.45);
+  transition: color var(--transition-fast);
+  text-decoration: none;
+}
+
+.footer__legal-link:hover {
+  color: var(--color-accent);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1024px) {
+  .footer__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .footer__brand {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .footer__grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+  }
+
+  .footer__bottom {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+}

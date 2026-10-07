@@ -1,0 +1,173 @@
+/* ============================================
+   JPID PUBLIC SCHOOL — Academic Section Styles
+   ============================================ */
+
+.academic-section {
+  padding: var(--space-16) 0;
+  background: var(--color-surface);
+  transition: background-color 0.3s ease;
+}
+
+[data-theme="dark"] .academic-section {
+  background: hsl(220, 45%, 9%);
+}
+
+/* Header */
+.academic-section__header {
+  text-align: center;
+  max-width: 680px;
+  margin-inline: auto;
+  margin-bottom: var(--space-12);
+}
+
+.academic-section__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  background: hsla(42, 78%, 55%, 0.15);
+  color: var(--color-accent-dark);
+  border-radius: var(--radius-full);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: var(--space-3);
+}
+
+[data-theme="dark"] .academic-section__badge {
+  background: hsla(42, 78%, 55%, 0.2);
+  color: var(--color-accent-light);
+}
+
+.academic-section__title {
+  font-size: clamp(1.75rem, 3.5vw, 2.375rem);
+  font-weight: 700;
+  color: var(--color-text-main);
+  line-height: 1.25;
+  margin-bottom: var(--space-3);
+}
+
+.academic-section__subtitle {
+  font-size: 1.05rem;
+  color: var(--color-text-muted);
+  line-height: 1.6;
+}
+
+/* Grid */
+.academic-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-6);
+}
+
+@media (max-width: 1024px) {
+  .academic-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .academic-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Card */
+.academic-card {
+  position: relative;
+  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border, #e2e8f0);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+[data-theme="dark"] .academic-card {
+  background: hsl(220, 40%, 13%);
+  border-color: hsla(0, 0%, 100%, 0.08);
+}
+
+.academic-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--color-secondary);
+}
+
+/* Highlight Card (Board Results) */
+.academic-card--highlight {
+  border-color: var(--color-accent);
+  background: linear-gradient(135deg, var(--color-surface) 0%, hsla(42, 78%, 55%, 0.05) 100%);
+}
+
+[data-theme="dark"] .academic-card--highlight {
+  background: linear-gradient(135deg, hsl(220, 40%, 13%) 0%, hsla(42, 78%, 55%, 0.1) 100%);
+  border-color: var(--color-accent);
+}
+
+/* Card Image */
+.academic-card__image-wrap {
+  position: relative;
+  width: 100%;
+  height: 160px;
+  overflow: hidden;
+}
+
+.academic-card__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+.academic-card:hover .academic-card__image {
+  transform: scale(1.04);
+}
+
+.academic-card__image-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.35) 0%, transparent 60%);
+}
+
+/* Card Body */
+.academic-card__body {
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.academic-card__icon-box {
+  width: 46px;
+  height: 46px;
+  border-radius: var(--radius-lg);
+  background: hsla(220, 65%, 38%, 0.1);
+  color: var(--pillar-accent, var(--color-secondary));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--space-4);
+  flex-shrink: 0;
+}
+
+[data-theme="dark"] .academic-card__icon-box {
+  background: hsla(220, 65%, 38%, 0.2);
+}
+
+.academic-card__title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--color-text-main);
+  line-height: 1.35;
+  margin-bottom: var(--space-2);
+}
+
+.academic-card__desc {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  line-height: 1.55;
+}
