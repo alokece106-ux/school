@@ -98,3 +98,4 @@ The backend API server will start at `http://localhost:5000/`.
 ## 📜 License
 
 Private & Proprietary — JPID Public School. All rights reserved.
+
