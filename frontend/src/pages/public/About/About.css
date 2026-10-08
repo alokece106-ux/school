@@ -1,0 +1,796 @@
+/* ============================================
+   JPID PUBLIC SCHOOL — About / Our Story Page
+   ============================================ */
+
+/* ---------- Shared Section Spacing ---------- */
+.about-story-section {
+  padding: var(--space-20) 0;
+}
+
+.about-story-section--alt {
+  background: var(--color-surface-alt);
+}
+
+.about-story-section--primary {
+  background: var(--color-primary);
+  color: var(--color-text-on-dark);
+}
+
+[data-theme="dark"] .about-story-section--primary {
+  background: hsl(220, 42%, 8%);
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* Scroll-reveal base */
+.about-reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.about-reveal--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ---------- Section Headers (shared) ---------- */
+.about-section-header {
+  margin-bottom: var(--space-10);
+}
+
+.about-section-header__accent {
+  width: 50px;
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-light));
+  border-radius: var(--radius-full);
+  margin-bottom: var(--space-5);
+}
+
+.about-section-header__accent--center {
+  margin-inline: auto;
+}
+
+.about-section-header__heading {
+  font-family: var(--font-heading);
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-weight: 700;
+  color: var(--color-text);
+  line-height: 1.25;
+}
+
+.about-story-section--primary .about-section-header__heading {
+  color: var(--color-text-on-dark);
+}
+
+
+/* ========================================
+   1. SECTION HERO
+   ======================================== */
+.about-hero {
+  padding: var(--space-24) 0 var(--space-20);
+  background: var(--color-surface);
+}
+
+.about-hero__inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-12);
+  align-items: center;
+}
+
+.about-hero__content {
+  max-width: 580px;
+}
+
+.about-hero__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: hsla(42, 78%, 55%, 0.1);
+  border: 1px solid hsla(42, 78%, 55%, 0.2);
+  border-radius: var(--radius-full);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-accent-dark);
+  letter-spacing: 0.04em;
+  margin-bottom: var(--space-6);
+}
+
+[data-theme="dark"] .about-hero__badge {
+  color: var(--color-accent);
+  background: hsla(42, 78%, 55%, 0.1);
+  border-color: hsla(42, 78%, 55%, 0.25);
+}
+
+.about-hero__title {
+  font-family: var(--font-heading);
+  font-size: clamp(2rem, 4vw + 0.5rem, 3.25rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+  margin-bottom: var(--space-4);
+}
+
+.about-hero__subtitle-hi {
+  font-size: clamp(1.05rem, 1.5vw, 1.3rem);
+  color: var(--color-accent-dark);
+  font-weight: 600;
+  margin-bottom: var(--space-5);
+  line-height: 1.5;
+}
+
+[data-theme="dark"] .about-hero__subtitle-hi {
+  color: var(--color-accent);
+}
+
+.about-hero__text {
+  font-size: clamp(1rem, 1.1vw, 1.15rem);
+  color: var(--color-text-secondary);
+  line-height: 1.75;
+}
+
+.about-hero__image-wrap {
+  position: relative;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border-light);
+}
+
+.about-hero__image-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Placeholder state */
+.about-image-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 240px;
+  background: var(--color-surface-alt);
+  color: var(--color-text-muted);
+  gap: var(--space-3);
+  text-align: center;
+  padding: var(--space-6);
+}
+
+.about-image-placeholder__icon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: hsla(42, 78%, 55%, 0.08);
+  color: var(--color-accent-dark);
+}
+
+[data-theme="dark"] .about-image-placeholder__icon {
+  color: var(--color-accent);
+}
+
+.about-image-placeholder__label {
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+
+.about-image-placeholder__caption {
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+  opacity: 0.7;
+}
+
+@media (max-width: 768px) {
+  .about-hero {
+    padding: var(--space-16) 0 var(--space-12);
+  }
+
+  .about-hero__inner {
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+  }
+
+  .about-hero__image-wrap {
+    max-width: 480px;
+    margin-inline: auto;
+  }
+}
+
+
+/* ========================================
+   2. THE BEGINNING
+   ======================================== */
+.about-beginning__inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-12);
+  align-items: start;
+}
+
+.about-beginning__text p {
+  font-size: clamp(1rem, 1.1vw, 1.12rem);
+  color: var(--color-text-secondary);
+  line-height: 1.8;
+  margin-bottom: var(--space-5);
+}
+
+.about-beginning__text p:last-child {
+  margin-bottom: 0;
+}
+
+.about-beginning__image-wrap {
+  position: relative;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border-light);
+}
+
+.about-beginning__image-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 768px) {
+  .about-beginning__inner {
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+  }
+
+  .about-beginning__image-wrap {
+    max-width: 480px;
+    margin-inline: auto;
+    order: -1;
+  }
+}
+
+
+/* ========================================
+   3. THE VISION — Quote
+   ======================================== */
+.about-vision {
+  padding: var(--space-20) 0;
+  text-align: center;
+}
+
+.about-vision__inner {
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+.about-vision__quote-mark {
+  font-size: 3.5rem;
+  line-height: 1;
+  color: var(--color-accent);
+  font-family: Georgia, serif;
+  margin-bottom: var(--space-2);
+  opacity: 0.5;
+}
+
+.about-vision__quote {
+  font-family: var(--font-heading);
+  font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--color-text);
+  margin-bottom: var(--space-8);
+  font-style: italic;
+}
+
+.about-vision__divider {
+  width: 40px;
+  height: 2px;
+  background: var(--color-accent);
+  margin: 0 auto var(--space-8);
+  border-radius: var(--radius-full);
+}
+
+.about-vision__text {
+  font-size: clamp(1rem, 1.1vw, 1.15rem);
+  color: var(--color-text-secondary);
+  line-height: 1.8;
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+
+/* ========================================
+   4. UNDER THE TREE — Emotional Centerpiece
+   ======================================== */
+.about-tree {
+  padding: var(--space-20) 0;
+}
+
+.about-tree__highlight {
+  font-family: var(--font-heading);
+  font-size: clamp(1.2rem, 2vw, 1.55rem);
+  font-weight: 700;
+  color: var(--color-accent-dark);
+  margin-bottom: var(--space-6);
+  line-height: 1.4;
+}
+
+[data-theme="dark"] .about-tree__highlight {
+  color: var(--color-accent);
+}
+
+.about-tree__text {
+  font-size: clamp(1rem, 1.1vw, 1.12rem);
+  color: var(--color-text-secondary);
+  line-height: 1.8;
+  max-width: 720px;
+  margin-bottom: var(--space-10);
+}
+
+.about-tree__image-wrap {
+  position: relative;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  max-width: 800px;
+  margin: 0 auto var(--space-12);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border-light);
+}
+
+.about-tree__image-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- Timeline ---------- */
+.about-timeline {
+  max-width: 800px;
+  margin-inline: auto;
+}
+
+.about-timeline__track {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  position: relative;
+}
+
+.about-timeline__step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  flex: 1;
+  position: relative;
+}
+
+.about-timeline__dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  border: 3px solid var(--color-surface);
+  box-shadow: 0 0 0 2px var(--color-accent);
+  position: relative;
+  z-index: 1;
+  margin-bottom: var(--space-3);
+}
+
+[data-theme="dark"] .about-timeline__dot {
+  border-color: var(--color-surface);
+}
+
+.about-timeline__label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-text);
+  line-height: 1.35;
+}
+
+/* Connecting line between dots */
+.about-timeline__step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  width: 100%;
+  height: 2px;
+  background: var(--color-accent);
+  opacity: 0.35;
+  z-index: 0;
+}
+
+/* Mobile: vertical timeline */
+@media (max-width: 640px) {
+  .about-timeline__track {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    padding-left: var(--space-6);
+  }
+
+  .about-timeline__step {
+    flex-direction: row;
+    align-items: center;
+    text-align: left;
+    gap: var(--space-3);
+    padding-bottom: var(--space-5);
+  }
+
+  .about-timeline__dot {
+    margin-bottom: 0;
+    flex-shrink: 0;
+  }
+
+  .about-timeline__step:not(:last-child)::after {
+    top: 14px;
+    left: 6px;
+    width: 2px;
+    height: calc(100% - 14px);
+  }
+}
+
+
+/* ========================================
+   5. GROWING WITH TIME — Photo Gallery
+   ======================================== */
+.about-growing__text {
+  font-size: clamp(1rem, 1.1vw, 1.12rem);
+  color: var(--color-text-secondary);
+  line-height: 1.8;
+  max-width: 720px;
+  margin-bottom: var(--space-10);
+}
+
+.about-growing__gallery {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-5);
+}
+
+.about-growing__gallery-item {
+  position: relative;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border-light);
+}
+
+.about-growing__gallery-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+.about-growing__gallery-item:hover img {
+  transform: scale(1.03);
+}
+
+.about-growing__gallery-caption {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: var(--space-3) var(--space-4);
+  background: linear-gradient(0deg, hsla(0, 0%, 0%, 0.55), transparent);
+  color: hsl(0, 0%, 98%);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+@media (max-width: 768px) {
+  .about-growing__gallery {
+    grid-template-columns: 1fr;
+    max-width: 480px;
+    margin-inline: auto;
+  }
+}
+
+
+/* ========================================
+   6. A JOURNEY TOGETHER
+   ======================================== */
+.about-together__inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-12);
+  align-items: start;
+}
+
+.about-together__text p {
+  font-size: clamp(1rem, 1.1vw, 1.12rem);
+  color: var(--color-text-secondary);
+  line-height: 1.8;
+  margin-bottom: var(--space-5);
+}
+
+.about-together__text p:last-child {
+  margin-bottom: 0;
+}
+
+.about-together__highlight {
+  font-family: var(--font-heading);
+  font-size: clamp(1.05rem, 1.5vw, 1.25rem);
+  font-weight: 700;
+  color: var(--color-text);
+  line-height: 1.5;
+  margin-top: var(--space-6);
+  padding-left: var(--space-5);
+  border-left: 3px solid var(--color-accent);
+}
+
+.about-together__image-wrap {
+  position: relative;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border-light);
+}
+
+.about-together__image-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 768px) {
+  .about-together__inner {
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+  }
+
+  .about-together__image-wrap {
+    max-width: 400px;
+    margin-inline: auto;
+    order: -1;
+  }
+}
+
+
+/* ========================================
+   7. FROM THEN TO NOW — Comparison
+   ======================================== */
+.about-comparison__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-8);
+  margin-top: var(--space-10);
+}
+
+.about-comparison__column {
+  padding: var(--space-8);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border-light);
+  background: var(--color-surface);
+}
+
+[data-theme="dark"] .about-comparison__column {
+  background: var(--color-surface-elevated);
+}
+
+.about-comparison__column-title {
+  font-family: var(--font-heading);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--color-text);
+  margin-bottom: var(--space-6);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.about-comparison__column-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.about-comparison__column-icon--past {
+  background: hsla(42, 78%, 55%, 0.1);
+  color: var(--color-accent-dark);
+}
+
+.about-comparison__column-icon--present {
+  background: hsla(152, 60%, 40%, 0.1);
+  color: var(--color-success);
+}
+
+[data-theme="dark"] .about-comparison__column-icon--past {
+  color: var(--color-accent);
+}
+
+[data-theme="dark"] .about-comparison__column-icon--present {
+  color: var(--color-success);
+}
+
+.about-comparison__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.about-comparison__item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  font-size: 0.95rem;
+  color: var(--color-text-secondary);
+  line-height: 1.55;
+}
+
+.about-comparison__item-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--color-accent-dark);
+}
+
+[data-theme="dark"] .about-comparison__item-icon {
+  color: var(--color-accent);
+}
+
+.about-comparison__item--present .about-comparison__item-icon {
+  color: var(--color-success);
+}
+
+@media (max-width: 768px) {
+  .about-comparison__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* ========================================
+   8. JOURNEY IN NUMBERS — Milestones
+   ======================================== */
+.about-milestones {
+  text-align: center;
+}
+
+.about-milestones__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-6);
+  margin-top: var(--space-10);
+}
+
+.about-milestones__card {
+  padding: var(--space-8) var(--space-4);
+  border-radius: var(--radius-xl);
+  background: hsla(0, 0%, 100%, 0.06);
+  border: 1px solid hsla(0, 0%, 100%, 0.08);
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.about-milestones__grid--visible .about-milestones__card {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.about-milestones__card:hover {
+  background: hsla(0, 0%, 100%, 0.1);
+  border-color: hsla(42, 78%, 55%, 0.2);
+}
+
+.about-milestones__value {
+  font-family: var(--font-heading);
+  font-size: clamp(2.25rem, 4vw, 3rem);
+  font-weight: 800;
+  color: var(--color-text-on-dark);
+  line-height: 1;
+  margin-bottom: var(--space-3);
+}
+
+.about-milestones__label {
+  font-size: 0.9rem;
+  color: hsla(0, 0%, 100%, 0.65);
+  font-weight: 500;
+  line-height: 1.5;
+  max-width: 200px;
+  margin-inline: auto;
+}
+
+@media (max-width: 1024px) {
+  .about-milestones__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .about-milestones__grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-4);
+  }
+
+  .about-milestones__card {
+    padding: var(--space-6) var(--space-3);
+  }
+
+  .about-milestones__value {
+    font-size: 1.75rem;
+  }
+
+  .about-milestones__label {
+    font-size: 0.8rem;
+  }
+}
+
+
+/* ========================================
+   9. THE JOURNEY CONTINUES — Final
+   ======================================== */
+.about-continues {
+  text-align: center;
+  padding: var(--space-24) 0;
+}
+
+.about-continues__inner {
+  max-width: 700px;
+  margin-inline: auto;
+}
+
+.about-continues__text {
+  font-size: clamp(1rem, 1.1vw, 1.15rem);
+  color: var(--color-text-secondary);
+  line-height: 1.85;
+  margin-bottom: var(--space-5);
+}
+
+.about-continues__text:last-of-type {
+  margin-bottom: var(--space-10);
+}
+
+.about-continues__final-quote {
+  font-family: var(--font-heading);
+  font-size: clamp(1.15rem, 2vw, 1.5rem);
+  font-weight: 700;
+  color: var(--color-accent-dark);
+  font-style: italic;
+  margin-bottom: var(--space-10);
+  line-height: 1.45;
+}
+
+[data-theme="dark"] .about-continues__final-quote {
+  color: var(--color-accent);
+}
+
+.about-continues__school-name {
+  font-family: var(--font-heading);
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-weight: 800;
+  color: var(--color-text);
+  letter-spacing: -0.01em;
+  margin-bottom: var(--space-2);
+}
+
+.about-continues__tagline {
+  font-size: clamp(0.95rem, 1.2vw, 1.1rem);
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.about-continues__accent {
+  width: 60px;
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-light));
+  border-radius: var(--radius-full);
+  margin: var(--space-8) auto 0;
+}

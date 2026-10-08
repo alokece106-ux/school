@@ -14,6 +14,7 @@ import { GamesSection } from './components/GamesSection';
 import { GalleryPreviewSection } from './components/GalleryPreviewSection';
 import { ContactSection } from './components/ContactSection';
 import { FinalCTASection } from './components/FinalCTASection';
+import { MemorialSection } from './components/MemorialSection';
 
 export function Home() {
   return (
@@ -30,6 +31,7 @@ export function Home() {
       <GalleryPreviewSection />
       <ContactSection />
       <FinalCTASection />
+      <MemorialSection />
     </>
   );
 }
