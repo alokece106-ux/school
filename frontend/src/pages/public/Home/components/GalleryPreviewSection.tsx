@@ -67,7 +67,7 @@ export function GalleryPreviewSection() {
         {/* Dynamic Bento Photo Grid */}
         <div className={`gallery-preview__grid ${isVisible ? 'gallery-preview__grid--visible' : ''}`}>
           {GALLERY_ITEMS.map((item, index) => {
-            const isFeatured = index === 0;
+            const isFeatured = index === 0 || index === 6;
             const title = isHindi ? item.titleHi : item.titleEn;
             const categoryLabel = isHindi ? item.categoryLabelHi : item.categoryLabelEn;
 

@@ -4,12 +4,12 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Maximize2, X, ChevronLeft, ChevronRight, PartyPopper, Palette, Sparkles } from 'lucide-react';
+import { Maximize2, X, ChevronLeft, ChevronRight, PartyPopper, Palette, Sparkles, Calendar } from 'lucide-react';
 import { PageHeader } from '../../../components/common/ui/PageHeader';
 import { GALLERY_ITEMS, type GalleryItem } from '../../../lib/galleryData';
 import './Gallery.css';
 
-type FilterCategory = 'all' | 'celebrations' | 'cultural';
+type FilterCategory = 'all' | 'celebrations' | 'cultural' | 'activities';
 
 export function Gallery() {
   const { i18n } = useTranslation();
@@ -107,6 +107,22 @@ export function Gallery() {
               <span>{isHindi ? 'सांस्कृतिक कार्यक्रम' : 'Cultural Events'}</span>
               <span className="gallery-page__filter-count">
                 {GALLERY_ITEMS.filter((i) => i.category === 'cultural').length}
+              </span>
+            </button>
+
+            <button
+              className={`gallery-page__filter-btn ${activeCategory === 'activities' ? 'gallery-page__filter-btn--active' : ''}`}
+              onClick={() => {
+                setActiveCategory('activities');
+                setActivePhotoIndex(null);
+              }}
+              role="tab"
+              aria-selected={activeCategory === 'activities'}
+            >
+              <Calendar size={16} />
+              <span>{isHindi ? 'विशेष सभा एवं कार्यक्रम' : 'Assemblies & Events'}</span>
+              <span className="gallery-page__filter-count">
+                {GALLERY_ITEMS.filter((i) => i.category === 'activities').length}
               </span>
             </button>
           </div>
