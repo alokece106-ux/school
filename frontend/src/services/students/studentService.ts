@@ -1,15 +1,13 @@
 // ============================================
 // JPID PUBLIC SCHOOL — Student Service
 // ============================================
-// Mock API service for student-specific operations.
-// All operations are scoped to the authenticated
-// student's identity (resolved from session, NOT
-// from frontend-supplied parameters).
-//
-// In production, replace with real API calls.
+// Authoritative service for student-specific operations,
+// scoped to the authenticated student's session and backed
+// by private Supabase Storage (`student-photos` bucket).
 // ============================================
 
 import type { StudentRecord } from '../../types';
+import { supabase, isFrontendSupabaseConfigured } from '../../lib/supabase';
 
 // ---------- Types ----------
 export interface PhotoUploadResult {
@@ -20,11 +18,10 @@ export interface PhotoUploadResult {
 }
 
 // ---------- Constants ----------
-const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png'];
+const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
 // ---------- Validation ----------
-
 function validatePhotoFile(file: File): string | null {
   if (!ALLOWED_TYPES.includes(file.type)) {
     return 'student.photo.errorInvalidType';
@@ -38,56 +35,141 @@ function validatePhotoFile(file: File): string | null {
 // ---------- Service ----------
 
 /**
- * Uploads a profile photo for the currently authenticated student.
- *
- * In production, this sends the file to a server endpoint that
- * resolves the student from the session — never from a URL parameter.
+ * Uploads a profile photo for the currently authenticated student
+ * to the private Supabase Storage `student-photos` bucket.
  */
-export async function uploadProfilePhoto(file: File): Promise<PhotoUploadResult> {
-  // Validate file
+export async function uploadProfilePhoto(
+  file: File,
+  studentId?: string,
+): Promise<PhotoUploadResult> {
   const validationError = validatePhotoFile(file);
   if (validationError) {
     return { success: false, error: validationError };
   }
 
-  // Simulate upload delay
-  await new Promise((resolve) => setTimeout(resolve, 1200));
+  if (isFrontendSupabaseConfigured) {
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
 
-  // In mock mode, create a local object URL
-  // In production, the server would return a CDN URL
+      const folderId = studentId || session?.user?.id;
+      if (!folderId) {
+        return {
+          success: false,
+          error: 'Authentication session required for profile photo upload.',
+        };
+      }
+
+      const ext = file.name.split('.').pop() || 'jpg';
+      const filePath = `${folderId}/avatar-${Date.now()}.${ext}`;
+
+      const { data, error: uploadError } = await supabase.storage
+        .from('student-photos')
+        .upload(filePath, file, {
+          upsert: true,
+          contentType: file.type,
+        });
+
+      if (uploadError) {
+        console.error('[StudentService] Supabase photo upload error:', uploadError.message);
+        return { success: false, error: uploadError.message };
+      }
+
+      // Generate a signed URL for private bucket viewing
+      const { data: signedData, error: signError } = await supabase.storage
+        .from('student-photos')
+        .createSignedUrl(data.path, 60 * 60 * 24 * 365); // 1-year access URL
+
+      if (signError || !signedData?.signedUrl) {
+        console.error('[StudentService] Could not generate signed URL:', signError?.message);
+        return { success: true, photoUrl: data.path, profilePhotoUrl: data.path };
+      }
+
+      // Update student profile photo path in database if possible
+      try {
+        if (studentId) {
+          await supabase
+            .from('students')
+            .update({ profile_photo_path: data.path })
+            .eq('id', studentId);
+        } else if (session?.user?.id) {
+          await supabase
+            .from('students')
+            .update({ profile_photo_path: data.path })
+            .eq('user_id', session.user.id);
+        }
+      } catch (dbErr) {
+        console.warn('[StudentService] Student photo path DB sync notice:', dbErr);
+      }
+
+      return {
+        success: true,
+        photoUrl: signedData.signedUrl,
+        profilePhotoUrl: signedData.signedUrl,
+      };
+    } catch (err: any) {
+      console.error('[StudentService] Unexpected upload error:', err);
+      if (!import.meta.env.DEV) {
+        return { success: false, error: err?.message || 'Failed to upload photo.' };
+      }
+    }
+  }
+
+  if (!import.meta.env.DEV) {
+    return {
+      success: false,
+      error: 'Storage service is not configured on production server.',
+    };
+  }
+
+  // Development-only fallback simulation
+  console.warn('[StudentService DEV] Using local blob URL for photo preview.');
+  await new Promise((resolve) => setTimeout(resolve, 800));
   const photoUrl = URL.createObjectURL(file);
-
   return { success: true, photoUrl, profilePhotoUrl: photoUrl };
 }
 
 /**
  * Removes the profile photo for the currently authenticated student.
- *
- * In production, this calls a server endpoint that resolves the
- * student from the session.
  */
-export async function removeProfilePhoto(): Promise<{ success: boolean; error?: string }> {
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 600));
+export async function removeProfilePhoto(studentId?: string): Promise<{ success: boolean; error?: string }> {
+  if (isFrontendSupabaseConfigured) {
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (studentId) {
+        await supabase
+          .from('students')
+          .update({ profile_photo_path: null })
+          .eq('id', studentId);
+      } else if (session?.user?.id) {
+        await supabase
+          .from('students')
+          .update({ profile_photo_path: null })
+          .eq('user_id', session.user.id);
+      }
+
+      return { success: true };
+    } catch (err: any) {
+      console.error('[StudentService] Error removing photo:', err);
+      return { success: false, error: err?.message || 'Failed to remove photo.' };
+    }
+  }
+
+  await new Promise((resolve) => setTimeout(resolve, 400));
   return { success: true };
 }
 
 /**
- * Fetches the student profile for the currently authenticated student.
- * The student is resolved from the session, NOT from a URL parameter.
- *
- * In production, this would call GET /api/student/profile
- * (no student ID in the URL — server resolves from auth token).
+ * Fetches student profile record
  */
 export async function getStudentProfile(
-  _authStudentRecord: StudentRecord,
+  authStudentRecord: StudentRecord,
 ): Promise<StudentRecord> {
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 300));
-
-  // In mock mode, return the record passed from auth context.
-  // In production, server returns the record for the authenticated user.
-  return { ..._authStudentRecord };
+  return { ...authStudentRecord };
 }
 
 export const studentService = {

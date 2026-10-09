@@ -888,6 +888,113 @@ export class FeeService {
     const newPaymentId = `pay_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
     const newPaymentDate = input.paymentDate || new Date().toISOString().split('T')[0];
 
+    // 5. Attempt Persistent Supabase Transaction if Configured
+    if (isSupabaseConfigured) {
+      try {
+        // Resolve student in database
+        const { data: dbStudent } = await supabase
+          .from('students')
+          .select('id, admission_number')
+          .or(`id.eq.${student.student_id},admission_number.eq.${student.admission_number}`)
+          .maybeSingle();
+
+        // Resolve academic session
+        let activeSessionId: string | null = null;
+        const { data: activeSession } = await supabase
+          .from('academic_sessions')
+          .select('id')
+          .eq('is_current', true)
+          .maybeSingle();
+
+        if (activeSession) {
+          activeSessionId = activeSession.id;
+        } else {
+          const { data: anySession } = await supabase
+            .from('academic_sessions')
+            .select('id')
+            .order('start_date', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          activeSessionId = anySession?.id || null;
+        }
+
+        // Check for receipt uniqueness in database
+        const { data: existingDbPayment } = await supabase
+          .from('fee_payments')
+          .select('id')
+          .eq('receipt_number', finalReceiptNum)
+          .maybeSingle();
+
+        if (existingDbPayment) {
+          return {
+            success: false,
+            error: `Receipt number '${finalReceiptNum}' is already registered in database.`,
+          };
+        }
+
+        if (dbStudent && activeSessionId) {
+          // Insert payment record
+          const { data: dbPayment, error: payError } = await supabase
+            .from('fee_payments')
+            .insert({
+              receipt_number: finalReceiptNum,
+              student_id: dbStudent.id,
+              session_id: activeSessionId,
+              amount: input.amount,
+              payment_date: newPaymentDate,
+              payment_mode: input.paymentMode,
+              transaction_reference: input.transactionReference || null,
+              notes: input.notes || null,
+              status: 'completed',
+            })
+            .select('id')
+            .single();
+
+          if (payError) {
+            console.error('[FeeService] Supabase payment insert error:', payError.message);
+            if (process.env.NODE_ENV === 'production') {
+              return { success: false, error: `Database error recording payment: ${payError.message}` };
+            }
+          } else if (dbPayment) {
+            // Insert allocation records
+            const allocationsToInsert = input.allocations.map((a) => ({
+              payment_id: dbPayment.id,
+              session_id: activeSessionId,
+              for_month: a.billingMonth || null,
+              amount: a.amount,
+              allocation_type: a.allocationType === 'monthly_fee' ? 'fee' : a.allocationType,
+              notes: null,
+            }));
+
+            const { error: allocError } = await supabase
+              .from('payment_allocations')
+              .insert(allocationsToInsert);
+
+            if (allocError) {
+              console.error('[FeeService] Supabase allocation insert error:', allocError.message);
+              // Rollback inserted payment to maintain ledger integrity
+              await supabase.from('fee_payments').delete().eq('id', dbPayment.id);
+              return {
+                success: false,
+                error: `Database error recording payment allocations: ${allocError.message}`,
+              };
+            }
+          }
+        }
+      } catch (err: any) {
+        console.error('[FeeService] Unexpected database error during payment:', err);
+        if (process.env.NODE_ENV === 'production') {
+          return { success: false, error: `Payment transaction failed: ${err.message}` };
+        }
+      }
+    } else if (process.env.NODE_ENV === 'production') {
+      return {
+        success: false,
+        error: 'Database service is not configured. Fee payments cannot be accepted in production.',
+      };
+    }
+
+    // 6. Update in-memory cache to keep read views synchronized
     const newPayment: ExportPayment = {
       payment_id: newPaymentId,
       student_id: student.student_id,
@@ -923,7 +1030,6 @@ export class FeeService {
       updated_at: new Date().toISOString(),
     }));
 
-    // Update in-memory cache
     store.payments.push(newPayment);
     store.allocations.push(...newAllocations);
 

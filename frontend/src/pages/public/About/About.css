@@ -340,7 +340,7 @@
   overflow: hidden;
   aspect-ratio: 16 / 9;
   max-width: 800px;
-  margin: 0 auto var(--space-12);
+  margin: 0 auto;
   background: var(--color-surface-alt);
   border: 1px solid var(--color-border-light);
 }
@@ -544,6 +544,18 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.about-growing__gallery-item--blank,
+.about-together__image-wrap--blank {
+  visibility: hidden;
+}
+
+@media (max-width: 768px) {
+  .about-growing__gallery-item--blank,
+  .about-together__image-wrap--blank {
+    display: none;
+  }
 }
 
 @media (max-width: 768px) {

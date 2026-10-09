@@ -209,12 +209,27 @@ export const admissionService = {
           saveStoredEnquiries(stored);
         }
         return result;
+      } else {
+        const errJson = await response.json().catch(() => null);
+        if (!import.meta.env.DEV) {
+          return {
+            success: false,
+            message: errJson?.message || 'Server error occurred while submitting enquiry. Please contact the admissions office.',
+          };
+        }
       }
-    } catch {
-      // Backend not running / offline — seamlessly fall through to local persistence
+    } catch (err: any) {
+      if (!import.meta.env.DEV) {
+        console.error('Admission API request failed in production:', err);
+        return {
+          success: false,
+          message: 'Unable to connect to the admission portal server. Please check your internet connection or call the school office directly.',
+        };
+      }
+      console.warn('[AdmissionService DEV] Backend unavailable; simulating local submission for dev preview.');
     }
 
-    // 3. Fallback Local Execution (Simulates server persistence)
+    // 3. Fallback Local Execution (Simulates server persistence for local dev ONLY)
     await new Promise((r) => setTimeout(r, 600));
 
     const stored = getStoredEnquiries();
@@ -247,7 +262,7 @@ export const admissionService = {
     return {
       success: true,
       message:
-        'Thank you for your interest in JPID Public School! Your admission enquiry has been submitted successfully. Our school representative will contact you shortly regarding the admission process.',
+        'Thank you for your interest in JPID Public School! Your admission enquiry has been submitted successfully (Development Simulation). Our school representative will contact you shortly.',
       enquiry: {
         id: newRecord.id,
         enquiry_id: newRecord.enquiry_id,
@@ -284,9 +299,14 @@ export const admissionService = {
       if (response.ok) {
         const json = await response.json();
         if (json.data) return json.data;
+      } else if (!import.meta.env.DEV) {
+        throw new Error('Failed to retrieve admission enquiries from server.');
       }
-    } catch {
-      // Fallback to local storage
+    } catch (err: any) {
+      if (!import.meta.env.DEV) {
+        throw err;
+      }
+      // Fallback to local storage for dev preview only
     }
 
     let list = getStoredEnquiries();

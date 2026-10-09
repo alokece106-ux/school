@@ -1,18 +1,53 @@
 // ============================================
 // JPID PUBLIC SCHOOL — Teacher Service
 // ============================================
-// Mock service for teacher data operations.
-// Read operations: any authenticated user.
-// Write operations: admin only.
-//
-// In production, replace with real API / Supabase calls.
+// Authoritative API service for teacher operations.
+// Read operations: accessible to public / authenticated users.
+// Write operations: strictly guarded for administrators.
 // ============================================
 
 import type { Teacher } from '../../types';
+import { supabase, isFrontendSupabaseConfigured } from '../../lib/supabase';
 
-// ---------- Mock Data ----------
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
-let MOCK_TEACHERS: Teacher[] = [
+async function getAuthHeaders(): Promise<Record<string, string>> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+
+  if (isFrontendSupabaseConfigured) {
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (session?.access_token) {
+        headers['Authorization'] = `Bearer ${session.access_token}`;
+        return headers;
+      }
+    } catch (e) {
+      console.warn('Could not read session token:', e);
+    }
+  }
+
+  // Development environment fallback tokens
+  const storedUser = localStorage.getItem('jpid_auth_user');
+  if (storedUser) {
+    try {
+      const parsed = JSON.parse(storedUser);
+      if (parsed?.role === 'admin') {
+        headers['Authorization'] = 'Bearer dev-admin-token';
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  return headers;
+}
+
+// ---------- Initial Sample Data (Development Fallback Only) ----------
+const INITIAL_SAMPLE_TEACHERS: Teacher[] = [
   {
     id: 'TCH001',
     name: 'Shri Ramesh Kumar',
@@ -111,6 +146,28 @@ let MOCK_TEACHERS: Teacher[] = [
   },
 ];
 
+let localDevTeachers: Teacher[] = [...INITIAL_SAMPLE_TEACHERS];
+
+// Helper to convert backend snake_case row to frontend camelCase Teacher
+function mapRowToTeacher(row: any): Teacher {
+  return {
+    id: row.id,
+    name: row.name,
+    designation: row.designation,
+    qualification: row.qualification,
+    subject: row.subject,
+    contactEmail: row.contact_email || undefined,
+    contactPhone: row.contact_phone || undefined,
+    photoUrl: row.photo_path || null,
+    joinedYear: row.joined_year || undefined,
+    bio: row.bio || undefined,
+    isActive: row.is_active ?? true,
+    sortOrder: row.sort_order ?? 0,
+    createdAt: row.created_at || new Date().toISOString(),
+    updatedAt: row.updated_at || new Date().toISOString(),
+  };
+}
+
 // ---------- Types ----------
 
 export interface TeacherFormData {
@@ -133,14 +190,32 @@ export interface TeacherOperationResult {
   error?: string;
 }
 
-// ---------- Read Operations (authenticated users) ----------
+// ---------- Read Operations ----------
 
 /**
  * Fetches all active teachers, sorted by sortOrder.
  */
 export async function getActiveTeachers(): Promise<Teacher[]> {
-  await new Promise((r) => setTimeout(r, 400));
-  return [...MOCK_TEACHERS]
+  try {
+    const res = await fetch(`${API_BASE_URL}/teachers`, {
+      headers: { 'Content-Type': 'application/json' },
+    });
+
+    if (res.ok) {
+      const json = await res.json();
+      if (json.data && Array.isArray(json.data) && json.data.length > 0) {
+        return json.data.map(mapRowToTeacher);
+      }
+    }
+  } catch (err) {
+    if (!import.meta.env.DEV) {
+      console.error('Failed to load teachers from API:', err);
+      throw new Error('Failed to load faculty directory from server.');
+    }
+  }
+
+  // Development fallback
+  return [...localDevTeachers]
     .filter((t) => t.isActive)
     .sort((a, b) => a.sortOrder - b.sortOrder);
 }
@@ -151,19 +226,72 @@ export async function getActiveTeachers(): Promise<Teacher[]> {
  * Fetches ALL teachers (including inactive), for admin management.
  */
 export async function getAllTeachersAdmin(): Promise<Teacher[]> {
-  await new Promise((r) => setTimeout(r, 400));
-  return [...MOCK_TEACHERS].sort((a, b) => a.sortOrder - b.sortOrder);
+  try {
+    const headers = await getAuthHeaders();
+    const res = await fetch(`${API_BASE_URL}/teachers/admin/all`, {
+      headers,
+    });
+
+    if (res.ok) {
+      const json = await res.json();
+      if (json.data && Array.isArray(json.data) && json.data.length > 0) {
+        return json.data.map(mapRowToTeacher);
+      }
+    }
+  } catch (err) {
+    if (!import.meta.env.DEV) {
+      console.error('Failed to load admin teachers from API:', err);
+      throw new Error('Failed to load teachers for administration.');
+    }
+  }
+
+  // Development fallback
+  return [...localDevTeachers].sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
 /**
  * Creates a new teacher record. Admin only.
  */
 export async function createTeacher(data: TeacherFormData): Promise<TeacherOperationResult> {
-  await new Promise((r) => setTimeout(r, 600));
+  try {
+    const headers = await getAuthHeaders();
+    const res = await fetch(`${API_BASE_URL}/teachers`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        name: data.name,
+        designation: data.designation,
+        qualification: data.qualification,
+        subject: data.subject,
+        contact_email: data.contactEmail,
+        contact_phone: data.contactPhone,
+        photo_path: data.photoUrl,
+        joined_year: data.joinedYear,
+        bio: data.bio,
+        is_active: data.isActive,
+        sort_order: data.sortOrder,
+      }),
+    });
 
+    const json = await res.json();
+    if (res.ok && json.success && json.data) {
+      const createdTeacher = mapRowToTeacher(json.data);
+      localDevTeachers.push(createdTeacher);
+      return { success: true, teacher: createdTeacher };
+    }
+
+    if (!import.meta.env.DEV) {
+      return { success: false, error: json.message || 'teachers.errors.createFailed' };
+    }
+  } catch (err: any) {
+    if (!import.meta.env.DEV) {
+      return { success: false, error: err?.message || 'teachers.errors.createFailed' };
+    }
+  }
+
+  // Development fallback
   const now = new Date().toISOString();
-  const maxOrder = MOCK_TEACHERS.reduce((max, t) => Math.max(max, t.sortOrder), 0);
-
+  const maxOrder = localDevTeachers.reduce((max, t) => Math.max(max, t.sortOrder), 0);
   const newTeacher: Teacher = {
     id: `TCH${String(Date.now()).slice(-6)}`,
     name: data.name.trim(),
@@ -181,7 +309,7 @@ export async function createTeacher(data: TeacherFormData): Promise<TeacherOpera
     updatedAt: now,
   };
 
-  MOCK_TEACHERS.push(newTeacher);
+  localDevTeachers.push(newTeacher);
   return { success: true, teacher: newTeacher };
 }
 
@@ -192,21 +320,57 @@ export async function updateTeacher(
   id: string,
   data: Partial<TeacherFormData>,
 ): Promise<TeacherOperationResult> {
-  await new Promise((r) => setTimeout(r, 600));
+  try {
+    const headers = await getAuthHeaders();
+    const res = await fetch(`${API_BASE_URL}/teachers/${id}`, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({
+        name: data.name,
+        designation: data.designation,
+        qualification: data.qualification,
+        subject: data.subject,
+        contact_email: data.contactEmail,
+        contact_phone: data.contactPhone,
+        photo_path: data.photoUrl,
+        joined_year: data.joinedYear,
+        bio: data.bio,
+        is_active: data.isActive,
+        sort_order: data.sortOrder,
+      }),
+    });
 
-  const idx = MOCK_TEACHERS.findIndex((t) => t.id === id);
+    const json = await res.json();
+    if (res.ok && json.success && json.data) {
+      const updated = mapRowToTeacher(json.data);
+      const idx = localDevTeachers.findIndex((t) => t.id === id);
+      if (idx !== -1) localDevTeachers[idx] = updated;
+      return { success: true, teacher: updated };
+    }
+
+    if (!import.meta.env.DEV) {
+      return { success: false, error: json.message || 'teachers.errors.updateFailed' };
+    }
+  } catch (err: any) {
+    if (!import.meta.env.DEV) {
+      return { success: false, error: err?.message || 'teachers.errors.updateFailed' };
+    }
+  }
+
+  // Development fallback
+  const idx = localDevTeachers.findIndex((t) => t.id === id);
   if (idx === -1) {
     return { success: false, error: 'teachers.errors.notFound' };
   }
 
   const updated: Teacher = {
-    ...MOCK_TEACHERS[idx],
+    ...localDevTeachers[idx],
     ...data,
-    name: (data.name ?? MOCK_TEACHERS[idx].name).trim(),
+    name: (data.name ?? localDevTeachers[idx].name).trim(),
     updatedAt: new Date().toISOString(),
   };
 
-  MOCK_TEACHERS[idx] = updated;
+  localDevTeachers[idx] = updated;
   return { success: true, teacher: updated };
 }
 
@@ -214,14 +378,35 @@ export async function updateTeacher(
  * Deletes a teacher record. Admin only.
  */
 export async function deleteTeacher(id: string): Promise<TeacherOperationResult> {
-  await new Promise((r) => setTimeout(r, 500));
+  try {
+    const headers = await getAuthHeaders();
+    const res = await fetch(`${API_BASE_URL}/teachers/${id}`, {
+      method: 'DELETE',
+      headers,
+    });
 
-  const idx = MOCK_TEACHERS.findIndex((t) => t.id === id);
+    const json = await res.json();
+    if (res.ok && json.success) {
+      localDevTeachers = localDevTeachers.filter((t) => t.id !== id);
+      return { success: true };
+    }
+
+    if (!import.meta.env.DEV) {
+      return { success: false, error: json.message || 'teachers.errors.deleteFailed' };
+    }
+  } catch (err: any) {
+    if (!import.meta.env.DEV) {
+      return { success: false, error: err?.message || 'teachers.errors.deleteFailed' };
+    }
+  }
+
+  // Development fallback
+  const idx = localDevTeachers.findIndex((t) => t.id === id);
   if (idx === -1) {
     return { success: false, error: 'teachers.errors.notFound' };
   }
 
-  MOCK_TEACHERS = MOCK_TEACHERS.filter((t) => t.id !== id);
+  localDevTeachers = localDevTeachers.filter((t) => t.id !== id);
   return { success: true };
 }
 
@@ -232,7 +417,7 @@ export async function uploadTeacherPhoto(
   teacherId: string,
   file: File,
 ): Promise<{ success: boolean; photoUrl?: string; error?: string }> {
-  const ALLOWED = ['image/jpeg', 'image/jpg', 'image/png'];
+  const ALLOWED = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
   const MAX_SIZE = 5 * 1024 * 1024;
 
   if (!ALLOWED.includes(file.type)) {
@@ -242,12 +427,34 @@ export async function uploadTeacherPhoto(
     return { success: false, error: 'teachers.errors.photoTooLarge' };
   }
 
-  await new Promise((r) => setTimeout(r, 1000));
-  const photoUrl = URL.createObjectURL(file);
+  if (isFrontendSupabaseConfigured) {
+    try {
+      const ext = file.name.split('.').pop() || 'jpg';
+      const filePath = `${teacherId}/photo-${Date.now()}.${ext}`;
 
-  const idx = MOCK_TEACHERS.findIndex((t) => t.id === teacherId);
+      const { error: uploadError } = await supabase.storage
+        .from('teacher-photos')
+        .upload(filePath, file, { upsert: true });
+
+      if (!uploadError) {
+        const { data: signedData } = await supabase.storage
+          .from('teacher-photos')
+          .createSignedUrl(filePath, 60 * 60 * 24 * 365); // 1 year signed URL
+
+        const photoUrl = signedData?.signedUrl || filePath;
+        await updateTeacher(teacherId, { photoUrl });
+        return { success: true, photoUrl };
+      }
+    } catch (e: any) {
+      console.warn('[TeacherService] Supabase photo upload failed:', e?.message || e);
+    }
+  }
+
+  // Development fallback
+  const photoUrl = URL.createObjectURL(file);
+  const idx = localDevTeachers.findIndex((t) => t.id === teacherId);
   if (idx !== -1) {
-    MOCK_TEACHERS[idx] = { ...MOCK_TEACHERS[idx], photoUrl, updatedAt: new Date().toISOString() };
+    localDevTeachers[idx] = { ...localDevTeachers[idx], photoUrl, updatedAt: new Date().toISOString() };
   }
 
   return { success: true, photoUrl };

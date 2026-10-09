@@ -11,6 +11,14 @@
 -- - Table currently contains 0 rows so conversion executes instantly with zero lock contention.
 -- ============================================================================
 
-ALTER TABLE students ALTER COLUMN admission_number TYPE text;
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns 
+        WHERE table_name = 'students' AND column_name = 'admission_number' AND data_type <> 'text'
+    ) THEN
+        ALTER TABLE students ALTER COLUMN admission_number TYPE text;
+    END IF;
+END $$;
 
 COMMENT ON COLUMN students.admission_number IS 'Permanent school admission number preserved verbatim as alphanumeric string (e.g. ABHI2168).';

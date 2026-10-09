@@ -16,6 +16,7 @@ import { Games } from '../pages/public/Games/Games';
 import { FeePortal } from '../pages/public/FeePortal/FeePortal';
 import { Contact } from '../pages/public/Contact/Contact';
 import { LoginPage } from '../pages/public/Login/LoginPage';
+import { NotFound } from '../pages/public/NotFound/NotFound';
 
 // Protected Student & Teacher Pages
 import { StudentDashboard } from '../pages/student/StudentDashboard';
@@ -149,6 +150,12 @@ const router = createBrowserRouter([
             <AdminPortal />
           </ProtectedRoute>
         ),
+      },
+
+      // 404 Catch-All Route
+      {
+        path: '*',
+        element: <NotFound />,
       },
     ],
   },

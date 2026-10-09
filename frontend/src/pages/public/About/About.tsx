@@ -72,25 +72,15 @@ function Reveal({ children, className = '' }: { children: React.ReactNode; class
 // to replace the placeholder.
 // ---------------------------------------------------------------------------
 const IMAGES = {
-  heroHistory: '',             // HISTORY_HERO — old school / founder photograph
-  historyPhoto01: '',          // HISTORY_PHOTO_01
-  treeClassroom: '',           // TREE_CLASSROOM_PHOTO
-  historyPhoto02: '',          // HISTORY_PHOTO_02
-  historyPhoto03: '',          // HISTORY_PHOTO_03
-  historyPhoto04: '',          // HISTORY_PHOTO_04
-  foundersPhoto: '',           // FOUNDERS_PHOTO
+  heroHistory: '/images/history/founder-and-early-school.jpg',       // HISTORY_HERO — founder & early school
+  historyPhoto01: '/images/history/inauguration-ribbon-cutting.jpg',  // HISTORY_PHOTO_01 — inauguration ribbon cutting
+  treeClassroom: '/images/history/tree-classroom.jpg',                // TREE_CLASSROOM_PHOTO — classroom under tree
+  historyPhoto02: '/images/history/early-school-gathering.jpg',       // HISTORY_PHOTO_02 — early growth at thatched school
+  historyPhoto03: '/images/history/inaugural-meal-ceremony.jpg',      // HISTORY_PHOTO_03 — building foundations / inaugural meal
+  historyPhoto04: '',                                                 // Removed
+  foundersPhoto: '',                                                  // Removed
 };
 
-// ---------------------------------------------------------------------------
-// Timeline data
-// ---------------------------------------------------------------------------
-const TIMELINE_STEPS = [
-  { label: 'टाट-पट्टी' },
-  { label: 'छप्पर' },
-  { label: 'टिन शेड' },
-  { label: 'पक्की छत' },
-  { label: 'आज का विद्यालय' },
-];
 
 // ---------------------------------------------------------------------------
 // Milestone data
@@ -246,20 +236,6 @@ export function About() {
               className="about-tree__image-wrap"
             />
           </Reveal>
-
-          {/* Timeline */}
-          <Reveal>
-            <div className="about-timeline">
-              <div className="about-timeline__track">
-                {TIMELINE_STEPS.map((step, i) => (
-                  <div key={i} className="about-timeline__step">
-                    <div className="about-timeline__dot" />
-                    <span className="about-timeline__label">{step.label}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </Reveal>
         </div>
       </section>
 
@@ -295,13 +271,7 @@ export function About() {
                 caption="Building foundations"
                 className="about-growing__gallery-item"
               />
-              <StoryImage
-                src={IMAGES.historyPhoto04}
-                alt="JPID Public School — Present Day"
-                placeholderLabel="HISTORY_PHOTO_04"
-                caption="JPID today"
-                className="about-growing__gallery-item"
-              />
+              <div className="about-growing__gallery-item about-growing__gallery-item--blank" aria-hidden="true" />
             </div>
           </Reveal>
         </div>
@@ -335,12 +305,7 @@ export function About() {
                 </div>
               </div>
 
-              <StoryImage
-                src={IMAGES.foundersPhoto}
-                alt="JPID Public School — Founders"
-                placeholderLabel="FOUNDERS_PHOTO"
-                className="about-together__image-wrap"
-              />
+              <div className="about-together__image-wrap about-together__image-wrap--blank" aria-hidden="true" />
             </div>
           </Reveal>
         </div>
