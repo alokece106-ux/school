@@ -26,6 +26,7 @@ export function AcademicSection() {
       titleKey: 'academics.pillars.medium.title',
       descKey: 'academics.pillars.medium.desc',
       accentColor: 'var(--color-secondary)',
+      image: '/images/academics/bilingual_education.jpg',
     },
     {
       id: 'youngLearners',
@@ -33,6 +34,7 @@ export function AcademicSection() {
       titleKey: 'academics.pillars.youngLearners.title',
       descKey: 'academics.pillars.youngLearners.desc',
       accentColor: '#ec4899',
+      image: '/images/academics/young_learners.jpg',
     },
     {
       id: 'activityLearning',
@@ -49,6 +51,7 @@ export function AcademicSection() {
       descKey: 'academics.pillars.boardResults.desc',
       accentColor: 'var(--color-accent)',
       highlight: true,
+      image: '/images/academics/board_results.jpg',
     },
     {
       id: 'boardSupport',
@@ -56,6 +59,7 @@ export function AcademicSection() {
       titleKey: 'academics.pillars.boardSupport.title',
       descKey: 'academics.pillars.boardSupport.desc',
       accentColor: '#3b82f6',
+      image: '/images/academics/computer_education.jpg',
     },
     {
       id: 'homeworkAssessment',
@@ -63,6 +67,7 @@ export function AcademicSection() {
       titleKey: 'academics.pillars.homeworkAssessment.title',
       descKey: 'academics.pillars.homeworkAssessment.desc',
       accentColor: '#8b5cf6',
+      image: '/images/academics/homework_assessment.jpg',
     },
     {
       id: 'timelyExams',
@@ -70,6 +75,7 @@ export function AcademicSection() {
       titleKey: 'academics.pillars.timelyExams.title',
       descKey: 'academics.pillars.timelyExams.desc',
       accentColor: '#f59e0b',
+      image: '/images/academics/exam_handwriting.jpg',
     },
     {
       id: 'ptm',
@@ -77,6 +83,7 @@ export function AcademicSection() {
       titleKey: 'academics.pillars.ptm.title',
       descKey: 'academics.pillars.ptm.desc',
       accentColor: '#14b8a6',
+      image: '/images/academics/ptm_meeting.jpg',
     },
   ];
 
@@ -108,6 +115,7 @@ export function AcademicSection() {
                       src={pillar.image}
                       alt={t(pillar.titleKey)}
                       className="academic-card__image"
+                      loading="lazy"
                     />
                     <div className="academic-card__image-overlay" />
                   </div>
