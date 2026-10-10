@@ -1,9 +1,9 @@
 // ============================================
 // JPID PUBLIC SCHOOL — Teachers Directory
 // ============================================
-// Protected page: Authenticated student / teacher / admin only.
+// Public page: accessible to all visitors without login.
 // Displays school faculty members with their qualification,
-// subject, contact information, and biography.
+// subject, and biography. Contact details are not exposed publicly.
 // ============================================
 
 import { useState, useEffect } from 'react';
@@ -11,8 +11,6 @@ import { useTranslation } from 'react-i18next';
 import {
   GraduationCap,
   BookOpen,
-  Mail,
-  Phone,
   Search,
   Sparkles,
   UserCheck,
@@ -201,32 +199,6 @@ export function Teachers() {
                   </div>
 
                   {teacher.bio && <p className="teacher-card__bio">{teacher.bio}</p>}
-
-                  {/* Contact section — authenticated verified view */}
-                  {(teacher.contactEmail || teacher.contactPhone) && (
-                    <div className="teacher-card__contact">
-                      {teacher.contactEmail && (
-                        <a
-                          href={`mailto:${teacher.contactEmail}`}
-                          className="teacher-card__contact-link"
-                          title="Send Email"
-                        >
-                          <Mail size={14} />
-                          <span>{teacher.contactEmail}</span>
-                        </a>
-                      )}
-                      {teacher.contactPhone && (
-                        <a
-                          href={`tel:${teacher.contactPhone}`}
-                          className="teacher-card__contact-link"
-                          title="Call Phone"
-                        >
-                          <Phone size={14} />
-                          <span>{teacher.contactPhone}</span>
-                        </a>
-                      )}
-                    </div>
-                  )}
                 </div>
               </article>
             );

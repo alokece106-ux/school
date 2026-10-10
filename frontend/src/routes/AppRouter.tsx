@@ -18,11 +18,13 @@ import { Contact } from '../pages/public/Contact/Contact';
 import { LoginPage } from '../pages/public/Login/LoginPage';
 import { NotFound } from '../pages/public/NotFound/NotFound';
 
+// Public faculty page (no login required)
+import { Teachers } from '../pages/student/Teachers';
+
 // Protected Student & Teacher Pages
 import { StudentDashboard } from '../pages/student/StudentDashboard';
 import { StudentProfile } from '../pages/student/StudentProfile';
 import { ChangePassword } from '../pages/student/ChangePassword';
-import { Teachers } from '../pages/student/Teachers';
 import { AdminPortal } from '../pages/admin/AdminPortal';
 import { ComplaintPage } from '../pages/public/Complaint/ComplaintPage';
 
@@ -39,19 +41,13 @@ const router = createBrowserRouter([
       { path: '/gallery', element: <Gallery /> },
       { path: '/games', element: <Games /> },
       { path: '/contact', element: <Contact /> },
+      // Faculty directory is public — no login required
+      { path: '/teachers', element: <Teachers /> },
 
       // Login route — shows homepage with modal auto-opened
       { path: '/login', element: <LoginPage /> },
 
       // Protected routes — require authentication (Student/Teacher/Admin)
-      {
-        path: '/teachers',
-        element: (
-          <ProtectedRoute>
-            <Teachers />
-          </ProtectedRoute>
-        ),
-      },
       {
         path: '/fee-portal',
         element: (

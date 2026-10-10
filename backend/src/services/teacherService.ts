@@ -65,9 +65,11 @@ export const TeacherService = {
       return [];
     }
 
+    // NOTE: contact_email and contact_phone are intentionally excluded from the
+    // public faculty listing. Only safe, non-sensitive public fields are returned.
     const { data, error } = await supabase
       .from('teachers')
-      .select('*')
+      .select('id, name, designation, qualification, subject, photo_path, joined_year, bio, is_active, sort_order, created_at, updated_at')
       .eq('is_active', true)
       .order('sort_order', { ascending: true })
       .order('created_at', { ascending: true });
