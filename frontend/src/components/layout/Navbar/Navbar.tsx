@@ -267,6 +267,32 @@ export function Navbar() {
                             <span>{t('auth.dropdown.myProfile')}</span>
                           </Link>
 
+                          <Link
+                            to="/complaints"
+                            className="navbar__dropdown-item"
+                            role="menuitem"
+                            onClick={() => setIsUserMenuOpen(false)}
+                          >
+                            <MessageSquareWarning size={16} />
+                            <span>{t('nav.complain', 'Complain')}</span>
+                          </Link>
+
+                          <div className="navbar__dropdown-divider" />
+                        </>
+                      )}
+
+                      {user.role === 'teacher' && (
+                        <>
+                          <Link
+                            to="/complaints"
+                            className="navbar__dropdown-item"
+                            role="menuitem"
+                            onClick={() => setIsUserMenuOpen(false)}
+                          >
+                            <MessageSquareWarning size={16} />
+                            <span>{t('nav.complain', 'Complain')}</span>
+                          </Link>
+
                           <div className="navbar__dropdown-divider" />
                         </>
                       )}

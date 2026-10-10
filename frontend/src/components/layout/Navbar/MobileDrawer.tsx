@@ -5,7 +5,17 @@
 import { useEffect } from 'react';
 import { NavLink, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { LogIn, LogOut, User, LayoutDashboard, Shield, FileText, CreditCard, MessageSquareWarning } from 'lucide-react';
+import {
+  LogIn,
+  LogOut,
+  User,
+  LayoutDashboard,
+  Shield,
+  FileText,
+  CreditCard,
+  MessageSquareWarning,
+  X,
+} from 'lucide-react';
 import { NAV_LINKS } from '../../../lib/constants';
 import { Button } from '../../common/ui/Button';
 import { LanguageSwitcher } from './LanguageSwitcher';
@@ -80,6 +90,19 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
         role="dialog"
         aria-modal={isOpen}
       >
+        {/* Drawer Header with Close Button */}
+        <div className="drawer__header">
+          <span className="drawer__header-title">{t('common.menu', 'Menu')}</span>
+          <button
+            type="button"
+            className="drawer__close-btn"
+            onClick={onClose}
+            aria-label="Close navigation menu"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
         {/* User Card if Authenticated */}
         {isAuthenticated && user && (
           <div className="drawer__user-card">
@@ -160,6 +183,28 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
               <User size={18} />
               <span>{t('auth.dropdown.myProfile')}</span>
             </Link>
+            <Link
+              to="/complaints"
+              className="drawer__student-link"
+              onClick={onClose}
+            >
+              <MessageSquareWarning size={18} />
+              <span>{t('nav.complain', 'Complain')}</span>
+            </Link>
+          </div>
+        )}
+
+        {/* Teacher Portal Shortcuts */}
+        {isAuthenticated && user?.role === 'teacher' && (
+          <div className="drawer__student-links">
+            <Link
+              to="/complaints"
+              className="drawer__student-link"
+              onClick={onClose}
+            >
+              <MessageSquareWarning size={18} />
+              <span>{t('nav.complain', 'Complain')}</span>
+            </Link>
           </div>
         )}
 
@@ -180,17 +225,18 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
             </NavLink>
           ))}
 
-          {/* Authenticated Complain Link */}
+          {/* Authenticated Complain Link — visually distinct with icon */}
           {isAuthenticated &&
             (user?.role === 'student' || user?.role === 'teacher' || user?.role === 'admin') && (
               <NavLink
                 to="/complaints"
                 onClick={onClose}
                 className={({ isActive }) =>
-                  `drawer__nav-link ${isActive ? 'drawer__nav-link--active' : ''}`
+                  `drawer__nav-link drawer__nav-link--complaint ${isActive ? 'drawer__nav-link--active' : ''}`
                 }
               >
-                {t('nav.complain', 'Complain')}
+                <MessageSquareWarning size={18} />
+                <span>{t('nav.complain', 'Complain')}</span>
               </NavLink>
             )}
         </div>
