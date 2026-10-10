@@ -225,20 +225,17 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
             </NavLink>
           ))}
 
-          {/* Authenticated Complain Link — visually distinct with icon */}
-          {isAuthenticated &&
-            (user?.role === 'student' || user?.role === 'teacher' || user?.role === 'admin') && (
-              <NavLink
-                to="/complaints"
-                onClick={onClose}
-                className={({ isActive }) =>
-                  `drawer__nav-link drawer__nav-link--complaint ${isActive ? 'drawer__nav-link--active' : ''}`
-                }
-              >
-                <MessageSquareWarning size={18} />
-                <span>{t('nav.complain', 'Complain')}</span>
-              </NavLink>
-            )}
+          {/* Complain Link — visible in main mobile navigation for all visitors (public & authenticated) */}
+          <NavLink
+            to="/complaints"
+            onClick={onClose}
+            className={({ isActive }) =>
+              `drawer__nav-link drawer__nav-link--complaint ${isActive ? 'drawer__nav-link--active' : ''}`
+            }
+          >
+            <MessageSquareWarning size={18} />
+            <span>{t('nav.complain', 'Complain')}</span>
+          </NavLink>
         </div>
 
         <div className="drawer__divider" />
