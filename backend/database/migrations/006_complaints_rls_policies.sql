@@ -7,16 +7,20 @@
 -- Security Invariants:
 -- 1. Table RLS is enabled: public.complaints is guarded against unauthorized access.
 -- 2. Authenticated students can:
---    - SELECT: Only complaints matching their own user_id, student_id, or admission_number.
---    - INSERT: Only complaints tagged with their own identity.
+--    - SELECT: Only complaints matching their own user_id, student_id, or verified admission_number.
+--    - INSERT: Only complaints bound strictly to their own user_id, verified student_id/admission_number,
+--              initial status 'New', with null admin_notes and null resolved_at.
 -- 3. Authenticated teachers can:
---    - SELECT: View student complaints for academic and pastoral context.
+--    - SELECT: View student complaints for academic and pastoral context (strictly read-only).
 -- 4. Authenticated administrators can:
---    - SELECT, INSERT, UPDATE, DELETE: Full lifecycle management.
+--    - SELECT, INSERT, UPDATE, DELETE: Full secure lifecycle management.
 -- 5. Public / Anonymous (anon) visitors can:
 --    - INSERT: Submit genuine parent/community grievances without login.
---    - Zero SELECT access (anon cannot read complaints).
--- 6. All helper functions check is_admin(), is_teacher(), and is_student() from Migration 002.
+--              Bound to user_id IS NULL, student_id IS NULL, status 'New',
+--              with null admin_notes and null resolved_at.
+--    - Zero SELECT access (anon cannot read complaints under any circumstances).
+-- 6. Helper functions public.is_admin(), public.is_teacher(), public.is_student(),
+--    and public.get_current_student_id() from Migration 002 are utilized with SECURITY DEFINER.
 -- ============================================================================
 
 -- 1. Enable Row Level Security
@@ -39,32 +43,56 @@ CREATE POLICY complaints_student_select_own
     TO authenticated
     USING (
         public.is_student() AND (
-            user_id = (SELECT auth.uid()) OR
-            student_id = public.get_current_student_id() OR
-            admission_number = (
-                SELECT s.admission_number 
-                FROM public.students s 
-                JOIN public.profiles p ON s.user_id = p.user_id 
-                WHERE p.user_id = (SELECT auth.uid()) AND s.is_active = true 
-                LIMIT 1
+            (user_id IS NOT NULL AND user_id = (SELECT auth.uid())) OR
+            (student_id IS NOT NULL AND student_id = public.get_current_student_id()) OR
+            (
+                public.get_current_student_id() IS NOT NULL AND
+                admission_number = (
+                    SELECT s.admission_number::text 
+                    FROM public.students s 
+                    WHERE s.id = public.get_current_student_id()
+                )
             )
         )
     );
 
--- 4. Student Insert Policy: Submit complaint linked to own identity
+-- 4. Student Insert Policy: Submit complaint linked strictly to own identity
 DROP POLICY IF EXISTS complaints_student_insert_own ON public.complaints;
 CREATE POLICY complaints_student_insert_own
     ON public.complaints
     FOR INSERT
     TO authenticated
     WITH CHECK (
-        public.is_student() AND (
-            user_id = (SELECT auth.uid()) OR
-            student_id = public.get_current_student_id()
-        )
+        public.is_student() AND
+        -- Identity binding: Must link to authenticated student's own user_id
+        user_id = (SELECT auth.uid()) AND
+        -- Student ID integrity: Must match verified student ID (or NULL if student profile unlinked)
+        (
+            (public.get_current_student_id() IS NOT NULL AND student_id = public.get_current_student_id())
+            OR (public.get_current_student_id() IS NULL AND student_id IS NULL)
+        ) AND
+        -- Admission number verification: If student is enrolled, must match their authoritative record
+        (
+            public.get_current_student_id() IS NULL OR
+            admission_number = (
+                SELECT s.admission_number::text 
+                FROM public.students s 
+                WHERE s.id = public.get_current_student_id()
+            )
+        ) AND
+        -- Lifecycle invariants: Submissions must begin in 'New' state without administrative data
+        status = 'New' AND
+        admin_notes IS NULL AND
+        resolved_at IS NULL AND
+        -- Required field length validation
+        length(trim(student_name)) >= 2 AND
+        length(trim(admission_number)) >= 1 AND
+        length(trim(parent_name)) >= 2 AND
+        length(trim(mobile_number)) >= 10 AND
+        length(trim(description)) >= 5
     );
 
--- 5. Teacher Read Policy: Teachers can view complaints
+-- 5. Teacher Read Policy: Teachers can view complaints for pastoral & academic review (Read-Only)
 DROP POLICY IF EXISTS complaints_teacher_select ON public.complaints;
 CREATE POLICY complaints_teacher_select
     ON public.complaints
@@ -72,22 +100,39 @@ CREATE POLICY complaints_teacher_select
     TO authenticated
     USING (public.is_teacher());
 
--- 6. Anonymous / Public Policy: Visitors & parents can submit complaints
+-- 6. Anonymous / Public Policy: Visitors & parents can submit complaints without login
 DROP POLICY IF EXISTS complaints_anon_insert ON public.complaints;
 CREATE POLICY complaints_anon_insert
     ON public.complaints
     FOR INSERT
     TO anon
     WITH CHECK (
+        -- Identity constraints: Anonymous submissions cannot attach user_id or student_id
         user_id IS NULL AND
+        student_id IS NULL AND
+        -- Lifecycle invariants: Must start in 'New' state without administrative data
+        status = 'New' AND
+        admin_notes IS NULL AND
+        resolved_at IS NULL AND
+        -- Required field length validation
         length(trim(student_name)) >= 2 AND
+        length(trim(admission_number)) >= 1 AND
         length(trim(parent_name)) >= 2 AND
         length(trim(mobile_number)) >= 10 AND
         length(trim(description)) >= 5
     );
 
 -- 7. Permissions and Table Grants
-REVOKE ALL ON TABLE public.complaints FROM PUBLIC;
-GRANT SELECT, INSERT ON TABLE public.complaints TO authenticated;
+-- Revoke all default table permissions from public, anon, and authenticated
+REVOKE ALL ON TABLE public.complaints FROM PUBLIC, anon, authenticated;
+
+-- Authenticated users (admin, teacher, student): Full DML granted at table level,
+-- securely gated by RLS row policies above (resolves admin UPDATE/DELETE permission gap).
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.complaints TO authenticated;
+
+-- Anonymous users (anon): INSERT only (zero SELECT, UPDATE, DELETE access).
 GRANT INSERT ON TABLE public.complaints TO anon;
+
+-- Service role: Full access for server-side backend operations.
 GRANT ALL ON TABLE public.complaints TO service_role;
+
