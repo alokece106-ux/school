@@ -19,6 +19,7 @@ export class StudentAdminController {
       const page = parseInt(req.query.page as string, 10) || 1;
       const limit = parseInt(req.query.limit as string, 10) || 20;
       const search = (req.query.search as string) || undefined;
+      const accountStatus = (req.query.accountStatus as any) || undefined;
       const isActive =
         req.query.isActive === 'true'
           ? true
@@ -31,6 +32,7 @@ export class StudentAdminController {
         limit,
         search,
         isActive,
+        accountStatus,
       });
 
       if (!result.success) {
@@ -42,6 +44,7 @@ export class StudentAdminController {
         success: true,
         data: result.data,
         pagination: result.pagination,
+        stats: result.stats,
       });
     } catch (err: any) {
       console.error('Error in StudentAdminController.list:', err);

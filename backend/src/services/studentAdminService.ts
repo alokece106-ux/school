@@ -17,6 +17,16 @@ export interface ListStudentsOptions {
   limit?: number;
   search?: string;
   isActive?: boolean;
+  accountStatus?: 'all' | 'no_account' | 'active' | 'inactive' | 'no_mobile';
+}
+
+export interface StudentDirectoryStats {
+  total: number;
+  active: number;
+  provisioned: number;
+  pending: number;
+  inactive: number;
+  noMobile: number;
 }
 
 export interface CreateStudentInput {
@@ -92,35 +102,65 @@ export class StudentAdminService {
         query = query.eq('is_active', options.isActive);
       }
 
+      if (options.accountStatus) {
+        if (options.accountStatus === 'no_account') {
+          query = query.is('user_id', null).not('contact_phone', 'is', null);
+        } else if (options.accountStatus === 'active') {
+          query = query.not('user_id', 'is', null).eq('is_active', true);
+        } else if (options.accountStatus === 'inactive') {
+          query = query.not('user_id', 'is', null).eq('is_active', false);
+        } else if (options.accountStatus === 'no_mobile') {
+          query = query.is('contact_phone', null);
+        }
+      }
+
       if (options.search && options.search.trim()) {
         const term = options.search.trim();
-        // If numeric, search admission_number, else full_name / admission_id
-        if (/^\d+$/.test(term)) {
-          query = query.or(`admission_number.eq.${term},contact_phone.ilike.%${term}%`);
-        } else {
-          query = query.or(`full_name.ilike.%${term}%,admission_id.ilike.%${term}%`);
-        }
+        query = query.or(`full_name.ilike.%${term}%,admission_number.ilike.%${term}%`);
       }
 
       query = query
         .order('admission_number', { ascending: true })
         .range(offset, offset + limit - 1);
 
-      const { data, error, count } = await query;
+      const [queryResult, allRes, provRes, inactRes, noMobRes] = await Promise.all([
+        query,
+        supabase.from('students').select('id', { count: 'exact', head: true }),
+        supabase.from('students').select('id', { count: 'exact', head: true }).not('user_id', 'is', null),
+        supabase.from('students').select('id', { count: 'exact', head: true }).not('user_id', 'is', null).eq('is_active', false),
+        supabase.from('students').select('id', { count: 'exact', head: true }).is('contact_phone', null),
+      ]);
 
-      if (error) {
-        return { success: false, error: error.message };
+      if (queryResult.error) {
+        return { success: false, error: queryResult.error.message };
       }
+
+      const total = allRes.count || 0;
+      const provisioned = provRes.count || 0;
+      const inactive = inactRes.count || 0;
+      const noMobile = noMobRes.count || 0;
+      const active = Math.max(0, provisioned - inactive);
+      const pending = Math.max(0, total - provisioned - noMobile);
+
+      const stats: StudentDirectoryStats = {
+        total,
+        active,
+        provisioned,
+        pending,
+        inactive,
+        noMobile,
+      };
 
       return {
         success: true,
-        data: data || [],
+        data: queryResult.data || [],
         pagination: {
           page,
           limit,
-          total: count || 0,
-          totalPages: Math.ceil((count || 0) / limit),
+          total: queryResult.count || 0,
+          totalPages: Math.ceil((queryResult.count || 0) / limit),
         },
+        stats,
       };
     } catch (err: any) {
       return { success: false, error: err?.message || 'Failed to list students.' };

@@ -59,10 +59,33 @@ async function getAdminHeaders(): Promise<Record<string, string>> {
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.access_token) {
         headers['Authorization'] = `Bearer ${session.access_token}`;
+        return headers;
       }
     } catch { /* ignore */ }
   }
+
+  // Development fallback token if admin is active in local storage
+  const storedUser = localStorage.getItem('jpid_auth_user');
+  if (storedUser) {
+    try {
+      const parsed = JSON.parse(storedUser);
+      if (parsed?.role === 'admin') {
+        headers['Authorization'] = 'Bearer dev-admin-token';
+      }
+    } catch { /* ignore */ }
+  }
+
   return headers;
+}
+
+async function apiGet(path: string): Promise<{ success: boolean; data?: any; pagination?: any; stats?: any; message?: string }> {
+  const headers = await getAdminHeaders();
+  const res = await fetch(`${API_BASE_URL}${path}`, { method: 'GET', headers });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(json.message || `Server returned error (${res.status})`);
+  }
+  return json;
 }
 
 async function apiPost(path: string): Promise<{ success: boolean; data?: any; message?: string }> {
@@ -79,6 +102,7 @@ export function StudentAccountManagement() {
   const [students, setStudents] = useState<StudentAccountRow[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'no_account' | 'active' | 'inactive' | 'no_mobile'>('all');
@@ -90,80 +114,67 @@ export function StudentAccountManagement() {
   const [actionMsg, setActionMsg] = useState<{ id: string; msg: string; ok: boolean } | null>(null);
   const msgTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // ---- Stats (derived from Supabase, updated each load) ----
+  // ---- Stats (authoritative from backend, updated each load) ----
   const [stats, setStats] = useState({ total: 0, provisioned: 0, pending: 0, inactive: 0, noMobile: 0 });
 
-  // ---- Fetch students ----
+  // ---- Fetch students via Backend API ----
   const fetchStudents = useCallback(async () => {
     setLoading(true);
+    setFetchError(null);
     try {
-      const offset = (page - 1) * PAGE_SIZE;
-
-      let query = supabase
-        .from('students')
-        .select(
-          `id, admission_number, full_name, contact_phone, is_active, user_id,
-           student_enrollments!inner(
-             classes!inner(class_name),
-             sections!inner(section_name)
-           )`,
-          { count: 'exact' }
-        )
-        .range(offset, offset + PAGE_SIZE - 1)
-        .order('full_name');
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(PAGE_SIZE),
+      });
 
       if (search.trim()) {
-        query = query.or(
-          `full_name.ilike.%${search.trim()}%,admission_number.ilike.%${search.trim()}%`
-        );
+        params.set('search', search.trim());
       }
 
-      if (statusFilter === 'no_account') {
-        query = query.is('user_id', null).not('contact_phone', 'is', null);
-      } else if (statusFilter === 'active') {
-        query = query.not('user_id', 'is', null).eq('is_active', true);
-      } else if (statusFilter === 'inactive') {
-        query = query.not('user_id', 'is', null).eq('is_active', false);
-      } else if (statusFilter === 'no_mobile') {
-        query = query.is('contact_phone', null);
+      if (statusFilter !== 'all') {
+        params.set('accountStatus', statusFilter);
       }
 
-      const { data, count, error } = await query;
+      const result = await apiGet(`/admin/students?${params.toString()}`);
 
-      if (error) throw error;
+      if (!result.success) {
+        throw new Error(result.message || 'Failed to list students.');
+      }
 
-      const rows: StudentAccountRow[] = (data || []).map((s: any) => {
-        const enrollment = Array.isArray(s.student_enrollments) ? s.student_enrollments[0] : s.student_enrollments;
+      const rows: StudentAccountRow[] = (result.data || []).map((s: any) => {
+        const enrollments = Array.isArray(s.student_enrollments) ? s.student_enrollments : [];
+        const currentEnrollment =
+          enrollments.find((e: any) => e.academic_sessions?.is_current) ||
+          enrollments[0] ||
+          null;
+
         return {
           id: s.id,
-          admissionNumber: String(s.admission_number),
+          admissionNumber: String(s.admission_number || s.admission_id || ''),
           fullName: s.full_name,
           contactPhone: s.contact_phone || null,
-          className: enrollment?.classes?.class_name ?? '—',
-          section: enrollment?.sections?.section_name ?? '—',
+          className: currentEnrollment?.classes?.name ?? '—',
+          section: currentEnrollment?.sections?.name ?? '—',
           userId: s.user_id || null,
           isActive: s.is_active,
         };
       });
 
       setStudents(rows);
-      setTotalCount(count || 0);
+      setTotalCount(result.pagination?.total || 0);
 
-      // Fetch overall stats
-      const [all, prov, inact, noMob] = await Promise.all([
-        supabase.from('students').select('id', { count: 'exact', head: true }),
-        supabase.from('students').select('id', { count: 'exact', head: true }).not('user_id', 'is', null),
-        supabase.from('students').select('id', { count: 'exact', head: true }).not('user_id', 'is', null).eq('is_active', false),
-        supabase.from('students').select('id', { count: 'exact', head: true }).is('contact_phone', null),
-      ]);
-
-      const total = all.count || 0;
-      const provisioned = prov.count || 0;
-      const inactive = inact.count || 0;
-      const noMobile = noMob.count || 0;
-      setStats({ total, provisioned, pending: total - provisioned - noMobile, inactive, noMobile });
-    } catch (err) {
+      if (result.stats) {
+        setStats({
+          total: result.stats.total || 0,
+          provisioned: result.stats.provisioned || 0,
+          pending: result.stats.pending || 0,
+          inactive: result.stats.inactive || 0,
+          noMobile: result.stats.noMobile || 0,
+        });
+      }
+    } catch (err: any) {
       console.error('StudentAccountManagement: fetch error', err);
+      setFetchError(err?.message || 'Failed to connect to the student account service. Please check your network and retry.');
     } finally {
       setLoading(false);
     }
@@ -425,6 +436,22 @@ export function StudentAccountManagement() {
           <div className="sam-loading">
             <div className="sam-spinner" />
             <div>Loading student directory...</div>
+          </div>
+        ) : fetchError ? (
+          <div className="sam-error-box">
+            <AlertTriangle size={24} className="sam-error-box__icon" />
+            <div className="sam-error-box__text">
+              <strong>Unable to Load Students</strong>
+              <p>{fetchError}</p>
+            </div>
+            <button
+              type="button"
+              className="sam-btn sam-btn--reset"
+              onClick={fetchStudents}
+            >
+              <RefreshCw size={13} />
+              Retry
+            </button>
           </div>
         ) : students.length === 0 ? (
           <div className="sam-empty">No students match the current filter.</div>

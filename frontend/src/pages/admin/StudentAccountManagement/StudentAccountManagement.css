@@ -392,3 +392,33 @@
   padding-left: 1.2em;
   line-height: 1.8;
 }
+
+/* ---- Error State ---- */
+.sam-error-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 3rem 1.5rem;
+  text-align: center;
+}
+
+.sam-error-box__icon {
+  color: hsl(0, 68%, 55%);
+}
+
+.sam-error-box__text strong {
+  display: block;
+  font-size: 1rem;
+  color: var(--color-text-primary);
+  margin-bottom: 0.25rem;
+}
+
+.sam-error-box__text p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+  max-width: 450px;
+}
+
