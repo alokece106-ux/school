@@ -173,17 +173,68 @@ export async function login(credentials: LoginCredentials): Promise<LoginResult>
     };
   }
 
-  if (!isFrontendSupabaseConfigured) {
-    return {
-      success: false,
-      error: 'auth.error.notConfigured',
-    };
-  }
-
   if (!cleanIdentifier || !password) {
     return {
       success: false,
       error: 'auth.error.invalidCredentials',
+    };
+  }
+
+  // Authoritative student login via backend API
+  if (credentials.role === 'student') {
+    try {
+      const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+      const res = await fetch(`${backendUrl}/auth/student-login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          admissionNumber: cleanIdentifier,
+          password,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        return {
+          success: false,
+          error: data.message || 'auth.error.invalidCredentials',
+        };
+      }
+
+      const user: AuthUser = data.user;
+      if (data.token) {
+        localStorage.setItem('jpid_auth_token', data.token);
+        (user as any).token = data.token;
+      }
+      localStorage.setItem('jpid_auth_user', JSON.stringify(user));
+
+      if (isFrontendSupabaseConfigured && data.token && data.refreshToken) {
+        try {
+          await supabase.auth.setSession({
+            access_token: data.token,
+            refresh_token: data.refreshToken,
+          });
+        } catch { /* ignore */ }
+      }
+
+      return {
+        success: true,
+        user,
+        mustChangePassword: data.mustChangePassword === true,
+      };
+    } catch (err) {
+      console.error('Student login error:', err);
+      return {
+        success: false,
+        error: 'Unable to connect to the authentication server. Please check your network and try again.',
+      };
+    }
+  }
+
+  if (!isFrontendSupabaseConfigured) {
+    return {
+      success: false,
+      error: 'auth.error.notConfigured',
     };
   }
 
@@ -246,6 +297,7 @@ export async function login(credentials: LoginCredentials): Promise<LoginResult>
  */
 export async function logout(): Promise<void> {
   localStorage.removeItem('jpid_auth_user');
+  localStorage.removeItem('jpid_auth_token');
   if (!isFrontendSupabaseConfigured) return;
   try {
     await supabase.auth.signOut();
@@ -291,17 +343,38 @@ export async function getCurrentSessionUser(): Promise<AuthUser | null> {
  */
 export async function changePassword(newPassword: string): Promise<{ success: boolean; error?: string }> {
   try {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.access_token) {
+    let token: string | null = null;
+    if (isFrontendSupabaseConfigured) {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.access_token) {
+          token = session.access_token;
+        }
+      } catch { /* ignore */ }
+    }
+    if (!token) {
+      token = localStorage.getItem('jpid_auth_token');
+    }
+    if (!token) {
+      const stored = localStorage.getItem('jpid_auth_user');
+      if (stored) {
+        try {
+          const parsed = JSON.parse(stored);
+          token = parsed?.token || null;
+        } catch { /* ignore */ }
+      }
+    }
+
+    if (!token) {
       return { success: false, error: 'No active session found.' };
     }
 
-    const backendUrl = (import.meta as any).env?.VITE_BACKEND_URL || 'http://localhost:5000';
-    const response = await fetch(`${backendUrl}/api/auth/change-password`, {
+    const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+    const response = await fetch(`${backendUrl}/auth/change-password`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${session.access_token}`,
+        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({ newPassword }),
     });
@@ -311,8 +384,22 @@ export async function changePassword(newPassword: string): Promise<{ success: bo
       return { success: false, error: data.message || 'Failed to change password.' };
     }
 
-    // Refresh the Supabase session so user_metadata reflects updated flag
-    await supabase.auth.refreshSession();
+    // Clear mustChangePassword in stored user
+    const stored = localStorage.getItem('jpid_auth_user');
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored);
+        parsed.mustChangePassword = false;
+        localStorage.setItem('jpid_auth_user', JSON.stringify(parsed));
+      } catch { /* ignore */ }
+    }
+
+    // Refresh the Supabase session if configured
+    if (isFrontendSupabaseConfigured) {
+      try {
+        await supabase.auth.refreshSession();
+      } catch { /* ignore */ }
+    }
 
     return { success: true };
   } catch (err: any) {

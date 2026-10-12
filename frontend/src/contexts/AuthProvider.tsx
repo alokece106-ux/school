@@ -85,6 +85,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const sessionUser = await getCurrentSessionUser();
         if (isMounted && sessionUser) {
           setUser(sessionUser);
+          if (sessionUser.mustChangePassword) {
+            setMustChangePassword(true);
+          }
         }
       } catch (err) {
         console.error('Failed to restore initial Supabase session:', err);

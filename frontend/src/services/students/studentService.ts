@@ -164,6 +164,41 @@ export async function removeProfilePhoto(studentId?: string): Promise<{ success:
 }
 
 /**
+ * Fetches authenticated student's real profile directly from the backend.
+ * Derives student identity from verified session token; never trusts arbitrary client IDs.
+ */
+export async function getMyStudentProfile(): Promise<StudentRecord | null> {
+  try {
+    let token = localStorage.getItem('jpid_auth_token');
+    if (!token) {
+      const stored = localStorage.getItem('jpid_auth_user');
+      if (stored) {
+        try {
+          const parsed = JSON.parse(stored);
+          token = parsed?.token || null;
+        } catch { /* ignore */ }
+      }
+    }
+
+    const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+    const response = await fetch(`${backendUrl}/auth/student-profile`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    });
+
+    if (!response.ok) return null;
+    const json = await response.json();
+    return json.success && json.data ? (json.data as StudentRecord) : null;
+  } catch (err) {
+    console.warn('[studentService] Failed to fetch student profile:', err);
+    return null;
+  }
+}
+
+/**
  * Fetches student profile record
  */
 export async function getStudentProfile(
@@ -176,4 +211,5 @@ export const studentService = {
   uploadProfilePhoto,
   removeProfilePhoto,
   getStudentProfile,
+  getMyStudentProfile,
 };

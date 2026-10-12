@@ -118,12 +118,6 @@ export function LoginModal() {
         closeLoginModal();
         const authoritativeRole = result.user.role;
 
-        // Students who must change password are redirected before dashboard
-        if (result.mustChangePassword && authoritativeRole === 'student') {
-          navigate('/student/change-password');
-          return;
-        }
-
         // Navigate to intended path if set, otherwise navigate strictly by database profile role
         if (intendedPath) {
           navigate(intendedPath);
@@ -132,7 +126,8 @@ export function LoginModal() {
         } else if (authoritativeRole === 'teacher') {
           navigate('/teachers');
         } else {
-          navigate('/student/dashboard');
+          // Requirement 3: Keep the student on the existing public website homepage
+          navigate('/');
         }
       } else {
         setError(result.error ?? 'auth.error.invalidCredentials');
@@ -278,7 +273,7 @@ export function LoginModal() {
           {/* Error Message */}
           {error && (
             <p className="login-modal__error" role="alert">
-              {t(error)}
+              {error.startsWith('auth.') ? t(error) : error}
             </p>
           )}
 
@@ -295,6 +290,13 @@ export function LoginModal() {
             )}
             <span>{isLoading ? t('auth.form.loggingIn') : t('auth.form.login')}</span>
           </button>
+
+          {/* Student Hint */}
+          {role === 'student' && (
+            <p className="login-modal__demo-hint">
+              {t('auth.demoHint')}
+            </p>
+          )}
         </form>
       </div>
     </div>

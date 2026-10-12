@@ -15,6 +15,7 @@ import {
   FileText,
   CreditCard,
   MessageSquareWarning,
+  KeyRound,
 } from 'lucide-react';
 import { NAV_LINKS } from '../../../lib/constants';
 import { Button } from '../../common/ui/Button';
@@ -268,6 +269,16 @@ export function Navbar() {
                           </Link>
 
                           <Link
+                            to="/fee-portal"
+                            className="navbar__dropdown-item"
+                            role="menuitem"
+                            onClick={() => setIsUserMenuOpen(false)}
+                          >
+                            <CreditCard size={16} />
+                            <span>{t('nav.feePortal')}</span>
+                          </Link>
+
+                          <Link
                             to="/complaints"
                             className="navbar__dropdown-item"
                             role="menuitem"
@@ -275,6 +286,32 @@ export function Navbar() {
                           >
                             <MessageSquareWarning size={16} />
                             <span>{t('nav.complain', 'Complain')}</span>
+                          </Link>
+
+                          <Link
+                            to="/student/change-password"
+                            className="navbar__dropdown-item"
+                            role="menuitem"
+                            onClick={() => setIsUserMenuOpen(false)}
+                          >
+                            <KeyRound size={16} />
+                            <span>{t('auth.changePassword.title', 'Set Your New Password')}</span>
+                            {user.mustChangePassword && (
+                              <span
+                                style={{
+                                  marginLeft: 'auto',
+                                  fontSize: '0.68rem',
+                                  fontWeight: 700,
+                                  padding: '2px 8px',
+                                  background: 'var(--color-error)',
+                                  color: '#fff',
+                                  borderRadius: '999px',
+                                  letterSpacing: '0.02em',
+                                }}
+                              >
+                                Action Required
+                              </span>
+                            )}
                           </Link>
 
                           <div className="navbar__dropdown-divider" />

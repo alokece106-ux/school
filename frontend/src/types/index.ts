@@ -87,6 +87,7 @@ export interface StudentRecord {
   profilePhotoUrl: string | null;
   parentName?: string;
   mobileNumber?: string;
+  address?: string | null;
 }
 
 export interface TeacherRecord {

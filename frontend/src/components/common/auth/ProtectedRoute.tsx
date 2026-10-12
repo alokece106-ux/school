@@ -8,7 +8,7 @@
 // ============================================
 
 import { useEffect } from 'react';
-import { useLocation, Navigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Lock } from 'lucide-react';
 import { useAuth } from '../../../hooks/useAuth';
@@ -23,11 +23,9 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
-  const { isAuthenticated, user, mustChangePassword, openLoginModal, isLoading } = useAuth();
+  const { isAuthenticated, user, openLoginModal, isLoading } = useAuth();
   const { t } = useTranslation();
   const location = useLocation();
-
-  const CHANGE_PASSWORD_PATH = '/student/change-password';
 
   // Auto-open login modal when unauthenticated user lands on protected route
   useEffect(() => {
@@ -68,15 +66,6 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
         </div>
       </section>
     );
-  }
-
-  // Student must change password — redirect to change-password page unless already there
-  if (
-    mustChangePassword &&
-    user?.role === 'student' &&
-    location.pathname !== CHANGE_PASSWORD_PATH
-  ) {
-    return <Navigate to={CHANGE_PASSWORD_PATH} replace />;
   }
 
   // Authenticated but wrong role

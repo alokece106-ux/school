@@ -38,11 +38,22 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
     }
   }
 
-  // Only attach dev token if an admin session is explicitly active in localStorage in dev
+  // Check stored auth token from login
+  const storedToken = localStorage.getItem('jpid_auth_token');
+  if (storedToken) {
+    headers['Authorization'] = `Bearer ${storedToken}`;
+    return headers;
+  }
+
+  // Check stored user object
   const storedUser = localStorage.getItem('jpid_auth_user');
   if (storedUser) {
     try {
       const parsed = JSON.parse(storedUser);
+      if (parsed?.token) {
+        headers['Authorization'] = `Bearer ${parsed.token}`;
+        return headers;
+      }
       if (parsed?.role === 'admin') {
         headers['Authorization'] = 'Bearer dev-admin-token';
       }
