@@ -17,6 +17,7 @@ const router = Router();
 router.use(requireAdminAuth);
 
 // Student master data CRUD
+router.get('/academic-master', StudentAdminController.getAcademicMaster);
 router.get('/', StudentAdminController.list);
 router.get('/:id', StudentAdminController.getById);
 router.post('/', StudentAdminController.create);

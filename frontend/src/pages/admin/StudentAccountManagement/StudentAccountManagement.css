@@ -422,3 +422,336 @@
   max-width: 450px;
 }
 
+/* ---- Add Student Button ---- */
+.sam-btn--add-student {
+  background: linear-gradient(135deg, hsl(262, 80%, 58%), hsl(198, 80%, 50%));
+  color: #fff;
+  border: none;
+  border-radius: 0.55rem;
+  padding: 0.6rem 1.15rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 6px hsla(262, 80%, 58%, 0.25);
+  transition: transform 0.15s, opacity 0.15s, box-shadow 0.15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.sam-btn--add-student:hover:not(:disabled) {
+  opacity: 0.92;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px hsla(262, 80%, 58%, 0.35);
+}
+.sam-btn--add-student:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* ---- Edit Action Button ---- */
+.sam-btn--edit {
+  background: hsla(215, 80%, 55%, 0.1);
+  border-color: hsla(215, 80%, 55%, 0.3);
+  color: hsl(215, 85%, 52%);
+}
+.sam-btn--edit:hover:not(:disabled) {
+  background: hsla(215, 80%, 55%, 0.18);
+}
+
+/* ---- Modal Styles ---- */
+.sam-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.sam-modal {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  width: 100%;
+  max-width: 720px;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  animation: sam-modal-appear 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes sam-modal-appear {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.sam-modal__header {
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  background: var(--color-bg);
+  gap: 1rem;
+}
+
+.sam-modal__title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin: 0 0 0.25rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sam-modal__subtitle {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+  margin: 0;
+  line-height: 1.4;
+}
+
+.sam-modal__close {
+  background: transparent;
+  border: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  padding: 0.35rem;
+  border-radius: 0.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, color 0.15s;
+}
+.sam-modal__close:hover {
+  background: hsla(0, 0%, 50%, 0.1);
+  color: var(--color-text-primary);
+}
+
+.sam-modal__form {
+  padding: 1.25rem 1.5rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.sam-form-section {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.sam-form-section__header {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px dashed var(--color-border);
+}
+
+.sam-form-row {
+  display: flex;
+  gap: 0.85rem;
+  width: 100%;
+}
+
+.sam-form-row--2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+}
+
+.sam-form-row--3col {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0.85rem;
+}
+
+.sam-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 1;
+}
+
+.sam-form-group--full {
+  width: 100%;
+}
+
+.sam-form-group label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.sam-req {
+  color: hsl(0, 75%, 55%);
+}
+
+.sam-opt {
+  font-size: 0.72rem;
+  color: var(--color-text-secondary);
+  font-weight: normal;
+}
+
+.sam-badge-readonly {
+  font-size: 0.65rem;
+  background: hsla(0, 0%, 50%, 0.12);
+  color: var(--color-text-secondary);
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.sam-form-group input,
+.sam-form-group select,
+.sam-form-group textarea {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+  border-radius: 0.5rem;
+  color: var(--color-text-primary);
+  font-size: 0.85rem;
+  font-family: inherit;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  box-sizing: border-box;
+}
+
+.sam-form-group input:focus,
+.sam-form-group select:focus,
+.sam-form-group textarea:focus {
+  outline: none;
+  border-color: hsl(262, 80%, 60%);
+  box-shadow: 0 0 0 3px hsla(262, 80%, 60%, 0.12);
+}
+
+.sam-input--readonly {
+  background: var(--color-bg) !important;
+  color: var(--color-text-secondary) !important;
+  font-family: 'Courier New', monospace;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  cursor: not-allowed;
+}
+
+.sam-field-hint {
+  font-size: 0.72rem;
+  color: var(--color-text-secondary);
+  margin-top: 0.2rem;
+  line-height: 1.3;
+}
+
+.sam-form-alert {
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.55rem;
+  font-size: 0.82rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  line-height: 1.4;
+}
+
+.sam-form-alert--error {
+  background: hsla(0, 75%, 55%, 0.1);
+  border: 1px solid hsla(0, 75%, 55%, 0.25);
+  color: hsl(0, 70%, 50%);
+}
+
+.sam-form-alert--success {
+  background: hsla(142, 65%, 42%, 0.1);
+  border: 1px solid hsla(142, 65%, 42%, 0.25);
+  color: hsl(142, 60%, 38%);
+}
+
+.sam-modal__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.sam-btn--outline {
+  background: transparent;
+  border: 1.5px solid var(--color-border);
+  color: var(--color-text-primary);
+  padding: 0.55rem 1.1rem;
+  border-radius: 0.5rem;
+}
+.sam-btn--outline:hover:not(:disabled) {
+  background: var(--color-bg);
+}
+
+.sam-btn--primary {
+  background: linear-gradient(135deg, hsl(262, 80%, 58%), hsl(198, 80%, 50%));
+  color: #fff;
+  border: none;
+  padding: 0.55rem 1.25rem;
+  border-radius: 0.5rem;
+  box-shadow: 0 2px 6px hsla(262, 80%, 58%, 0.25);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.sam-btn--primary:hover:not(:disabled) {
+  opacity: 0.92;
+  box-shadow: 0 4px 12px hsla(262, 80%, 58%, 0.35);
+}
+
+/* Mobile responsiveness */
+@media (max-width: 640px) {
+  .sam-modal {
+    max-height: 95vh;
+  }
+  .sam-modal__form {
+    padding: 1rem;
+    gap: 1rem;
+  }
+  .sam-form-row,
+  .sam-form-row--2col,
+  .sam-form-row--3col {
+    grid-template-columns: 1fr !important;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .sam-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .sam-btn--add-student {
+    width: 100%;
+    justify-content: center;
+  }
+}
+

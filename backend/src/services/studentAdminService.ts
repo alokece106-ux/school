@@ -6,11 +6,12 @@
 // Invariants:
 // - All operations run on backend with service-role Supabase client.
 // - Accessible only via authorized admin controllers.
-// - Permanent school identity is admission_number (Integer) & admission_id (Text).
+// - Permanent school identity is admission_number (Text, e.g. MOHA3214).
 // - Deactivation sets is_active = false without deleting historical data.
 // ============================================
 
 import { supabase, isSupabaseConfigured } from '../lib/supabase.js';
+import { FeeService } from './feeService.js';
 
 export interface ListStudentsOptions {
   page?: number;
@@ -30,37 +31,146 @@ export interface StudentDirectoryStats {
 }
 
 export interface CreateStudentInput {
-  admissionNumber: number;
   fullName: string;
-  dateOfBirth?: string;
-  gender?: 'Male' | 'Female' | 'Other';
-  fatherGuardianName?: string;
-  motherName?: string;
-  contactPhone?: string;
-  address?: string;
-  religion?: string;
+  dateOfBirth: string;
+  gender: 'Male' | 'Female' | 'Other';
+  religion: string;
   caste?: string;
+  classId: string;
+  sectionId: string;
+  rollNumber: number;
+  fatherGuardianName: string;
+  contactPhone: string;
+  address: string;
   dateOfAdmission?: string;
-  sessionId?: string;
-  classId?: string;
-  sectionId?: string;
-  rollNumber?: number;
 }
 
 export interface UpdateStudentInput {
   fullName?: string;
   dateOfBirth?: string;
   gender?: 'Male' | 'Female' | 'Other';
+  religion?: string;
+  caste?: string;
+  classId?: string;
+  sectionId?: string;
+  rollNumber?: number;
   fatherGuardianName?: string;
   motherName?: string;
   contactPhone?: string;
   address?: string;
-  religion?: string;
-  caste?: string;
   isActive?: boolean;
 }
 
+/**
+ * Generates an admission number adhering strictly to school identity rules:
+ * - Remove spaces from the student's name.
+ * - Take first 4 alphabetic letters, converted to uppercase.
+ * - If fewer than 4 alphabetic letters, safely pad with 'X'.
+ * - Append last 4 digits of the registered mobile number.
+ * Example: Mohammad Ali + 9876543214 -> MOHA3214.
+ */
+export function generateAdmissionNumber(fullName: string, mobileNumber: string): string {
+  const letters = (fullName || '').replace(/[^a-zA-Z]/g, '').toUpperCase();
+  let prefix = letters.slice(0, 4);
+  if (prefix.length < 4) {
+    prefix = prefix.padEnd(4, 'X');
+  }
+
+  const digits = (mobileNumber || '').replace(/\D/g, '');
+  if (digits.length < 4) {
+    throw new Error('Valid mobile number with at least 4 digits is required for admission number.');
+  }
+  const suffix = digits.slice(-4);
+
+  return `${prefix}${suffix}`;
+}
+
 export class StudentAdminService {
+  /**
+   * Retrieves master academic metadata for class/section dropdowns and enrollment.
+   */
+  static async getAcademicMaster() {
+    if (!isSupabaseConfigured) {
+      return { success: false, error: 'Database is not configured on server.' };
+    }
+
+    try {
+      const [sessionsRes, classesRes, sectionsRes, structuresRes] = await Promise.all([
+        supabase
+          .from('academic_sessions')
+          .select('id, name, start_date, end_date, is_current')
+          .order('start_date', { ascending: false }),
+        supabase.from('classes').select('id, name'),
+        supabase.from('sections').select('id, name, class_id'),
+        supabase.from('fee_structures').select(`
+          id,
+          name,
+          session_id,
+          fee_components (
+            id,
+            name,
+            component_type,
+            amount
+          )
+        `),
+      ]);
+
+      if (sessionsRes.error) throw new Error(sessionsRes.error.message);
+      if (classesRes.error) throw new Error(classesRes.error.message);
+      if (sectionsRes.error) throw new Error(sectionsRes.error.message);
+
+      const currentSession =
+        (sessionsRes.data || []).find((s) => s.is_current) ||
+        (sessionsRes.data || [])[0] ||
+        null;
+
+      // Grade sequence order for Indian schools: NUR, LKG, UKG, 1..10, 11A, 11S, 12A, 12S
+      const orderMap: Record<string, number> = {
+        NUR: 1,
+        LKG: 2,
+        UKG: 3,
+        '1': 4,
+        '2': 5,
+        '3': 6,
+        '4': 7,
+        '5': 8,
+        '6': 9,
+        '7': 10,
+        '8': 11,
+        '9': 12,
+        '10': 13,
+        '11A': 14,
+        '11S': 15,
+        '12A': 16,
+        '12S': 17,
+      };
+
+      const sortedClasses = [...(classesRes.data || [])].sort((a, b) => {
+        const orderA = orderMap[a.name.toUpperCase()] ?? 99;
+        const orderB = orderMap[b.name.toUpperCase()] ?? 99;
+        return orderA - orderB;
+      });
+
+      const sortedSections = [...(sectionsRes.data || [])].sort((a, b) =>
+        a.name.localeCompare(b.name)
+      );
+
+      return {
+        success: true,
+        data: {
+          currentSession,
+          sessions: sessionsRes.data || [],
+          classes: sortedClasses,
+          sections: sortedSections,
+          feeStructures: structuresRes.data || [],
+        },
+      };
+    } catch (err: any) {
+      console.error('[StudentAdminService.getAcademicMaster]', err);
+      return { success: false, error: err?.message || 'Failed to fetch academic master data.' };
+    }
+  }
+
   /**
    * Lists students with pagination, search, and status filtering.
    */
@@ -84,6 +194,12 @@ export class StudentAdminService {
           full_name,
           contact_phone,
           date_of_admission,
+          date_of_birth,
+          gender,
+          religion,
+          caste,
+          father_guardian_name,
+          address,
           is_active,
           created_at,
           user_id,
@@ -188,20 +304,6 @@ export class StudentAdminService {
             classes (id, name),
             sections (id, name),
             academic_sessions (id, name, is_current)
-          ),
-          student_fee_assignments (
-            id,
-            session_id,
-            custom_discount,
-            notes,
-            fee_structures (id, name)
-          ),
-          student_opening_balances (
-            id,
-            amount,
-            balance_type,
-            source_reference,
-            notes
           )
         `
         )
@@ -216,6 +318,17 @@ export class StudentAdminService {
         return { success: false, error: 'Student record not found.' };
       }
 
+      // Fetch fee assignments separately to avoid embedding relationship ambiguity
+      try {
+        const { data: assignments } = await supabase
+          .from('student_fee_assignments')
+          .select('id, session_id, custom_discount, notes, fee_structures (id, name)')
+          .eq('student_id', studentId);
+        (data as any).student_fee_assignments = assignments || [];
+      } catch {
+        (data as any).student_fee_assignments = [];
+      }
+
       return { success: true, data };
     } catch (err: any) {
       return { success: false, error: err?.message || 'Failed to retrieve student.' };
@@ -223,91 +336,353 @@ export class StudentAdminService {
   }
 
   /**
-   * Creates a new student master record.
+   * Creates a new student master record, academic enrollment, fee assignment,
+   * and provisions Supabase Auth user. Full transactional compensation on failure.
    */
   static async createStudent(input: CreateStudentInput) {
     if (!isSupabaseConfigured) {
-      return { success: false, error: 'Database is not configured.' };
+      return { success: false, error: 'Database is not configured on server.' };
     }
 
-    const { admissionNumber, fullName } = input;
-    if (!admissionNumber || admissionNumber <= 0) {
-      return { success: false, error: 'Valid positive admission number is required.' };
-    }
+    const {
+      fullName,
+      dateOfBirth,
+      gender,
+      religion,
+      caste,
+      classId,
+      sectionId,
+      rollNumber,
+      fatherGuardianName,
+      contactPhone,
+      address,
+      dateOfAdmission,
+    } = input;
+
+    // 1. Strict Field Validations
     if (!fullName || !fullName.trim()) {
       return { success: false, error: 'Student full name is required.' };
     }
+    if (!dateOfBirth) {
+      return { success: false, error: 'Date of birth is required.' };
+    }
+    if (!gender || !['Male', 'Female', 'Other'].includes(gender)) {
+      return { success: false, error: 'Valid gender (Male, Female, or Other) is required.' };
+    }
+    if (!religion || !religion.trim()) {
+      return { success: false, error: 'Religion is required.' };
+    }
+    if (!classId) {
+      return { success: false, error: 'Class is required.' };
+    }
+    if (!sectionId) {
+      return { success: false, error: 'Section is required.' };
+    }
+    if (rollNumber === undefined || rollNumber === null || rollNumber <= 0) {
+      return { success: false, error: 'Valid positive roll number is required.' };
+    }
+    if (!fatherGuardianName || !fatherGuardianName.trim()) {
+      return { success: false, error: "Guardian's name is required." };
+    }
+    const cleanPhone = (contactPhone || '').replace(/\D/g, '');
+    if (cleanPhone.length < 10) {
+      return { success: false, error: 'Valid 10-digit mobile number is required.' };
+    }
+    if (!address || !address.trim()) {
+      return { success: false, error: 'Full address is required.' };
+    }
 
-    const admissionId = `ADM-${admissionNumber}`;
+    // 2. Generate Admission Number
+    let admissionNumber: string;
+    try {
+      admissionNumber = generateAdmissionNumber(fullName, cleanPhone);
+    } catch (genErr: any) {
+      return { success: false, error: genErr.message || 'Failed to generate admission number.' };
+    }
+
+    const candidateEmail = `adm${admissionNumber.toLowerCase()}@jpid.school`;
+
+    // 3. Collision Checks
+    const { data: existingStudent } = await supabase
+      .from('students')
+      .select('id, admission_number')
+      .or(`admission_number.ilike.${admissionNumber},admission_id.ilike.${admissionNumber}`)
+      .maybeSingle();
+
+    if (existingStudent) {
+      return {
+        success: false,
+        error: `Admission number ${admissionNumber} already exists in the system. Creation rejected to prevent duplicate.`,
+      };
+    }
+
+    const { data: existingProfile } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('email', candidateEmail)
+      .maybeSingle();
+
+    if (existingProfile) {
+      return {
+        success: false,
+        error: `An authentication account with login ${admissionNumber} already exists.`,
+      };
+    }
+
+    // 4. Verify Class, Section & Session
+    const { data: targetClass, error: classErr } = await supabase
+      .from('classes')
+      .select('id, name')
+      .eq('id', classId)
+      .maybeSingle();
+
+    if (classErr || !targetClass) {
+      return { success: false, error: 'Selected class does not exist in the database.' };
+    }
+
+    const { data: targetSection, error: secErr } = await supabase
+      .from('sections')
+      .select('id, name, class_id')
+      .eq('id', sectionId)
+      .maybeSingle();
+
+    if (secErr || !targetSection || targetSection.class_id !== classId) {
+      return { success: false, error: 'Selected section does not belong to the selected class.' };
+    }
+
+    // Get current session
+    const { data: currentSession } = await supabase
+      .from('academic_sessions')
+      .select('id, name')
+      .eq('is_current', true)
+      .maybeSingle();
+
+    const sessionId = currentSession?.id;
+    if (!sessionId) {
+      return { success: false, error: 'No active academic session found in database.' };
+    }
+
+    // 5. Verify Fee Structure Configuration for this class
+    const feeStructureName = `Monthly Fee - Class ${targetClass.name}`;
+    const { data: feeStructure } = await supabase
+      .from('fee_structures')
+      .select('id, name, fee_components (id, amount, component_type)')
+      .eq('session_id', sessionId)
+      .eq('name', feeStructureName)
+      .maybeSingle();
+
+    if (!feeStructure) {
+      return {
+        success: false,
+        error: `Fee configuration prerequisite missing: '${feeStructureName}' is not configured for session ${currentSession.name}.`,
+      };
+    }
+
+    // Tuition component amount
+    const comps = Array.isArray(feeStructure.fee_components) ? feeStructure.fee_components : [];
+    const tuitionComp = comps.find((c: any) => c.component_type === 'monthly');
+    const monthlyTuition = tuitionComp ? parseFloat(tuitionComp.amount) || 0 : 0;
+
+    // 6. Transactional Execution with Compensation Rollback
+    let authUserId: string | null = null;
+    let createdStudentId: string | null = null;
+    let createdEnrollmentId: string | null = null;
+    let createdAssignmentId: string | null = null;
 
     try {
-      // 1. Check for collision on admission_number
-      const { data: existing } = await supabase
-        .from('students')
-        .select('id')
-        .eq('admission_number', admissionNumber)
-        .maybeSingle();
+      // Step A: Create Supabase Auth User (Initial password = registered mobile number)
+      const { data: authData, error: authErr } = await supabase.auth.admin.createUser({
+        email: candidateEmail,
+        password: cleanPhone,
+        email_confirm: true,
+        user_metadata: {
+          role: 'student',
+          full_name: fullName.trim(),
+          admission_number: admissionNumber,
+          must_change_password: true,
+        },
+      });
 
-      if (existing) {
+      if (authErr || !authData.user) {
         return {
           success: false,
-          error: `Admission number ${admissionNumber} already belongs to an existing student.`,
+          error: `Failed to create student authentication user: ${authErr?.message || 'Unknown Auth error'}`,
         };
       }
+      authUserId = authData.user.id;
 
-      // 2. Insert student record
-      const { data: student, error: insertErr } = await supabase
+      // Step B: Create Profile in public.profiles
+      const { error: profileErr } = await supabase.from('profiles').insert({
+        user_id: authUserId,
+        role: 'student',
+        display_name: fullName.trim(),
+        email: candidateEmail,
+        phone: cleanPhone,
+        is_active: true,
+      });
+
+      if (profileErr) {
+        throw new Error(`Failed to create database profile: ${profileErr.message}`);
+      }
+
+      // Step C: Create Student Record in public.students
+      const admissionDate = dateOfAdmission || new Date().toISOString().split('T')[0];
+      const { data: newStudent, error: studentErr } = await supabase
         .from('students')
         .insert({
           admission_number: admissionNumber,
-          admission_id: admissionId,
+          admission_id: admissionNumber,
           full_name: fullName.trim(),
-          date_of_birth: input.dateOfBirth || null,
-          gender: input.gender || null,
-          father_guardian_name: input.fatherGuardianName?.trim() || null,
-          mother_name: input.motherName?.trim() || null,
-          contact_phone: input.contactPhone?.trim() || null,
-          address: input.address?.trim() || null,
-          religion: input.religion?.trim() || null,
-          caste: input.caste?.trim() || null,
-          date_of_admission: input.dateOfAdmission || new Date().toISOString().split('T')[0],
+          date_of_birth: dateOfBirth,
+          gender: gender,
+          religion: religion.trim(),
+          caste: caste ? caste.trim() : null,
+          father_guardian_name: fatherGuardianName.trim(),
+          contact_phone: cleanPhone,
+          address: address.trim(),
+          date_of_admission: admissionDate,
           is_active: true,
-          user_id: null,
+          user_id: authUserId,
         })
         .select()
         .single();
 
-      if (insertErr || !student) {
-        return { success: false, error: insertErr?.message || 'Failed to create student record.' };
+      if (studentErr || !newStudent) {
+        throw new Error(`Failed to create student record: ${studentErr?.message || 'Insert returned null'}`);
       }
+      createdStudentId = newStudent.id;
 
-      // 3. Optionally create enrollment record if session, class, and section provided
-      if (input.sessionId && input.classId && input.sectionId) {
-        await supabase.from('student_enrollments').insert({
-          student_id: student.id,
-          session_id: input.sessionId,
-          class_id: input.classId,
-          section_id: input.sectionId,
-          roll_number: input.rollNumber || null,
+      // Step D: Create Academic Enrollment
+      const { data: enrollment, error: enrollErr } = await supabase
+        .from('student_enrollments')
+        .insert({
+          student_id: newStudent.id,
+          session_id: sessionId,
+          class_id: classId,
+          section_id: sectionId,
+          roll_number: rollNumber,
           enrollment_status: 'active',
-        });
+        })
+        .select('id')
+        .single();
+
+      if (enrollErr || !enrollment) {
+        throw new Error(`Failed to create academic enrollment: ${enrollErr?.message || 'Enrollment insert failed'}`);
+      }
+      createdEnrollmentId = enrollment.id;
+
+      // Step E: Create Fee Assignment
+      const { data: feeAssignment, error: feeAssignErr } = await supabase
+        .from('student_fee_assignments')
+        .insert({
+          student_id: newStudent.id,
+          structure_id: feeStructure.id,
+          session_id: sessionId,
+          custom_discount: 0,
+        })
+        .select('id')
+        .single();
+
+      if (feeAssignErr || !feeAssignment) {
+        throw new Error(`Failed to assign fee structure: ${feeAssignErr?.message || 'Fee assignment failed'}`);
+      }
+      createdAssignmentId = feeAssignment.id;
+
+      // Step F: Register with FeeService so Fee Portal immediately includes student
+      FeeService.registerStudent({
+        id: newStudent.id,
+        admissionNumber,
+        admissionId: admissionNumber,
+        fullName: fullName.trim(),
+        className: targetClass.name,
+        sectionName: targetSection.name,
+        rollNumber,
+        mobileNumber: cleanPhone,
+        dateOfAdmission: admissionDate,
+        structureId: feeStructure.id,
+        feeStructureName: feeStructure.name,
+        monthlyFee: monthlyTuition,
+        userId: authUserId,
+      });
+
+      return {
+        success: true,
+        data: {
+          id: newStudent.id,
+          admissionNumber,
+          fullName: newStudent.full_name,
+          contactPhone: newStudent.contact_phone,
+          className: targetClass.name,
+          sectionName: targetSection.name,
+          rollNumber,
+          authUserId,
+          candidateEmail,
+        },
+      };
+    } catch (err: any) {
+      console.error('[StudentAdminService.createStudent] Error during creation, starting compensation rollback:', err);
+
+      // Safe compensation rollback
+      try {
+        if (createdAssignmentId) {
+          await supabase.from('student_fee_assignments').delete().eq('id', createdAssignmentId);
+        }
+        if (createdEnrollmentId) {
+          await supabase.from('student_enrollments').delete().eq('id', createdEnrollmentId);
+        }
+        if (createdStudentId) {
+          await supabase.from('students').delete().eq('id', createdStudentId);
+        }
+        if (authUserId) {
+          await supabase.from('profiles').delete().eq('user_id', authUserId);
+          await supabase.auth.admin.deleteUser(authUserId);
+        }
+      } catch (rollbackErr) {
+        console.error('[CRITICAL] Compensation cleanup encountered error:', rollbackErr);
       }
 
-      return { success: true, data: student };
-    } catch (err: any) {
-      return { success: false, error: err?.message || 'Failed to create student.' };
+      return {
+        success: false,
+        error: err?.message || 'Failed to complete student creation and account provisioning.',
+      };
     }
   }
 
   /**
    * Updates an existing student record.
+   * Keeps admission_number strictly immutable and preserves passwords.
    */
   static async updateStudent(studentId: string, updates: UpdateStudentInput) {
     if (!isSupabaseConfigured) {
-      return { success: false, error: 'Database is not configured.' };
+      return { success: false, error: 'Database is not configured on server.' };
     }
 
     try {
+      // 1. Fetch current student
+      const { data: currentStudent, error: fetchErr } = await supabase
+        .from('students')
+        .select(`
+          id,
+          admission_number,
+          admission_id,
+          user_id,
+          date_of_admission,
+          student_enrollments (
+            id,
+            session_id,
+            class_id,
+            section_id,
+            roll_number,
+            academic_sessions (id, is_current)
+          )
+        `)
+        .eq('id', studentId)
+        .maybeSingle();
+
+      if (fetchErr || !currentStudent) {
+        return { success: false, error: 'Student record not found.' };
+      }
+
       const payload: Record<string, any> = {
         updated_at: new Date().toISOString(),
       };
@@ -315,27 +690,168 @@ export class StudentAdminService {
       if (updates.fullName !== undefined) payload.full_name = updates.fullName.trim();
       if (updates.dateOfBirth !== undefined) payload.date_of_birth = updates.dateOfBirth;
       if (updates.gender !== undefined) payload.gender = updates.gender;
+      if (updates.religion !== undefined) payload.religion = updates.religion.trim();
+      if (updates.caste !== undefined) payload.caste = updates.caste ? updates.caste.trim() : null;
       if (updates.fatherGuardianName !== undefined) payload.father_guardian_name = updates.fatherGuardianName.trim();
       if (updates.motherName !== undefined) payload.mother_name = updates.motherName.trim();
-      if (updates.contactPhone !== undefined) payload.contact_phone = updates.contactPhone.trim();
+      if (updates.contactPhone !== undefined) {
+        payload.contact_phone = updates.contactPhone.replace(/\D/g, '');
+      }
       if (updates.address !== undefined) payload.address = updates.address.trim();
-      if (updates.religion !== undefined) payload.religion = updates.religion.trim();
-      if (updates.caste !== undefined) payload.caste = updates.caste.trim();
       if (updates.isActive !== undefined) payload.is_active = updates.isActive;
 
-      const { data, error } = await supabase
+      // Note: admission_number and admission_id are NOT in payload (strictly immutable)
+
+      // 2. Update students table
+      const { data: updatedRows, error: updateErr } = await supabase
         .from('students')
         .update(payload)
         .eq('id', studentId)
-        .select()
-        .single();
+        .select();
 
-      if (error) {
-        return { success: false, error: error.message };
+      if (updateErr) {
+        return { success: false, error: updateErr.message };
       }
 
-      return { success: true, data };
+      const updatedStudent = updatedRows?.[0] || { ...currentStudent, ...payload };
+
+      // 3. If classId and sectionId provided, update enrollment and fee assignment
+      let targetClassName = '';
+      let targetSectionName = '';
+
+      if (updates.classId && updates.sectionId) {
+        // Validate section belongs to class
+        const { data: sectionCheck } = await supabase
+          .from('sections')
+          .select('id, name, class_id, classes (id, name)')
+          .eq('id', updates.sectionId)
+          .maybeSingle();
+
+        if (!sectionCheck || sectionCheck.class_id !== updates.classId) {
+          return { success: false, error: 'Selected section does not belong to selected class.' };
+        }
+
+        targetClassName = (sectionCheck.classes as any)?.name || '';
+        targetSectionName = sectionCheck.name;
+
+        // Current session
+        const { data: currentSession } = await supabase
+          .from('academic_sessions')
+          .select('id, name')
+          .eq('is_current', true)
+          .maybeSingle();
+
+        const sessionId = currentSession?.id;
+
+        if (sessionId) {
+          // Check existing enrollment
+          const enrollments = Array.isArray(currentStudent.student_enrollments) ? currentStudent.student_enrollments : [];
+          const curEnrollment = enrollments.find((e: any) => e.academic_sessions?.is_current || e.session_id === sessionId);
+
+          if (curEnrollment) {
+            await supabase
+              .from('student_enrollments')
+              .update({
+                class_id: updates.classId,
+                section_id: updates.sectionId,
+                roll_number: updates.rollNumber ?? curEnrollment.roll_number,
+                updated_at: new Date().toISOString(),
+              })
+              .eq('id', curEnrollment.id);
+          } else {
+            await supabase.from('student_enrollments').insert({
+              student_id: studentId,
+              session_id: sessionId,
+              class_id: updates.classId,
+              section_id: updates.sectionId,
+              roll_number: updates.rollNumber || null,
+              enrollment_status: 'active',
+            });
+          }
+
+          // If class fee structure exists, update fee assignment
+          const feeStructureName = `Monthly Fee - Class ${targetClassName}`;
+          const { data: feeStructure } = await supabase
+            .from('fee_structures')
+            .select('id, name, fee_components (amount, component_type)')
+            .eq('session_id', sessionId)
+            .eq('name', feeStructureName)
+            .maybeSingle();
+
+          if (feeStructure) {
+            const { data: existingAssignment } = await supabase
+              .from('student_fee_assignments')
+              .select('id')
+              .eq('student_id', studentId)
+              .eq('session_id', sessionId)
+              .maybeSingle();
+
+            if (existingAssignment) {
+              await supabase
+                .from('student_fee_assignments')
+                .update({ structure_id: feeStructure.id, updated_at: new Date().toISOString() })
+                .eq('id', existingAssignment.id);
+            } else {
+              await supabase.from('student_fee_assignments').insert({
+                student_id: studentId,
+                structure_id: feeStructure.id,
+                session_id: sessionId,
+                custom_discount: 0,
+              });
+            }
+
+            const comps = Array.isArray(feeStructure.fee_components) ? feeStructure.fee_components : [];
+            const tuitionComp = comps.find((c: any) => c.component_type === 'monthly');
+            const monthlyFee = tuitionComp ? parseFloat(tuitionComp.amount) || 0 : 0;
+
+            // Sync with FeeService
+            FeeService.registerStudent({
+              id: studentId,
+              admissionNumber: currentStudent.admission_number,
+              admissionId: currentStudent.admission_id,
+              fullName: updatedStudent.full_name,
+              className: targetClassName,
+              sectionName: targetSectionName,
+              rollNumber: updates.rollNumber,
+              mobileNumber: updatedStudent.contact_phone,
+              dateOfAdmission: updatedStudent.date_of_admission,
+              structureId: feeStructure.id,
+              feeStructureName: feeStructure.name,
+              monthlyFee,
+              userId: currentStudent.user_id,
+            });
+          }
+        }
+      } else {
+        // Sync updated basic student profile with FeeService
+        FeeService.registerStudent({
+          id: studentId,
+          admissionNumber: currentStudent.admission_number,
+          admissionId: currentStudent.admission_id,
+          fullName: updatedStudent.full_name,
+          className: targetClassName || '',
+          sectionName: targetSectionName || '',
+          mobileNumber: updatedStudent.contact_phone,
+          dateOfAdmission: updatedStudent.date_of_admission,
+          userId: currentStudent.user_id,
+        });
+      }
+
+      // 4. Update linked profile display_name and phone (Password is untouched)
+      if (currentStudent.user_id) {
+        await supabase
+          .from('profiles')
+          .update({
+            display_name: updatedStudent.full_name,
+            phone: updatedStudent.contact_phone || null,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('user_id', currentStudent.user_id);
+      }
+
+      return { success: true, data: updatedStudent };
     } catch (err: any) {
+      console.error('[StudentAdminService.updateStudent]', err);
       return { success: false, error: err?.message || 'Failed to update student.' };
     }
   }

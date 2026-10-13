@@ -28,7 +28,25 @@ interface ExportStudent {
   section: string;
   roll_number: string;
   mobile_number: string;
+  date_of_admission?: string;
+  user_id?: string | null;
   notes?: string;
+}
+
+export interface RegisterStudentData {
+  id: string;
+  admissionNumber: string;
+  admissionId?: string;
+  fullName: string;
+  className: string;
+  sectionName: string;
+  rollNumber?: number | string | null;
+  mobileNumber?: string | null;
+  dateOfAdmission?: string;
+  structureId?: string;
+  feeStructureName?: string;
+  monthlyFee?: number;
+  userId?: string | null;
 }
 
 interface ExportEnrollment {
@@ -140,6 +158,27 @@ const MONTH_NAMES_MAP: Record<number, string> = {
   11: 'November',
   12: 'December',
 };
+
+export function getAcademicMonthIndex(monthNum: number): number {
+  const idx = ACADEMIC_MONTHS.findIndex((m) => m.num === monthNum);
+  return idx >= 0 ? idx : 0;
+}
+
+export function getBillingStartMonthIndex(dateOfAdmission?: string): number {
+  if (!dateOfAdmission) return 0;
+  try {
+    const parts = dateOfAdmission.split('-');
+    if (parts.length >= 2) {
+      const monthNum = parseInt(parts[1], 10);
+      if (monthNum >= 1 && monthNum <= 12) {
+        return getAcademicMonthIndex(monthNum);
+      }
+    }
+  } catch {
+    /* fallback to index 0 (April) */
+  }
+  return 0;
+}
 
 // In-Memory Cached Migration Store
 interface CachedDataStore {
@@ -285,9 +324,11 @@ export class FeeService {
       }
     }
 
-    // Expected monthly fees for standard session (12 months or active duration)
-    // In session 2026-27, 12 months * monthlyFee
-    const expectedTuitionAnnual = monthlyFee * 12;
+    // Expected monthly fees for session starting from admission month
+    // Standard full session = 12 months. Mid-year admissions bill from admission month to March.
+    const startBillingIdx = getBillingStartMonthIndex(student.date_of_admission);
+    const activeBillingMonths = 12 - startBillingIdx;
+    const expectedTuitionAnnual = monthlyFee * activeBillingMonths;
     const currentOutstandingDue = Math.max(0, expectedTuitionAnnual - monthlyFeePaid);
 
     let feeStatus: MonthStatusType = 'PENDING';
@@ -374,7 +415,92 @@ export class FeeService {
   }> {
     const store = getMigrationStore();
     const query = studentIdOrAdm.trim().toUpperCase();
-    const student = store.studentMap.get(studentIdOrAdm) || store.studentByAdmMap.get(query);
+    let student = store.studentMap.get(studentIdOrAdm) || store.studentByAdmMap.get(query);
+
+    // Fallback: If not in memory store, fetch from Supabase database and register
+    if (!student && isSupabaseConfigured) {
+      try {
+        let queryBuilder = supabase
+          .from('students')
+          .select(`
+            id,
+            admission_number,
+            admission_id,
+            full_name,
+            contact_phone,
+            date_of_admission,
+            user_id,
+            student_enrollments (
+              roll_number,
+              classes (id, name),
+              sections (id, name),
+              academic_sessions (id, name, is_current)
+            )
+          `);
+
+        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(studentIdOrAdm);
+        if (isUuid) {
+          queryBuilder = queryBuilder.eq('id', studentIdOrAdm);
+        } else {
+          queryBuilder = queryBuilder.or(`admission_number.ilike.${studentIdOrAdm},admission_id.ilike.${studentIdOrAdm}`);
+        }
+
+        const { data: dbStudent } = await queryBuilder.maybeSingle();
+
+        if (dbStudent) {
+          const enrollments = Array.isArray(dbStudent.student_enrollments) ? dbStudent.student_enrollments : [];
+          const curEnrollment = enrollments.find((e: any) => e.academic_sessions?.is_current) || enrollments[0];
+          const className = (curEnrollment as any)?.classes?.name || '';
+          const sectionName = (curEnrollment as any)?.sections?.name || 'A';
+          const rollNumber = (curEnrollment as any)?.roll_number || null;
+
+          // Fetch assignment separately to avoid PostgREST relationship ambiguity
+          let structureId = '';
+          let structureName = `Monthly Fee - Class ${className}`;
+          let monthlyFee = 0;
+
+          try {
+            const { data: assignments } = await supabase
+              .from('student_fee_assignments')
+              .select('structure_id, fee_structures (id, name, fee_components (amount, component_type))')
+              .eq('student_id', dbStudent.id)
+              .limit(1);
+
+            const curAssignment = assignments?.[0];
+            structureId = curAssignment?.structure_id || '';
+            const feeStruct = curAssignment?.fee_structures as any;
+            if (feeStruct) {
+              structureName = feeStruct.name || structureName;
+              const comps = Array.isArray(feeStruct.fee_components) ? feeStruct.fee_components : [];
+              const tuitionComp = comps.find((c: any) => c.component_type === 'monthly');
+              monthlyFee = tuitionComp?.amount ? parseFloat(tuitionComp.amount) : 0;
+            }
+          } catch (assignErr) {
+            console.warn('[FeeService] Fallback assignment fetch note:', assignErr);
+          }
+
+          this.registerStudent({
+            id: dbStudent.id,
+            admissionNumber: dbStudent.admission_number,
+            admissionId: dbStudent.admission_id,
+            fullName: dbStudent.full_name,
+            className,
+            sectionName,
+            rollNumber,
+            mobileNumber: dbStudent.contact_phone,
+            dateOfAdmission: dbStudent.date_of_admission,
+            structureId,
+            feeStructureName: structureName,
+            monthlyFee,
+            userId: dbStudent.user_id,
+          });
+
+          student = store.studentMap.get(dbStudent.id);
+        }
+      } catch (err) {
+        console.warn('[FeeService] Fallback database student fetch failed:', err);
+      }
+    }
 
     if (!student) {
       return { success: false, error: `Student '${studentIdOrAdm}' not found.` };
@@ -408,10 +534,14 @@ export class FeeService {
       }));
 
     // Build Month-wise Ledger for Academic Session 2026-27 (April 2026 to March 2027)
+    // Respects admission month: pre-admission months have expected = 0, due = 0, status = 'PAID'.
+    // Admission month and subsequent months charge full monthly tuition.
+    const startBillingIdx = getBillingStartMonthIndex(student.date_of_admission);
     const rawAllocations = store.allocationsByStudent.get(student.student_id) || [];
     const baseYear = 2026;
 
-    const ledger: MonthlyLedgerItem[] = ACADEMIC_MONTHS.map((m) => {
+    const ledger: MonthlyLedgerItem[] = ACADEMIC_MONTHS.map((m, mIdx) => {
+      const isBeforeAdmission = mIdx < startBillingIdx;
       const billingYear = baseYear + m.yearOffset;
       const monthAllocations = rawAllocations.filter(
         (a) =>
@@ -425,11 +555,13 @@ export class FeeService {
         0
       );
 
-      const expected = monthlyTuition;
+      const expected = isBeforeAdmission ? 0 : monthlyTuition;
       const due = Math.max(0, expected - paidForMonth);
 
       let status: MonthStatusType = 'PENDING';
-      if (paidForMonth >= expected && expected > 0) {
+      if (isBeforeAdmission) {
+        status = 'PAID';
+      } else if (paidForMonth >= expected && expected > 0) {
         status = 'PAID';
       } else if (paidForMonth > 0) {
         status = 'PARTIAL';
@@ -472,6 +604,67 @@ export class FeeService {
         payments,
       },
     };
+  }
+
+  /**
+   * Registers or updates a student in the fee engine memory store.
+   * Keeps search results, fee profile lookups, and ledgers in sync.
+   */
+  static registerStudent(data: RegisterStudentData): void {
+    const store = getMigrationStore();
+    const adm = data.admissionNumber.trim().toUpperCase();
+
+    // Ensure fee structure exists in store if provided
+    if (data.structureId && data.monthlyFee !== undefined) {
+      if (!store.structureMap.has(data.structureId)) {
+        const newStruct: ExportFeeStructure = {
+          fee_structure_id: data.structureId,
+          fee_structure_name: data.feeStructureName || `Monthly Fee - Class ${data.className}`,
+          monthly_fee: String(data.monthlyFee),
+          active: 't',
+        };
+        store.structures.push(newStruct);
+        store.structureMap.set(data.structureId, newStruct);
+      }
+    }
+
+    const existingStudent = store.studentMap.get(data.id) || store.studentByAdmMap.get(adm);
+    const exportStudent: ExportStudent = {
+      student_id: data.id,
+      admission_number: data.admissionNumber.trim(),
+      admission_id: data.admissionId || data.admissionNumber.trim(),
+      student_name: data.fullName.trim(),
+      class: data.className,
+      section: data.sectionName,
+      roll_number: data.rollNumber !== undefined && data.rollNumber !== null ? String(data.rollNumber) : '',
+      mobile_number: data.mobileNumber || '',
+      date_of_admission: data.dateOfAdmission,
+      user_id: data.userId || null,
+    };
+
+    if (existingStudent) {
+      Object.assign(existingStudent, exportStudent);
+    } else {
+      store.students.push(exportStudent);
+    }
+
+    store.studentMap.set(data.id, exportStudent);
+    store.studentByAdmMap.set(adm, exportStudent);
+
+    // Update enrollment map
+    store.enrollmentMap.set(data.id, {
+      student_id: data.id,
+      class: data.className,
+      section: data.sectionName,
+    });
+
+    // Update assignment map
+    if (data.structureId) {
+      store.assignmentMap.set(data.id, {
+        student_id: data.id,
+        fee_structure_id: data.structureId,
+      });
+    }
   }
 
   /**

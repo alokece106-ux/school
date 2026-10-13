@@ -11,6 +11,24 @@ import { StudentAdminService } from '../services/studentAdminService.js';
 
 export class StudentAdminController {
   /**
+   * GET /api/admin/students/academic-master
+   * Retrieves active academic session, classes, sections, and fee structures.
+   */
+  static async getAcademicMaster(req: AuthenticatedRequest, res: Response): Promise<void> {
+    try {
+      const result = await StudentAdminService.getAcademicMaster();
+      if (!result.success) {
+        res.status(500).json({ success: false, message: result.error });
+        return;
+      }
+      res.status(200).json({ success: true, data: result.data });
+    } catch (err: any) {
+      console.error('Error in StudentAdminController.getAcademicMaster:', err);
+      res.status(500).json({ success: false, message: 'Internal server error while retrieving academic master data.' });
+    }
+  }
+
+  /**
    * GET /api/admin/students
    * Lists students with pagination, search, and active filtering.
    */
@@ -82,56 +100,81 @@ export class StudentAdminController {
 
   /**
    * POST /api/admin/students
-   * Creates a new student master record.
+   * Creates a new student record and provisions Supabase Auth account.
    */
   static async create(req: AuthenticatedRequest, res: Response): Promise<void> {
     try {
       const {
-        admissionNumber,
         fullName,
         dateOfBirth,
         gender,
-        fatherGuardianName,
-        motherName,
-        contactPhone,
-        address,
         religion,
         caste,
-        dateOfAdmission,
-        sessionId,
         classId,
         sectionId,
         rollNumber,
+        fatherGuardianName,
+        contactPhone,
+        address,
+        dateOfAdmission,
       } = req.body || {};
 
-      if (!admissionNumber || !fullName) {
+      // Required fields validation
+      if (
+        !fullName ||
+        !dateOfBirth ||
+        !gender ||
+        !religion ||
+        !classId ||
+        !sectionId ||
+        rollNumber === undefined ||
+        rollNumber === null ||
+        !fatherGuardianName ||
+        !contactPhone ||
+        !address
+      ) {
         res.status(400).json({
           success: false,
-          message: 'Both admissionNumber and fullName are required.',
+          message: 'All required fields (Full Name, Date of Birth, Gender, Religion, Class, Section, Roll Number, Guardian Name, Mobile Number, Full Address) must be filled.',
+        });
+        return;
+      }
+
+      const cleanPhone = String(contactPhone).replace(/\D/g, '');
+      if (cleanPhone.length < 10) {
+        res.status(400).json({
+          success: false,
+          message: 'Valid 10-digit mobile number is required.',
+        });
+        return;
+      }
+
+      const parsedRoll = parseInt(String(rollNumber), 10);
+      if (isNaN(parsedRoll) || parsedRoll <= 0) {
+        res.status(400).json({
+          success: false,
+          message: 'Valid positive roll number is required.',
         });
         return;
       }
 
       const result = await StudentAdminService.createStudent({
-        admissionNumber: parseInt(admissionNumber, 10),
         fullName: String(fullName),
-        dateOfBirth,
-        gender,
-        fatherGuardianName,
-        motherName,
-        contactPhone,
-        address,
-        religion,
-        caste,
-        dateOfAdmission,
-        sessionId,
-        classId,
-        sectionId,
-        rollNumber: rollNumber ? parseInt(rollNumber, 10) : undefined,
+        dateOfBirth: String(dateOfBirth),
+        gender: gender,
+        religion: String(religion),
+        caste: caste ? String(caste) : undefined,
+        classId: String(classId),
+        sectionId: String(sectionId),
+        rollNumber: parsedRoll,
+        fatherGuardianName: String(fatherGuardianName),
+        contactPhone: cleanPhone,
+        address: String(address),
+        dateOfAdmission: dateOfAdmission ? String(dateOfAdmission) : undefined,
       });
 
       if (!result.success) {
-        res.status(result.error?.includes('already belongs') ? 409 : 400).json({
+        res.status(result.error?.includes('already exists') ? 409 : 400).json({
           success: false,
           message: result.error,
         });
@@ -140,7 +183,7 @@ export class StudentAdminController {
 
       res.status(201).json({
         success: true,
-        message: 'Student record created successfully.',
+        message: 'Student record and authentication account created successfully.',
         data: result.data,
       });
     } catch (err: any) {
@@ -151,7 +194,7 @@ export class StudentAdminController {
 
   /**
    * PUT /api/admin/students/:id
-   * Updates student details.
+   * Updates student details without altering permanent admission number or Auth password.
    */
   static async update(req: AuthenticatedRequest, res: Response): Promise<void> {
     try {
@@ -161,7 +204,54 @@ export class StudentAdminController {
         return;
       }
 
-      const result = await StudentAdminService.updateStudent(id, req.body || {});
+      const {
+        fullName,
+        dateOfBirth,
+        gender,
+        religion,
+        caste,
+        classId,
+        sectionId,
+        rollNumber,
+        fatherGuardianName,
+        contactPhone,
+        address,
+        isActive,
+      } = req.body || {};
+
+      let parsedRoll: number | undefined;
+      if (rollNumber !== undefined && rollNumber !== null && String(rollNumber).trim() !== '') {
+        parsedRoll = parseInt(String(rollNumber), 10);
+        if (isNaN(parsedRoll) || parsedRoll <= 0) {
+          res.status(400).json({ success: false, message: 'Roll number must be a positive integer.' });
+          return;
+        }
+      }
+
+      let cleanPhone: string | undefined;
+      if (contactPhone !== undefined && contactPhone !== null && String(contactPhone).trim() !== '') {
+        cleanPhone = String(contactPhone).replace(/\D/g, '');
+        if (cleanPhone.length < 10) {
+          res.status(400).json({ success: false, message: 'Mobile number must be at least 10 digits.' });
+          return;
+        }
+      }
+
+      const result = await StudentAdminService.updateStudent(id, {
+        fullName: fullName ? String(fullName) : undefined,
+        dateOfBirth: dateOfBirth ? String(dateOfBirth) : undefined,
+        gender: gender,
+        religion: religion ? String(religion) : undefined,
+        caste: caste !== undefined ? String(caste) : undefined,
+        classId: classId ? String(classId) : undefined,
+        sectionId: sectionId ? String(sectionId) : undefined,
+        rollNumber: parsedRoll,
+        fatherGuardianName: fatherGuardianName ? String(fatherGuardianName) : undefined,
+        contactPhone: cleanPhone,
+        address: address ? String(address) : undefined,
+        isActive: typeof isActive === 'boolean' ? isActive : undefined,
+      });
+
       if (!result.success) {
         res.status(400).json({ success: false, message: result.error });
         return;

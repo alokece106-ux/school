@@ -2,7 +2,7 @@
 // JPID PUBLIC SCHOOL — Student Account Management
 // ============================================
 // Admin-only panel for managing student authentication
-// accounts: bulk provisioning, individual create/reset/
+// accounts: add/edit students, bulk provisioning, individual create/reset/
 // disable/reactivate. All student financial data is
 // preserved regardless of account state.
 // ============================================
@@ -21,6 +21,14 @@ import {
   ChevronLeft,
   ChevronRight,
   Zap,
+  Edit2,
+  X,
+  Check,
+  Sparkles,
+  BookOpen,
+  User,
+  Phone,
+  MapPin,
 } from 'lucide-react';
 import { supabase, isFrontendSupabaseConfigured } from '../../../lib/supabase';
 import './StudentAccountManagement.css';
@@ -48,6 +56,50 @@ interface BulkResult {
   skipped: number;
   failed: Array<{ admissionNumber: string; name: string; reason: string }>;
   noMobile: Array<{ admissionNumber: string; name: string }>;
+}
+
+interface MasterClass {
+  id: string;
+  name: string;
+}
+
+interface MasterSection {
+  id: string;
+  name: string;
+  class_id: string;
+}
+
+interface MasterAcademicData {
+  currentSession: { id: string; name: string } | null;
+  classes: MasterClass[];
+  sections: MasterSection[];
+}
+
+interface StudentFormData {
+  fullName: string;
+  dateOfBirth: string;
+  gender: 'Male' | 'Female' | 'Other';
+  religion: string;
+  caste: string;
+  classId: string;
+  sectionId: string;
+  rollNumber: string;
+  admissionNumber: string;
+  fatherGuardianName: string;
+  contactPhone: string;
+  address: string;
+}
+
+// ---- Admission Number Live Preview Helper ----
+function computeAdmissionNumberPreview(fullName: string, mobile: string): string {
+  const letters = (fullName || '').replace(/[^a-zA-Z]/g, '').toUpperCase();
+  let prefix = letters.slice(0, 4);
+  if (prefix.length < 4) {
+    prefix = prefix.padEnd(4, 'X');
+  }
+  const digits = (mobile || '').replace(/\D/g, '');
+  const suffix = digits.length >= 4 ? digits.slice(-4) : '••••';
+  return `${prefix}${suffix}`;
 }
 
 // ---- API helpers ----
@@ -88,10 +140,32 @@ async function apiGet(path: string): Promise<{ success: boolean; data?: any; pag
   return json;
 }
 
-async function apiPost(path: string): Promise<{ success: boolean; data?: any; message?: string }> {
+async function apiPost(path: string, body?: any): Promise<{ success: boolean; data?: any; message?: string }> {
   const headers = await getAdminHeaders();
-  const res = await fetch(`${API_BASE_URL}${path}`, { method: 'POST', headers });
-  return res.json();
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    method: 'POST',
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok && !json.message) {
+    json.message = `Server returned error (${res.status})`;
+  }
+  return json;
+}
+
+async function apiPut(path: string, body?: any): Promise<{ success: boolean; data?: any; message?: string }> {
+  const headers = await getAdminHeaders();
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    method: 'PUT',
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok && !json.message) {
+    json.message = `Server returned error (${res.status})`;
+  }
+  return json;
 }
 
 // ---- Component ----
@@ -116,6 +190,52 @@ export function StudentAccountManagement() {
 
   // ---- Stats (authoritative from backend, updated each load) ----
   const [stats, setStats] = useState({ total: 0, provisioned: 0, pending: 0, inactive: 0, noMobile: 0 });
+
+  // ---- Master Academic Data for Add/Edit Modal ----
+  const [masterData, setMasterData] = useState<MasterAcademicData | null>(null);
+  const [masterLoading, setMasterLoading] = useState(false);
+
+  // ---- Add / Edit Student Modal State ----
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMode, setModalMode] = useState<'add' | 'edit'>('add');
+  const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
+  const [formSubmitting, setFormSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [formSuccess, setFormSuccess] = useState<string | null>(null);
+
+  const initialFormData: StudentFormData = {
+    fullName: '',
+    dateOfBirth: '',
+    gender: 'Male',
+    religion: 'Hindu',
+    caste: '',
+    classId: '',
+    sectionId: '',
+    rollNumber: '',
+    admissionNumber: '',
+    fatherGuardianName: '',
+    contactPhone: '',
+    address: '',
+  };
+
+  const [formData, setFormData] = useState<StudentFormData>(initialFormData);
+
+  // ---- Load Master Data (Classes, Sections, Sessions) ----
+  const fetchMasterData = useCallback(async () => {
+    try {
+      setMasterLoading(true);
+      const res = await apiGet('/admin/students/academic-master');
+      if (res.success && res.data) {
+        setMasterData(res.data);
+        return res.data as MasterAcademicData;
+      }
+    } catch (err) {
+      console.error('Failed to load academic master data:', err);
+    } finally {
+      setMasterLoading(false);
+    }
+    return null;
+  }, []);
 
   // ---- Fetch students via Backend API ----
   const fetchStudents = useCallback(async () => {
@@ -183,6 +303,205 @@ export function StudentAccountManagement() {
   useEffect(() => {
     fetchStudents();
   }, [fetchStudents]);
+
+  // ---- Open Add Student Modal ----
+  const handleOpenAddModal = async () => {
+    let currentMaster = masterData;
+    if (!currentMaster) {
+      currentMaster = await fetchMasterData();
+    }
+
+    const defaultClassId = currentMaster?.classes[0]?.id || '';
+    const filteredSections = currentMaster?.sections.filter((s) => s.class_id === defaultClassId) || [];
+    const defaultSectionId = filteredSections[0]?.id || '';
+
+    setModalMode('add');
+    setEditingStudentId(null);
+    setFormError(null);
+    setFormSuccess(null);
+    setFormData({
+      ...initialFormData,
+      classId: defaultClassId,
+      sectionId: defaultSectionId,
+      admissionNumber: computeAdmissionNumberPreview('', ''),
+    });
+    setIsModalOpen(true);
+  };
+
+  // ---- Open Edit Student Modal ----
+  const handleOpenEditModal = async (studentRow: StudentAccountRow) => {
+    setBusyId(studentRow.id);
+    setFormError(null);
+    setFormSuccess(null);
+    try {
+      let currentMaster = masterData;
+      if (!currentMaster) {
+        currentMaster = await fetchMasterData();
+      }
+
+      const res = await apiGet(`/admin/students/${studentRow.id}`);
+      if (!res.success || !res.data) {
+        throw new Error(res.message || 'Failed to fetch student details.');
+      }
+
+      const s = res.data;
+      const enrollments = Array.isArray(s.student_enrollments) ? s.student_enrollments : [];
+      const currentEnrollment =
+        enrollments.find((e: any) => e.academic_sessions?.is_current) ||
+        enrollments[0] ||
+        null;
+
+      const currentClassId = currentEnrollment?.classes?.id || '';
+      const currentSectionId = currentEnrollment?.sections?.id || '';
+
+      setModalMode('edit');
+      setEditingStudentId(s.id);
+      setFormData({
+        fullName: s.full_name || '',
+        dateOfBirth: s.date_of_birth ? s.date_of_birth.split('T')[0] : '',
+        gender: (s.gender as any) || 'Male',
+        religion: s.religion || '',
+        caste: s.caste || '',
+        classId: currentClassId || currentMaster?.classes[0]?.id || '',
+        sectionId: currentSectionId || '',
+        rollNumber: currentEnrollment?.roll_number !== undefined && currentEnrollment?.roll_number !== null
+          ? String(currentEnrollment.roll_number)
+          : '',
+        admissionNumber: String(s.admission_number || s.admission_id || ''),
+        fatherGuardianName: s.father_guardian_name || '',
+        contactPhone: s.contact_phone || '',
+        address: s.address || '',
+      });
+
+      setIsModalOpen(true);
+    } catch (err: any) {
+      alert(err.message || 'Unable to open student edit form.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  // ---- Handle Class Change (Filters Sections dynamically) ----
+  const handleClassChange = (newClassId: string) => {
+    const availableSections = masterData?.sections.filter((s) => s.class_id === newClassId) || [];
+    setFormData((prev) => ({
+      ...prev,
+      classId: newClassId,
+      sectionId: availableSections[0]?.id || '',
+    }));
+  };
+
+  // ---- Form Submission (Add or Edit) ----
+  const handleFormSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+    setFormSuccess(null);
+
+    // Validation checks
+    if (!formData.fullName.trim()) {
+      setFormError('Student Full Name is required.');
+      return;
+    }
+    if (!formData.dateOfBirth) {
+      setFormError('Date of Birth is required.');
+      return;
+    }
+    if (!formData.gender) {
+      setFormError('Gender is required.');
+      return;
+    }
+    if (!formData.religion.trim()) {
+      setFormError('Religion is required.');
+      return;
+    }
+    if (!formData.classId) {
+      setFormError('Class selection is required.');
+      return;
+    }
+    if (!formData.sectionId) {
+      setFormError('Section selection is required.');
+      return;
+    }
+    const parsedRoll = parseInt(formData.rollNumber, 10);
+    if (isNaN(parsedRoll) || parsedRoll <= 0) {
+      setFormError('A valid positive roll number is required.');
+      return;
+    }
+    if (!formData.fatherGuardianName.trim()) {
+      setFormError("Guardian's Name is required.");
+      return;
+    }
+    const cleanPhone = formData.contactPhone.replace(/\D/g, '');
+    if (cleanPhone.length < 10) {
+      setFormError('A valid 10-digit mobile number is required.');
+      return;
+    }
+    if (!formData.address.trim()) {
+      setFormError('Full residential address is required.');
+      return;
+    }
+
+    try {
+      setFormSubmitting(true);
+
+      if (modalMode === 'add') {
+        const payload = {
+          fullName: formData.fullName.trim(),
+          dateOfBirth: formData.dateOfBirth,
+          gender: formData.gender,
+          religion: formData.religion.trim(),
+          caste: formData.caste.trim() || undefined,
+          classId: formData.classId,
+          sectionId: formData.sectionId,
+          rollNumber: parsedRoll,
+          fatherGuardianName: formData.fatherGuardianName.trim(),
+          contactPhone: cleanPhone,
+          address: formData.address.trim(),
+        };
+
+        const result = await apiPost('/admin/students', payload);
+        if (!result.success) {
+          throw new Error(result.message || 'Failed to create student.');
+        }
+
+        setFormSuccess(`Student created successfully! Login ID: ${result.data?.admissionNumber}`);
+        setTimeout(() => {
+          setIsModalOpen(false);
+          fetchStudents();
+        }, 1200);
+      } else if (modalMode === 'edit' && editingStudentId) {
+        const payload = {
+          fullName: formData.fullName.trim(),
+          dateOfBirth: formData.dateOfBirth,
+          gender: formData.gender,
+          religion: formData.religion.trim(),
+          caste: formData.caste.trim() || undefined,
+          classId: formData.classId,
+          sectionId: formData.sectionId,
+          rollNumber: parsedRoll,
+          fatherGuardianName: formData.fatherGuardianName.trim(),
+          contactPhone: cleanPhone,
+          address: formData.address.trim(),
+        };
+
+        const result = await apiPut(`/admin/students/${editingStudentId}`, payload);
+        if (!result.success) {
+          throw new Error(result.message || 'Failed to update student.');
+        }
+
+        setFormSuccess('Student record updated successfully.');
+        setTimeout(() => {
+          setIsModalOpen(false);
+          fetchStudents();
+        }, 1000);
+      }
+    } catch (err: any) {
+      console.error('Student form submission error:', err);
+      setFormError(err.message || 'An error occurred during submission.');
+    } finally {
+      setFormSubmitting(false);
+    }
+  };
 
   // ---- Account status helper ----
   function getStatus(row: StudentAccountRow): AccountStatus {
@@ -292,11 +611,14 @@ export function StudentAccountManagement() {
 
   // ---- Status badge ----
   function StatusBadge({ status }: { status: AccountStatus }) {
-    if (status === 'active')    return <span className="sam-status sam-status--active">✓ Active</span>;
-    if (status === 'inactive')  return <span className="sam-status sam-status--inactive">✕ Inactive</span>;
+    if (status === 'active') return <span className="sam-status sam-status--active">✓ Active</span>;
+    if (status === 'inactive') return <span className="sam-status sam-status--inactive">✕ Inactive</span>;
     if (status === 'no_mobile') return <span className="sam-status sam-status--none">No Mobile</span>;
     return <span className="sam-status sam-status--pending">No Account</span>;
   }
+
+  // Filter sections for currently selected class in modal
+  const modalSections = masterData?.sections.filter((s) => s.class_id === formData.classId) || [];
 
   return (
     <div>
@@ -307,7 +629,7 @@ export function StudentAccountManagement() {
           Student Account Management
         </h2>
         <p className="sam-header__subtitle">
-          Provision, reset, and manage student authentication accounts. Financial records are never affected.
+          Provision, reset, add, edit, and manage student authentication accounts. Financial records are never affected.
         </p>
       </div>
 
@@ -396,6 +718,16 @@ export function StudentAccountManagement() {
 
       {/* Toolbar */}
       <div className="sam-toolbar">
+        <button
+          type="button"
+          className="sam-btn sam-btn--add-student"
+          id="btn-add-student"
+          onClick={handleOpenAddModal}
+        >
+          <UserPlus size={15} />
+          + Add Student
+        </button>
+
         <div className="sam-search-wrap">
           <Search size={15} className="sam-search-icon" />
           <input
@@ -498,6 +830,19 @@ export function StudentAccountManagement() {
                     </td>
                     <td>
                       <div className="sam-actions">
+                        {/* Edit Student Button */}
+                        <button
+                          type="button"
+                          className="sam-btn sam-btn--edit"
+                          id={`btn-edit-${row.id}`}
+                          onClick={() => handleOpenEditModal(row)}
+                          disabled={isBusy}
+                          title="Edit Student Information"
+                        >
+                          <Edit2 size={12} />
+                          Edit
+                        </button>
+
                         {status === 'no_account' && (
                           <button
                             type="button"
@@ -604,6 +949,359 @@ export function StudentAccountManagement() {
           </div>
         )}
       </div>
+
+      {/* ======================================================== */}
+      {/* Modal: Add Student & Edit Student */}
+      {/* ======================================================== */}
+      {isModalOpen && (
+        <div className="sam-modal-overlay">
+          <div className="sam-modal">
+            {/* Header */}
+            <div className="sam-modal__header">
+              <div>
+                <h3 className="sam-modal__title">
+                  {modalMode === 'add' ? (
+                    <>
+                      <UserPlus size={18} /> Add New Student
+                    </>
+                  ) : (
+                    <>
+                      <Edit2 size={18} /> Edit Student Record
+                    </>
+                  )}
+                </h3>
+                <p className="sam-modal__subtitle">
+                  {modalMode === 'add'
+                    ? 'Enter student personal, academic, guardian, and residential details to provision record and portal login.'
+                    : 'Modify student information. Permanent admission number and credentials remain safe.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="sam-modal__close"
+                onClick={() => !formSubmitting && setIsModalOpen(false)}
+                disabled={formSubmitting}
+                aria-label="Close modal"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* Form */}
+            <form onSubmit={handleFormSubmit} className="sam-modal__form">
+              {formError && (
+                <div className="sam-form-alert sam-form-alert--error">
+                  <AlertTriangle size={16} />
+                  <span>{formError}</span>
+                </div>
+              )}
+
+              {formSuccess && (
+                <div className="sam-form-alert sam-form-alert--success">
+                  <Check size={16} />
+                  <span>{formSuccess}</span>
+                </div>
+              )}
+
+              {masterLoading && (
+                <div style={{ textAlign: 'center', padding: '1rem', color: 'var(--color-text-secondary)' }}>
+                  <Loader2 size={16} style={{ animation: 'sam-spin 0.8s linear infinite', display: 'inline', marginRight: '6px' }} />
+                  Loading academic classes & sections...
+                </div>
+              )}
+
+              {/* SECTION 1: Personal Information */}
+              <div className="sam-form-section">
+                <div className="sam-form-section__header">
+                  <User size={15} />
+                  <span>Personal Information</span>
+                </div>
+
+                <div className="sam-form-row">
+                  <div className="sam-form-group sam-form-group--full">
+                    <label htmlFor="student-full-name">
+                      Full Name <span className="sam-req">*</span>
+                    </label>
+                    <input
+                      id="student-full-name"
+                      type="text"
+                      required
+                      placeholder="e.g. Mohammad Ali"
+                      value={formData.fullName}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setFormData((prev) => ({
+                          ...prev,
+                          fullName: val,
+                          admissionNumber:
+                            modalMode === 'add'
+                              ? computeAdmissionNumberPreview(val, prev.contactPhone)
+                              : prev.admissionNumber,
+                        }));
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="sam-form-row sam-form-row--3col">
+                  <div className="sam-form-group">
+                    <label htmlFor="student-dob">
+                      Date of Birth <span className="sam-req">*</span>
+                    </label>
+                    <input
+                      id="student-dob"
+                      type="date"
+                      required
+                      value={formData.dateOfBirth}
+                      onChange={(e) => setFormData({ ...formData, dateOfBirth: e.target.value })}
+                    />
+                  </div>
+
+                  <div className="sam-form-group">
+                    <label htmlFor="student-gender">
+                      Gender <span className="sam-req">*</span>
+                    </label>
+                    <select
+                      id="student-gender"
+                      required
+                      value={formData.gender}
+                      onChange={(e) => setFormData({ ...formData, gender: e.target.value as any })}
+                    >
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+
+                  <div className="sam-form-group">
+                    <label htmlFor="student-religion">
+                      Religion <span className="sam-req">*</span>
+                    </label>
+                    <input
+                      id="student-religion"
+                      type="text"
+                      required
+                      placeholder="e.g. Hindu / Muslim / Sikh"
+                      value={formData.religion}
+                      onChange={(e) => setFormData({ ...formData, religion: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div className="sam-form-row">
+                  <div className="sam-form-group sam-form-group--full">
+                    <label htmlFor="student-caste">
+                      Caste / Social Category <span className="sam-opt">(Optional)</span>
+                    </label>
+                    <input
+                      id="student-caste"
+                      type="text"
+                      placeholder="e.g. General / OBC / SC / ST"
+                      value={formData.caste}
+                      onChange={(e) => setFormData({ ...formData, caste: e.target.value })}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* SECTION 2: Academic Information */}
+              <div className="sam-form-section">
+                <div className="sam-form-section__header">
+                  <BookOpen size={15} />
+                  <span>Academic Information</span>
+                </div>
+
+                <div className="sam-form-row sam-form-row--3col">
+                  <div className="sam-form-group">
+                    <label htmlFor="student-class">
+                      Class <span className="sam-req">*</span>
+                    </label>
+                    <select
+                      id="student-class"
+                      required
+                      value={formData.classId}
+                      onChange={(e) => handleClassChange(e.target.value)}
+                    >
+                      <option value="" disabled>Select Class</option>
+                      {masterData?.classes.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          Class {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="sam-form-group">
+                    <label htmlFor="student-section">
+                      Section <span className="sam-req">*</span>
+                    </label>
+                    <select
+                      id="student-section"
+                      required
+                      value={formData.sectionId}
+                      onChange={(e) => setFormData({ ...formData, sectionId: e.target.value })}
+                    >
+                      <option value="" disabled>Select Section</option>
+                      {modalSections.map((sec) => (
+                        <option key={sec.id} value={sec.id}>
+                          Section {sec.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="sam-form-group">
+                    <label htmlFor="student-roll">
+                      Roll Number <span className="sam-req">*</span>
+                    </label>
+                    <input
+                      id="student-roll"
+                      type="number"
+                      required
+                      min={1}
+                      placeholder="e.g. 1"
+                      value={formData.rollNumber}
+                      onChange={(e) => setFormData({ ...formData, rollNumber: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div className="sam-form-row">
+                  <div className="sam-form-group sam-form-group--full">
+                    <label htmlFor="student-admission-number">
+                      Admission Number <span className="sam-badge-readonly">Read-Only</span>
+                    </label>
+                    <input
+                      id="student-admission-number"
+                      type="text"
+                      readOnly
+                      className="sam-input--readonly"
+                      value={
+                        modalMode === 'add'
+                          ? computeAdmissionNumberPreview(formData.fullName, formData.contactPhone)
+                          : formData.admissionNumber
+                      }
+                    />
+                    <span className="sam-field-hint">
+                      {modalMode === 'add'
+                        ? 'Generated automatically from first 4 letters of name + last 4 digits of mobile.'
+                        : 'Permanent School Identity & Login ID — Cannot be modified.'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* SECTION 3: Guardian Information */}
+              <div className="sam-form-section">
+                <div className="sam-form-section__header">
+                  <Phone size={15} />
+                  <span>Guardian Information</span>
+                </div>
+
+                <div className="sam-form-row sam-form-row--2col">
+                  <div className="sam-form-group">
+                    <label htmlFor="student-guardian-name">
+                      Guardian's Name <span className="sam-req">*</span>
+                    </label>
+                    <input
+                      id="student-guardian-name"
+                      type="text"
+                      required
+                      placeholder="e.g. Asif Ali"
+                      value={formData.fatherGuardianName}
+                      onChange={(e) => setFormData({ ...formData, fatherGuardianName: e.target.value })}
+                    />
+                  </div>
+
+                  <div className="sam-form-group">
+                    <label htmlFor="student-contact-phone">
+                      Mobile Number <span className="sam-req">*</span>
+                    </label>
+                    <input
+                      id="student-contact-phone"
+                      type="tel"
+                      required
+                      maxLength={10}
+                      placeholder="10-digit mobile number"
+                      value={formData.contactPhone}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, '').slice(0, 10);
+                        setFormData((prev) => ({
+                          ...prev,
+                          contactPhone: val,
+                          admissionNumber:
+                            modalMode === 'add'
+                              ? computeAdmissionNumberPreview(prev.fullName, val)
+                              : prev.admissionNumber,
+                        }));
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* SECTION 4: Address */}
+              <div className="sam-form-section">
+                <div className="sam-form-section__header">
+                  <MapPin size={15} />
+                  <span>Address</span>
+                </div>
+
+                <div className="sam-form-row">
+                  <div className="sam-form-group sam-form-group--full">
+                    <label htmlFor="student-address">
+                      Full Address <span className="sam-req">*</span>
+                    </label>
+                    <textarea
+                      id="student-address"
+                      required
+                      rows={2}
+                      placeholder="Street, Village/Colony, Post Office, City, PIN..."
+                      value={formData.address}
+                      onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Form Actions */}
+              <div className="sam-modal__actions">
+                <button
+                  type="button"
+                  className="sam-btn sam-btn--outline"
+                  onClick={() => setIsModalOpen(false)}
+                  disabled={formSubmitting}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="sam-btn sam-btn--primary"
+                  id="btn-save-student"
+                  disabled={formSubmitting}
+                >
+                  {formSubmitting ? (
+                    <>
+                      <Loader2 size={14} style={{ animation: 'sam-spin 0.8s linear infinite' }} />
+                      {modalMode === 'add' ? 'Creating Student...' : 'Updating Student...'}
+                    </>
+                  ) : modalMode === 'add' ? (
+                    <>
+                      <Sparkles size={14} />
+                      + Add Student
+                    </>
+                  ) : (
+                    <>
+                      <Check size={14} />
+                      Update Student
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
