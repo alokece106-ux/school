@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { NavLink, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  LogIn,
   LogOut,
   User,
   LayoutDashboard,
@@ -12,7 +11,14 @@ import {
   MessageSquareWarning,
   X,
   ChevronDown,
+  ChevronRight,
   KeyRound,
+  Home,
+  Info,
+  GraduationCap,
+  Users,
+  Image as ImageIcon,
+  Gamepad2,
 } from 'lucide-react';
 import { NAV_LINKS } from '../../../lib/constants';
 import { Button } from '../../common/ui/Button';
@@ -20,13 +26,23 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 import { ThemeToggle } from './ThemeToggle';
 import { useAuth } from '../../../hooks/useAuth';
 
+const NAV_ICONS: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
+  '/': Home,
+  '/about': Info,
+  '/academics': GraduationCap,
+  '/admission': FileText,
+  '/teachers': Users,
+  '/gallery': ImageIcon,
+  '/games': Gamepad2,
+};
+
 interface MobileDrawerProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
 export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { isAuthenticated, user, openLoginModal, logout } = useAuth();
   const [isProfileExpanded, setIsProfileExpanded] = useState(false);
 
@@ -90,9 +106,8 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
         role="dialog"
         aria-modal={isOpen}
       >
-        {/* Drawer Header with Close Button */}
+        {/* Drawer Header with Close Button — "MENU" heading removed */}
         <div className="drawer__header">
-          <span className="drawer__header-title">{t('common.menu', 'Menu')}</span>
           <button
             type="button"
             className="drawer__close-btn"
@@ -103,118 +118,9 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
           </button>
         </div>
 
-        {/* User Card if Authenticated (Non-Student: Admin or Teacher) */}
-        {isAuthenticated && user && user.role !== 'student' && (
-          <div className="drawer__user-card">
-            <div className="drawer__user-avatar">
-              <span>{initials}</span>
-            </div>
-            <div className="drawer__user-details">
-              <span className="drawer__user-name">{user.name}</span>
-              <span className="drawer__user-sub">{user.role}</span>
-            </div>
-          </div>
-        )}
-
-        {/* Admin Shortcuts */}
-        {isAuthenticated && user?.role === 'admin' && (
-          <div className="drawer__student-links">
-            <Link
-              to="/admin/teachers"
-              className="drawer__student-link"
-              onClick={onClose}
-            >
-              <Shield size={18} />
-              <span>{t('admin.teachers.title')}</span>
-            </Link>
-            <Link
-              to="/admin/admissions"
-              className="drawer__student-link"
-              onClick={onClose}
-            >
-              <FileText size={18} />
-              <span>{t('admin.admissions.title')}</span>
-            </Link>
-            <Link
-              to="/admin/fees"
-              className="drawer__student-link"
-              onClick={onClose}
-            >
-              <CreditCard size={18} />
-              <span>{t('admin.fees.title')}</span>
-            </Link>
-            <Link
-              to="/admin/complaints"
-              className="drawer__student-link"
-              onClick={onClose}
-            >
-              <MessageSquareWarning size={18} />
-              <span>{t('admin.complaints.title', 'Complaints')}</span>
-            </Link>
-          </div>
-        )}
-
-        {/* Teacher Portal Shortcuts */}
-        {isAuthenticated && user?.role === 'teacher' && (
-          <div className="drawer__student-links">
-            <Link
-              to="/complaints"
-              className="drawer__student-link"
-              onClick={onClose}
-            >
-              <MessageSquareWarning size={18} />
-              <span>{t('nav.complain', 'Complain')}</span>
-            </Link>
-          </div>
-        )}
-
-        <div className="drawer__divider" />
-
-        <div className="drawer__nav">
-          {NAV_LINKS.map((link) => (
-            <NavLink
-              key={link.path}
-              to={link.path}
-              onClick={onClose}
-              className={({ isActive }) =>
-                `drawer__nav-link ${isActive ? 'drawer__nav-link--active' : ''}`
-              }
-              end={link.path === '/'}
-            >
-              {t(link.labelKey)}
-            </NavLink>
-          ))}
-
-          {/* Complain Link — visible in main mobile navigation for all visitors (public & authenticated) */}
-          <NavLink
-            to="/complaints"
-            onClick={onClose}
-            className={({ isActive }) =>
-              `drawer__nav-link drawer__nav-link--complaint ${isActive ? 'drawer__nav-link--active' : ''}`
-            }
-          >
-            <MessageSquareWarning size={18} />
-            <span>{t('nav.complain', 'Complain')}</span>
-          </NavLink>
-        </div>
-
-        <div className="drawer__divider" />
-
-        {/* Controls */}
-        <div className="drawer__controls drawer__controls--lang">
-          <span className="drawer__controls-label">{t('common.language')}</span>
-          <LanguageSwitcher variant="full" />
-        </div>
-
-        <div className="drawer__controls drawer__controls--theme">
-          <span className="drawer__controls-label">{t('common.theme')}</span>
-          <ThemeToggle />
-        </div>
-
-        <div className="drawer__divider" />
-
-        {/* Auth CTA / Student Profile Card & Fee Portal Button */}
-        <div className="drawer__cta">
+        {/* Top Items: 1. Login/Profile, 2. Fee Portal Button */}
+        <div className="drawer__top-actions">
+          {/* 1. Login / Student Profile */}
           {isAuthenticated && user ? (
             user.role === 'student' ? (
               <div className="drawer__student-profile-wrapper">
@@ -338,19 +244,101 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
                 )}
               </div>
             ) : (
-              <Button variant="outline-light" size="lg" fullWidth onClick={handleLogoutClick}>
-                <LogOut size={16} />
-                {t('auth.logout')}
-              </Button>
+              /* Authenticated Admin or Teacher Profile & Shortcuts */
+              <div className="drawer__user-card-wrapper">
+                <div className="drawer__user-card">
+                  <div className="drawer__user-avatar">
+                    <span>{initials}</span>
+                  </div>
+                  <div className="drawer__user-details">
+                    <span className="drawer__user-name">{user.name}</span>
+                    <span className="drawer__user-sub">{user.role}</span>
+                  </div>
+                </div>
+
+                {/* Admin Shortcuts */}
+                {user.role === 'admin' && (
+                  <div className="drawer__student-links">
+                    <Link
+                      to="/admin/teachers"
+                      className="drawer__student-link"
+                      onClick={onClose}
+                    >
+                      <Shield size={18} />
+                      <span>{t('admin.teachers.title')}</span>
+                    </Link>
+                    <Link
+                      to="/admin/admissions"
+                      className="drawer__student-link"
+                      onClick={onClose}
+                    >
+                      <FileText size={18} />
+                      <span>{t('admin.admissions.title')}</span>
+                    </Link>
+                    <Link
+                      to="/admin/fees"
+                      className="drawer__student-link"
+                      onClick={onClose}
+                    >
+                      <CreditCard size={18} />
+                      <span>{t('admin.fees.title')}</span>
+                    </Link>
+                    <Link
+                      to="/admin/complaints"
+                      className="drawer__student-link"
+                      onClick={onClose}
+                    >
+                      <MessageSquareWarning size={18} />
+                      <span>{t('admin.complaints.title', 'Complaints')}</span>
+                    </Link>
+                  </div>
+                )}
+
+                {/* Teacher Portal Shortcuts */}
+                {user.role === 'teacher' && (
+                  <div className="drawer__student-links">
+                    <Link
+                      to="/complaints"
+                      className="drawer__student-link"
+                      onClick={onClose}
+                    >
+                      <MessageSquareWarning size={18} />
+                      <span>{t('nav.complain', 'Complain')}</span>
+                    </Link>
+                  </div>
+                )}
+
+                <Button
+                  variant="outline-light"
+                  size="sm"
+                  fullWidth
+                  onClick={handleLogoutClick}
+                  className="drawer__user-logout-btn"
+                >
+                  <LogOut size={15} />
+                  {t('auth.logout')}
+                </Button>
+              </div>
             )
           ) : (
-            <Button variant="accent" size="lg" fullWidth onClick={handleLoginClick}>
-              <LogIn size={16} />
-              {t('auth.portalLogin')}
-            </Button>
+            /* Logged out: Login Option directly below drawer top */
+            <button
+              type="button"
+              className="drawer__login-btn"
+              onClick={handleLoginClick}
+              aria-label="Open portal login"
+            >
+              <div className="drawer__login-btn-left">
+                <User size={18} className="drawer__login-btn-icon" />
+                <span className="drawer__login-btn-text">
+                  {i18n.language?.startsWith('hi') ? 'लॉगिन' : 'Login'}
+                </span>
+              </div>
+              <ChevronRight size={18} className="drawer__login-btn-arrow" />
+            </button>
           )}
 
-          {/* Fee Portal Button — Absolute last item in mobile navigation menu */}
+          {/* 2. Fee Portal Button — Exact Existing Green Design */}
           <NavLink
             to={isAuthenticated && user?.role === 'admin' ? '/admin/fees' : '/fee-portal'}
             className={({ isActive }) =>
@@ -363,6 +351,51 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
           </NavLink>
         </div>
 
+        {/* 3 to 10 Navigation Links in exact order */}
+        <div className="drawer__nav">
+          {NAV_LINKS.map((link) => {
+            const IconComponent = NAV_ICONS[link.path];
+            return (
+              <NavLink
+                key={link.path}
+                to={link.path}
+                onClick={onClose}
+                className={({ isActive }) =>
+                  `drawer__nav-link ${isActive ? 'drawer__nav-link--active' : ''}`
+                }
+                end={link.path === '/'}
+              >
+                {IconComponent && <IconComponent size={18} />}
+                <span>{t(link.labelKey)}</span>
+              </NavLink>
+            );
+          })}
+
+          {/* 10. Complain Link */}
+          <NavLink
+            to="/complaints"
+            onClick={onClose}
+            className={({ isActive }) =>
+              `drawer__nav-link drawer__nav-link--complaint ${isActive ? 'drawer__nav-link--active' : ''}`
+            }
+          >
+            <MessageSquareWarning size={18} />
+            <span>{t('nav.complain', 'Complain')}</span>
+          </NavLink>
+        </div>
+
+        <div className="drawer__divider" />
+
+        {/* Controls */}
+        <div className="drawer__controls drawer__controls--lang">
+          <span className="drawer__controls-label">{t('common.language')}</span>
+          <LanguageSwitcher variant="full" />
+        </div>
+
+        <div className="drawer__controls drawer__controls--theme">
+          <span className="drawer__controls-label">{t('common.theme')}</span>
+          <ThemeToggle />
+        </div>
       </nav>
     </>
   );

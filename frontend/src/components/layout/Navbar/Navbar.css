@@ -645,19 +645,9 @@
 .drawer__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding-bottom: var(--space-3);
+  justify-content: flex-end;
+  padding: 0;
   margin-bottom: var(--space-3);
-  border-bottom: 1px solid hsla(0, 0%, 100%, 0.1);
-}
-
-.drawer__header-title {
-  font-family: var(--font-heading);
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: hsla(0, 0%, 100%, 0.6);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
 }
 
 .drawer__close-btn {
@@ -679,7 +669,88 @@
   color: #ffffff;
 }
 
-/* Drawer User Card */
+/* Top Actions: Login / Student Profile & Fee Portal */
+.drawer__top-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+/* ---------- Mobile Drawer Login Option ---------- */
+.drawer__login-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  min-height: 48px;
+  background: hsla(220, 45%, 15%, 0.85);
+  border: 1px solid hsla(42, 78%, 55%, 0.35);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  text-align: left;
+  transition: all var(--transition-fast);
+  color: var(--color-text-on-dark);
+}
+
+.drawer__login-btn:hover {
+  background: hsla(220, 45%, 18%, 0.95);
+  border-color: var(--color-accent);
+}
+
+.drawer__login-btn:active {
+  transform: scale(0.99);
+}
+
+.drawer__login-btn-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.drawer__login-btn-icon {
+  color: var(--color-accent);
+  flex-shrink: 0;
+}
+
+.drawer__login-btn-text {
+  font-family: var(--font-heading);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.drawer__login-btn-arrow {
+  color: var(--color-accent);
+  flex-shrink: 0;
+  transition: transform var(--transition-fast);
+}
+
+.drawer__login-btn:hover .drawer__login-btn-arrow {
+  transform: translateX(2px);
+}
+
+[data-theme="dark"] .drawer__login-btn {
+  background: hsla(220, 40%, 10%, 0.9);
+}
+
+/* Drawer User Card (Admin / Teacher) */
+.drawer__user-card-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.drawer__user-card-wrapper .drawer__user-card {
+  margin-bottom: 0;
+}
+
+.drawer__user-logout-btn {
+  margin-top: var(--space-1);
+}
+
 .drawer__user-card {
   display: flex;
   align-items: center;
