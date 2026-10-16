@@ -532,13 +532,38 @@
   padding: 14px;
 }
 
+.cfm-alloc-preview__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
 .cfm-alloc-preview__title {
   font-size: 0.8rem;
   font-weight: 700;
   color: var(--text-secondary, #374151);
-  margin: 0 0 10px;
+  margin: 0;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+}
+
+.cfm-alloc-mode-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #1d4ed8;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  letter-spacing: 0.01em;
+}
+
+[data-theme="dark"] .cfm-alloc-mode-badge {
+  color: #93c5fd;
+  background: rgba(37, 99, 235, 0.2);
+  border-color: rgba(59, 130, 246, 0.4);
 }
 
 .cfm-alloc-table {

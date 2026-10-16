@@ -165,7 +165,7 @@ export interface CreatePaymentInput {
   autoGenerateReceipt?: boolean;
   transactionReference?: string;
   notes?: string;
-  allocations: Array<{
+  allocations?: Array<{
     componentId?: string;
     billingMonth?: number;
     billingYear?: number;

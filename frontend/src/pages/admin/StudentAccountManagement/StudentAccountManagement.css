@@ -236,6 +236,30 @@
   font-family: 'Courier New', monospace;
 }
 
+/* Address column */
+.sam-address-cell {
+  max-width: 220px;
+  min-width: 140px;
+}
+
+.sam-address-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.35;
+  color: var(--color-text-primary);
+  font-size: 0.82rem;
+  word-break: break-word;
+}
+
+.sam-address-empty {
+  color: var(--color-text-secondary);
+  font-style: italic;
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+
 /* Status badge */
 .sam-status {
   display: inline-flex;

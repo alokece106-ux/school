@@ -123,6 +123,8 @@ import type {
   ClassFeeMetric,
   MonthFeeMetric,
   MonthStatusType,
+  PaymentMode,
+  AllocationCategory,
 } from '../types/feeTypes.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -283,6 +285,25 @@ function getMigrationStore(): CachedDataStore {
   return cachedStore;
 }
 
+let lastAllocatedSequence = 0;
+let sequenceMutex: Promise<any> = Promise.resolve();
+let dbSyncPromise: Promise<void> | null = null;
+
+async function acquireSequenceLock<T>(fn: () => Promise<T>): Promise<T> {
+  let release: () => void;
+  const currentLock = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const previousLock = sequenceMutex;
+  sequenceMutex = currentLock;
+  await previousLock;
+  try {
+    return await fn();
+  } finally {
+    release!();
+  }
+}
+
 export class FeeService {
   /**
    * Helper: Build student summary object from student record
@@ -361,9 +382,143 @@ export class FeeService {
   }
 
   /**
+   * Synchronize Supabase database payments and allocations into in-memory migration store.
+   * Ensures receipts created in past server sessions (or by concurrent workers) are reflected
+   * in store.payments, student profiles, and sequential receipt generator.
+   */
+  static async syncDatabasePaymentsToStore(): Promise<void> {
+    if (!isSupabaseConfigured) return;
+    try {
+      const store = getMigrationStore();
+      const { data: dbPayments, error } = await supabase
+        .from('fee_payments')
+        .select(`
+          id,
+          receipt_number,
+          student_id,
+          amount,
+          payment_date,
+          payment_mode,
+          transaction_reference,
+          notes,
+          status,
+          created_at,
+          students ( admission_number, full_name ),
+          payment_allocations (
+            id,
+            for_month,
+            amount,
+            allocation_type,
+            component_id,
+            created_at
+          )
+        `)
+        .order('created_at', { ascending: true });
+
+      if (error || !dbPayments) return;
+
+      for (const dp of dbPayments) {
+        if (!dp.receipt_number) continue;
+        const receiptUpper = dp.receipt_number.toUpperCase();
+        const match = receiptUpper.match(/RCP-(\d+)$/i);
+        if (match) {
+          const seq = parseInt(match[1], 10);
+          if (seq > lastAllocatedSequence) {
+            lastAllocatedSequence = seq;
+          }
+        }
+
+        const existingIndex = store.payments.findIndex(
+          (p) => p.payment_id === dp.id || p.receipt_number.toUpperCase() === receiptUpper
+        );
+
+        if (existingIndex >= 0) {
+          store.payments[existingIndex].receipt_number = dp.receipt_number;
+          continue;
+        }
+
+        const studentData = (Array.isArray(dp.students) ? dp.students[0] : dp.students) as any;
+        const student =
+          store.studentMap.get(dp.student_id) ||
+          (studentData?.admission_number
+            ? store.studentByAdmMap.get(String(studentData.admission_number).trim().toUpperCase())
+            : null);
+
+        const studentId = student?.student_id || dp.student_id;
+        const admNo = student?.admission_number || studentData?.admission_number || '';
+        const sName = student?.student_name || studentData?.full_name || '';
+
+        const expPayment: ExportPayment = {
+          payment_id: dp.id,
+          student_id: studentId,
+          admission_number: admNo,
+          student_name: sName,
+          payment_date: dp.payment_date,
+          amount_paid: Number(dp.amount).toFixed(2),
+          old_fee_amount: '0.00',
+          admission_fee_amount: '0.00',
+          payment_mode: dp.payment_mode as PaymentMode,
+          receipt_number: dp.receipt_number,
+          original_receipt_number: dp.receipt_number,
+          transaction_reference_no: dp.transaction_reference || '',
+          academic_session_id: '2026-27',
+          payment_status: dp.status || 'completed',
+          remarks: dp.notes || '',
+          created_by: 'admin',
+          created_at: dp.created_at || new Date().toISOString(),
+          updated_at: dp.created_at || new Date().toISOString(),
+        };
+
+        store.payments.push(expPayment);
+        const sPayList = store.paymentsByStudent.get(studentId) || [];
+        sPayList.push(expPayment);
+        store.paymentsByStudent.set(studentId, sPayList);
+
+        const rawDbAllocs = Array.isArray(dp.payment_allocations) ? dp.payment_allocations : [];
+        const expAllocs: ExportAllocation[] = rawDbAllocs.map((da: any, idx: number) => ({
+          allocation_id: da.id || `db_alloc_${dp.id}_${idx}`,
+          payment_id: dp.id,
+          student_id: studentId,
+          billing_month: da.for_month ? String(da.for_month) : '',
+          billing_year: '2026',
+          allocated_amount: Number(da.amount).toFixed(2),
+          allocation_type: da.allocation_type === 'fee' ? 'monthly_fee' : (da.allocation_type || 'monthly_fee'),
+          fee_component_id: da.component_id || 'monthly_fee',
+          academic_session_id: '2026-27',
+          created_at: da.created_at || new Date().toISOString(),
+          updated_at: da.created_at || new Date().toISOString(),
+        }));
+
+        store.allocations.push(...expAllocs);
+        store.allocationsByPayment.set(dp.id, expAllocs);
+        const sAllocList = store.allocationsByStudent.get(studentId) || [];
+        sAllocList.push(...expAllocs);
+        store.allocationsByStudent.set(studentId, sAllocList);
+      }
+    } catch (syncErr) {
+      console.warn('[FeeService] Sync from database failed:', syncErr);
+    }
+  }
+
+  /**
+   * Ensures database payments and receipts are loaded into store before servicing reads/writes.
+   */
+  static async ensureDatabaseSynced(): Promise<void> {
+    if (!isSupabaseConfigured) return;
+    if (!dbSyncPromise) {
+      dbSyncPromise = this.syncDatabasePaymentsToStore().catch((err) => {
+        console.warn('[FeeService] ensureDatabaseSynced error:', err);
+        dbSyncPromise = null;
+      });
+    }
+    await dbSyncPromise;
+  }
+
+  /**
    * 1. Search students with pagination & filters
    */
   static async searchStudents(filters: StudentFeeListFilters = {}) {
+    await this.ensureDatabaseSynced();
     const store = getMigrationStore();
     let result = store.students.map((s) => this.computeStudentSummary(s, store));
 
@@ -413,6 +568,7 @@ export class FeeService {
     data?: StudentFeeProfile;
     error?: string;
   }> {
+    await this.ensureDatabaseSynced();
     const store = getMigrationStore();
     const query = studentIdOrAdm.trim().toUpperCase();
     let student = store.studentMap.get(studentIdOrAdm) || store.studentByAdmMap.get(query);
@@ -789,6 +945,7 @@ export class FeeService {
     data?: FeePaymentRecord;
     error?: string;
   }> {
+    await this.ensureDatabaseSynced();
     const store = getMigrationStore();
     const query = paymentIdOrReceipt.trim().toUpperCase();
 
@@ -813,6 +970,7 @@ export class FeeService {
     success: boolean;
     data: FeeDashboardMetrics;
   }> {
+    await this.ensureDatabaseSynced();
     const store = getMigrationStore();
     const students = store.students.map((s) => this.computeStudentSummary(s, store));
 
@@ -961,6 +1119,7 @@ export class FeeService {
     total: number;
     data: DefaulterRecord[];
   }> {
+    await this.ensureDatabaseSynced();
     const store = getMigrationStore();
     const students = store.students.map((s) => this.computeStudentSummary(s, store));
 
@@ -1009,13 +1168,12 @@ export class FeeService {
   }
 
   /**
-   * 6. Generate the next sequential receipt number (RCP-XXXXXX pattern)
-   * Scans all existing payments for RCP-\d+ patterns, finds max, increments.
-   * This runs synchronously within a single event-loop tick to ensure atomicity.
+   * Helper: Determine the authoritative maximum receipt sequence across both
+   * in-memory store and live Supabase database.
    */
-  static generateNextReceiptNumber(): string {
+  static async getAuthoritativeMaxReceiptSeq(): Promise<number> {
     const store = getMigrationStore();
-    let maxSeq = 0;
+    let maxSeq = lastAllocatedSequence;
 
     for (const p of store.payments) {
       const match = p.receipt_number.match(/RCP-(\d+)$/i);
@@ -1025,8 +1183,147 @@ export class FeeService {
       }
     }
 
-    const next = maxSeq + 1;
-    return `RCP-${String(next).padStart(6, '0')}`;
+    if (isSupabaseConfigured) {
+      try {
+        const { data, error } = await supabase
+          .from('fee_payments')
+          .select('receipt_number')
+          .order('receipt_number', { ascending: false })
+          .limit(50);
+
+        if (!error && data && Array.isArray(data)) {
+          for (const row of data) {
+            if (row.receipt_number) {
+              const match = row.receipt_number.match(/RCP-(\d+)$/i);
+              if (match) {
+                const seq = parseInt(match[1], 10);
+                if (seq > maxSeq) maxSeq = seq;
+              }
+            }
+          }
+        }
+      } catch (dbErr) {
+        console.warn('[FeeService] Failed to query max receipt from Supabase:', dbErr);
+      }
+    }
+
+    if (maxSeq > lastAllocatedSequence) {
+      lastAllocatedSequence = maxSeq;
+    }
+    return maxSeq;
+  }
+
+  /**
+   * 6. Generate the next sequential receipt number (RCP-XXXXXX pattern)
+   * Scans authoritative database and in-memory store, uses mutex lock to prevent
+   * concurrency races, and guarantees safe unique sequences.
+   */
+  static async generateNextReceiptNumber(): Promise<string> {
+    return acquireSequenceLock(async () => {
+      await this.ensureDatabaseSynced();
+      const maxSeq = await this.getAuthoritativeMaxReceiptSeq();
+      const nextSeq = Math.max(maxSeq + 1, lastAllocatedSequence + 1);
+      lastAllocatedSequence = nextSeq;
+      return `RCP-${String(nextSeq).padStart(6, '0')}`;
+    });
+  }
+
+  /**
+   * Synchronous receipt generator fallback for synchronous callers.
+   */
+  static generateNextReceiptNumberSync(): string {
+    const store = getMigrationStore();
+    let maxSeq = lastAllocatedSequence;
+    for (const p of store.payments) {
+      const match = p.receipt_number.match(/RCP-(\d+)$/i);
+      if (match) {
+        const seq = parseInt(match[1], 10);
+        if (seq > maxSeq) maxSeq = seq;
+      }
+    }
+    const nextSeq = Math.max(maxSeq + 1, lastAllocatedSequence + 1);
+    lastAllocatedSequence = nextSeq;
+    return `RCP-${String(nextSeq).padStart(6, '0')}`;
+  }
+
+  /**
+   * Auto-allocate payment amount across student's outstanding monthly dues
+   * in academic order (April to March), assigning any remaining balance to advance credit.
+   */
+  static computeAutoAllocations(
+    studentId: string,
+    amount: number
+  ): Array<{
+    billingMonth?: number;
+    billingYear?: number;
+    amount: number;
+    allocationType: AllocationCategory;
+    notes?: string;
+  }> {
+    const store = getMigrationStore();
+    const student = store.studentMap.get(studentId);
+    if (!student) return [];
+
+    const startBillingIdx = getBillingStartMonthIndex(student.date_of_admission);
+    const rawAllocations = store.allocationsByStudent.get(student.student_id) || [];
+    const assignment = store.assignmentMap.get(student.student_id);
+    const structure = assignment ? store.structureMap.get(assignment.fee_structure_id) : null;
+    const monthlyTuition = structure ? parseFloat(structure.monthly_fee) || 0 : 0;
+    const baseYear = 2026;
+
+    let remaining = amount;
+    const result: Array<{
+      billingMonth?: number;
+      billingYear?: number;
+      amount: number;
+      allocationType: AllocationCategory;
+      notes?: string;
+    }> = [];
+
+    for (let mIdx = 0; mIdx < ACADEMIC_MONTHS.length; mIdx++) {
+      if (remaining <= 0) break;
+      const m = ACADEMIC_MONTHS[mIdx];
+      const isBeforeAdmission = mIdx < startBillingIdx;
+      if (isBeforeAdmission) continue;
+
+      const billingYear = baseYear + m.yearOffset;
+      const monthAllocations = rawAllocations.filter(
+        (a) =>
+          a.allocation_type === 'monthly_fee' &&
+          parseInt(a.billing_month, 10) === m.num &&
+          (parseInt(a.billing_year, 10) === billingYear || !a.billing_year)
+      );
+
+      const paidForMonth = monthAllocations.reduce(
+        (sum, a) => sum + (parseFloat(a.allocated_amount) || 0),
+        0
+      );
+      const expected = monthlyTuition;
+      const due = Math.max(0, expected - paidForMonth);
+
+      if (due > 0) {
+        const alloc = Math.min(due, remaining);
+        const roundedAlloc = Math.round(alloc * 100) / 100;
+        result.push({
+          billingMonth: m.num,
+          billingYear,
+          amount: roundedAlloc,
+          allocationType: 'monthly_fee',
+        });
+        remaining -= roundedAlloc;
+      }
+    }
+
+    const remainingAdvance = Math.round(remaining * 100) / 100;
+    if (remainingAdvance > 0.01) {
+      result.push({
+        amount: remainingAdvance,
+        allocationType: 'advance',
+        notes: 'Advance credit payment',
+      });
+    }
+
+    return result;
   }
 
   /**
@@ -1037,6 +1334,7 @@ export class FeeService {
     data?: FeePaymentRecord;
     error?: string;
   }> {
+    await this.ensureDatabaseSynced();
     const store = getMigrationStore();
     const student = store.studentMap.get(input.studentId);
 
@@ -1044,32 +1342,45 @@ export class FeeService {
       return { success: false, error: 'Student record not found.' };
     }
 
-    // 1. Auto-generate or use provided receipt number
-    const receiptNum = (input.receiptNumber && input.receiptNumber.trim())
-      ? input.receiptNumber.trim()
-      : this.generateNextReceiptNumber();
-
-    // 2. Validate receipt number is unique
-    const existing = store.payments.find(
-      (p) => p.receipt_number.toUpperCase() === receiptNum.toUpperCase()
-    );
-    if (existing) {
-      // If auto-generated, this would be a concurrency bug — generate a fallback with timestamp
-      const fallback = `RCP-${Date.now().toString().slice(-6)}-${Math.floor(Math.random() * 1000)}`;
-      const existingFallback = store.payments.find(
-        (p) => p.receipt_number.toUpperCase() === fallback.toUpperCase()
+    // 1. Idempotency Guard: prevent duplicate payments on retries
+    if (input.transactionReference && input.transactionReference.trim()) {
+      const txRef = input.transactionReference.trim();
+      const existingByRef = store.payments.find(
+        (p) => p.student_id === student.student_id && p.transaction_reference_no === txRef
       );
-      if (existingFallback) {
-        return { success: false, error: `Unable to generate a unique receipt number. Please retry.` };
+      if (existingByRef) {
+        return {
+          success: true,
+          data: this.formatPaymentRecord(existingByRef, store),
+        };
       }
-      // Use fallback but warn
-      console.warn(`[FeeService] Receipt collision on ${receiptNum}, using fallback ${fallback}`);
     }
 
-    const finalReceiptNum = existing ? `RCP-${Date.now().toString().slice(-6)}-X` : receiptNum;
+    // Secondary Idempotency Guard: identical payment within last 15 seconds
+    const recentDuplicate = store.payments.find((p) => {
+      if (p.student_id !== student.student_id) return false;
+      if (Math.abs(parseFloat(p.amount_paid) - input.amount) > 0.01) return false;
+      if (p.payment_mode !== input.paymentMode) return false;
+      if (p.payment_date !== (input.paymentDate || new Date().toISOString().split('T')[0])) return false;
+      if (!p.created_at) return false;
+      const ageMs = Date.now() - new Date(p.created_at).getTime();
+      return ageMs >= 0 && ageMs < 15000;
+    });
+    if (recentDuplicate) {
+      return {
+        success: true,
+        data: this.formatPaymentRecord(recentDuplicate, store),
+      };
+    }
+
+    // 2. Resolve allocations (auto-allocate if none provided or empty)
+    let allocations = input.allocations;
+    if (!allocations || allocations.length === 0) {
+      allocations = this.computeAutoAllocations(student.student_id, input.amount);
+    }
 
     // 3. Validate allocations sum equals total amount
-    const allocSum = input.allocations.reduce((sum, a) => sum + a.amount, 0);
+    const allocSum = allocations.reduce((sum, a) => sum + a.amount, 0);
     if (Math.abs(allocSum - input.amount) > 0.01) {
       return {
         success: false,
@@ -1077,22 +1388,24 @@ export class FeeService {
       };
     }
 
-    // 4. Generate stable payment ID
-    const newPaymentId = `pay_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
     const newPaymentDate = input.paymentDate || new Date().toISOString().split('T')[0];
+    const isManualReceipt = Boolean(
+      input.receiptNumber && input.receiptNumber.trim() && !input.autoGenerateReceipt
+    );
 
-    // 5. Attempt Persistent Supabase Transaction if Configured
+    // 4. Resolve Database Context (Student & Active Session) if configured
+    let dbStudent: any = null;
+    let activeSessionId: string | null = null;
+
     if (isSupabaseConfigured) {
       try {
-        // Resolve student in database
-        const { data: dbStudent } = await supabase
+        const { data: foundStudent } = await supabase
           .from('students')
           .select('id, admission_number')
           .or(`id.eq.${student.student_id},admission_number.eq.${student.admission_number}`)
           .maybeSingle();
+        dbStudent = foundStudent;
 
-        // Resolve academic session
-        let activeSessionId: string | null = null;
         const { data: activeSession } = await supabase
           .from('academic_sessions')
           .select('id')
@@ -1110,81 +1423,135 @@ export class FeeService {
             .maybeSingle();
           activeSessionId = anySession?.id || null;
         }
-
-        // Check for receipt uniqueness in database
-        const { data: existingDbPayment } = await supabase
-          .from('fee_payments')
-          .select('id')
-          .eq('receipt_number', finalReceiptNum)
-          .maybeSingle();
-
-        if (existingDbPayment) {
-          return {
-            success: false,
-            error: `Receipt number '${finalReceiptNum}' is already registered in database.`,
-          };
-        }
-
-        if (dbStudent && activeSessionId) {
-          // Insert payment record
-          const { data: dbPayment, error: payError } = await supabase
-            .from('fee_payments')
-            .insert({
-              receipt_number: finalReceiptNum,
-              student_id: dbStudent.id,
-              session_id: activeSessionId,
-              amount: input.amount,
-              payment_date: newPaymentDate,
-              payment_mode: input.paymentMode,
-              transaction_reference: input.transactionReference || null,
-              notes: input.notes || null,
-              status: 'completed',
-            })
-            .select('id')
-            .single();
-
-          if (payError) {
-            console.error('[FeeService] Supabase payment insert error:', payError.message);
-            if (process.env.NODE_ENV === 'production') {
-              return { success: false, error: `Database error recording payment: ${payError.message}` };
-            }
-          } else if (dbPayment) {
-            // Insert allocation records
-            const allocationsToInsert = input.allocations.map((a) => ({
-              payment_id: dbPayment.id,
-              session_id: activeSessionId,
-              for_month: a.billingMonth || null,
-              amount: a.amount,
-              allocation_type: a.allocationType === 'monthly_fee' ? 'fee' : a.allocationType,
-              notes: null,
-            }));
-
-            const { error: allocError } = await supabase
-              .from('payment_allocations')
-              .insert(allocationsToInsert);
-
-            if (allocError) {
-              console.error('[FeeService] Supabase allocation insert error:', allocError.message);
-              // Rollback inserted payment to maintain ledger integrity
-              await supabase.from('fee_payments').delete().eq('id', dbPayment.id);
-              return {
-                success: false,
-                error: `Database error recording payment allocations: ${allocError.message}`,
-              };
-            }
-          }
-        }
       } catch (err: any) {
-        console.error('[FeeService] Unexpected database error during payment:', err);
-        if (process.env.NODE_ENV === 'production') {
-          return { success: false, error: `Payment transaction failed: ${err.message}` };
-        }
+        console.error('[FeeService] Supabase context lookup error:', err);
       }
     } else if (process.env.NODE_ENV === 'production') {
       return {
         success: false,
         error: 'Database service is not configured. Fee payments cannot be accepted in production.',
       };
+    }
+
+    // 5. Atomic persistence with collision retry loop
+    const MAX_ATTEMPTS = 5;
+    let attempt = 0;
+    let finalReceiptNum = '';
+    let dbPaymentId: string | null = null;
+    let newPaymentId = `pay_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+
+    while (attempt < MAX_ATTEMPTS) {
+      attempt++;
+
+      if (isManualReceipt) {
+        finalReceiptNum = input.receiptNumber!.trim();
+        const existingInStore = store.payments.find(
+          (p) => p.receipt_number.toUpperCase() === finalReceiptNum.toUpperCase()
+        );
+        if (existingInStore) {
+          return {
+            success: false,
+            error: `Receipt number '${finalReceiptNum}' is already registered in database.`,
+          };
+        }
+        if (isSupabaseConfigured) {
+          const { data: dbExisting } = await supabase
+            .from('fee_payments')
+            .select('id')
+            .eq('receipt_number', finalReceiptNum)
+            .maybeSingle();
+          if (dbExisting) {
+            return {
+              success: false,
+              error: `Receipt number '${finalReceiptNum}' is already registered in database.`,
+            };
+          }
+        }
+      } else {
+        finalReceiptNum = await this.generateNextReceiptNumber();
+        if (store.payments.some((p) => p.receipt_number.toUpperCase() === finalReceiptNum.toUpperCase())) {
+          continue;
+        }
+      }
+
+      if (isSupabaseConfigured && dbStudent && activeSessionId) {
+        const { data: dbExisting } = await supabase
+          .from('fee_payments')
+          .select('id')
+          .eq('receipt_number', finalReceiptNum)
+          .maybeSingle();
+
+        if (dbExisting) {
+          if (isManualReceipt) {
+            return {
+              success: false,
+              error: `Receipt number '${finalReceiptNum}' is already registered in database.`,
+            };
+          }
+          continue;
+        }
+
+        const { data: insertedPayment, error: payError } = await supabase
+          .from('fee_payments')
+          .insert({
+            receipt_number: finalReceiptNum,
+            student_id: dbStudent.id,
+            session_id: activeSessionId,
+            amount: input.amount,
+            payment_date: newPaymentDate,
+            payment_mode: input.paymentMode,
+            transaction_reference: input.transactionReference || null,
+            notes: input.notes || null,
+            status: 'completed',
+          })
+          .select('id')
+          .single();
+
+        if (payError) {
+          const isUniqueViolation =
+            payError.code === '23505' ||
+            payError.message?.toLowerCase().includes('duplicate') ||
+            payError.message?.toLowerCase().includes('unique');
+
+          if (isUniqueViolation && !isManualReceipt && attempt < MAX_ATTEMPTS) {
+            console.warn(`[FeeService] Collision on ${finalReceiptNum}, retrying attempt ${attempt}...`);
+            continue;
+          }
+          return { success: false, error: `Database error recording payment: ${payError.message}` };
+        }
+
+        dbPaymentId = insertedPayment?.id || null;
+        if (dbPaymentId) {
+          newPaymentId = dbPaymentId;
+          const allocationsToInsert = allocations.map((a) => ({
+            payment_id: dbPaymentId,
+            session_id: activeSessionId,
+            for_month: a.billingMonth || null,
+            amount: a.amount,
+            allocation_type: a.allocationType === 'monthly_fee' ? 'fee' : a.allocationType,
+            notes: a.notes || null,
+          }));
+
+          const { error: allocError } = await supabase
+            .from('payment_allocations')
+            .insert(allocationsToInsert);
+
+          if (allocError) {
+            console.error('[FeeService] Supabase allocation insert error:', allocError.message);
+            await supabase.from('fee_payments').delete().eq('id', dbPaymentId);
+            return {
+              success: false,
+              error: `Database error recording payment allocations: ${allocError.message}`,
+            };
+          }
+        }
+      }
+
+      break;
+    }
+
+    if (!finalReceiptNum) {
+      return { success: false, error: 'Unable to generate a unique receipt number. Please retry.' };
     }
 
     // 6. Update in-memory cache to keep read views synchronized
@@ -1209,7 +1576,7 @@ export class FeeService {
       updated_at: new Date().toISOString(),
     };
 
-    const newAllocations: ExportAllocation[] = input.allocations.map((a, idx) => ({
+    const newAllocations: ExportAllocation[] = allocations.map((a, idx) => ({
       allocation_id: `alloc_${Date.now()}_${idx}`,
       payment_id: newPaymentId,
       student_id: student.student_id,

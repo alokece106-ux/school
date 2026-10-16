@@ -48,6 +48,7 @@ interface StudentAccountRow {
   section: string;
   userId: string | null;
   isActive: boolean | null;
+  address: string | null;
 }
 
 interface BulkResult {
@@ -277,6 +278,7 @@ export function StudentAccountManagement() {
           section: currentEnrollment?.sections?.name ?? '—',
           userId: s.user_id || null,
           isActive: s.is_active,
+          address: s.address && String(s.address).trim() ? String(s.address).trim() : null,
         };
       });
 
@@ -794,8 +796,9 @@ export function StudentAccountManagement() {
                 <th>Student</th>
                 <th>Class</th>
                 <th>Mobile</th>
-                <th>Account Status</th>
+                <th>Address</th>
                 <th>Actions</th>
+                <th>Account Status</th>
               </tr>
             </thead>
             <tbody>
@@ -812,20 +815,13 @@ export function StudentAccountManagement() {
                     </td>
                     <td>{row.className}-{row.section}</td>
                     <td>{row.contactPhone || <span style={{ color: 'var(--color-text-secondary)', fontStyle: 'italic' }}>—</span>}</td>
-                    <td>
-                      <StatusBadge status={status} />
-                      {msg && (
-                        <div
-                          style={{
-                            fontSize: '0.72rem',
-                            marginTop: '0.3rem',
-                            color: msg.ok ? 'hsl(142,60%,38%)' : 'hsl(0,65%,50%)',
-                            lineHeight: 1.4,
-                            maxWidth: '200px',
-                          }}
-                        >
-                          {msg.msg}
-                        </div>
+                    <td className="sam-address-cell">
+                      {row.address ? (
+                        <span className="sam-address-text" title={row.address}>
+                          {row.address}
+                        </span>
+                      ) : (
+                        <span className="sam-address-empty">Not added</span>
                       )}
                     </td>
                     <td>
@@ -901,6 +897,22 @@ export function StudentAccountManagement() {
                           </span>
                         )}
                       </div>
+                    </td>
+                    <td>
+                      <StatusBadge status={status} />
+                      {msg && (
+                        <div
+                          style={{
+                            fontSize: '0.72rem',
+                            marginTop: '0.3rem',
+                            color: msg.ok ? 'hsl(142,60%,38%)' : 'hsl(0,65%,50%)',
+                            lineHeight: 1.4,
+                            maxWidth: '200px',
+                          }}
+                        >
+                          {msg.msg}
+                        </div>
+                      )}
                     </td>
                   </tr>
                 );

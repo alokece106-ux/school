@@ -139,24 +139,37 @@ export function CollectFeeModal({ onClose, onSuccess }: CollectFeeModalProps) {
     });
   };
 
+  const isManualMode = selectedMonths.size === 0;
   const selectedMonthList = pendingMonths.filter((m) => selectedMonths.has(mkKey(m)));
+  const targetMonths = isManualMode ? pendingMonths : selectedMonthList;
+  const targetTotal = targetMonths.reduce((sum, m) => sum + m.dueAmount, 0);
   const selectedTotal = selectedMonthList.reduce((sum, m) => sum + m.dueAmount, 0);
   const payAmount = parseFloat(paymentAmount) || 0;
-  const allocations = computeAllocations(selectedMonthList, payAmount);
-  const amountDiff = payAmount - selectedTotal;
-  const isOverpay = amountDiff > 0.01;
-  const isUnderpay = amountDiff < -0.01 && selectedMonthList.length > 0;
+
+  const allocations = computeAllocations(targetMonths, payAmount);
+  const allocatedFeeTotal = allocations.reduce((sum, a) => sum + a.allocatedAmount, 0);
+  const advanceAmount = Math.max(0, Math.round((payAmount - allocatedFeeTotal) * 100) / 100);
+  const isOverpay = advanceAmount > 0.01;
+  const isUnderpay = !isManualMode && (payAmount - targetTotal) < -0.01 && targetMonths.length > 0;
+  const remainingDueAfterPay = isManualMode
+    ? Math.max(0, Math.round((targetTotal - payAmount) * 100) / 100)
+    : 0;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
     if (!selectedStudent || !profile) return;
-    if (payAmount <= 0) { setSubmitError('Please enter a valid payment amount greater than ₹0.'); return; }
-    if (selectedMonths.size === 0) { setSubmitError('Please select at least one pending month.'); return; }
+    if (payAmount <= 0) {
+      setSubmitError('Please enter a valid payment amount greater than ₹0.');
+      return;
+    }
 
     const allocationItems: Array<{
-      billingMonth?: number; billingYear?: number; amount: number;
-      allocationType: 'monthly_fee' | 'advance'; notes?: string;
+      billingMonth?: number;
+      billingYear?: number;
+      amount: number;
+      allocationType: 'monthly_fee' | 'advance';
+      notes?: string;
     }> = [];
 
     let usedTotal = 0;
@@ -173,7 +186,11 @@ export function CollectFeeModal({ onClose, onSuccess }: CollectFeeModalProps) {
     }
     const remainingForAdvance = Math.round((payAmount - usedTotal) * 100) / 100;
     if (remainingForAdvance > 0.01) {
-      allocationItems.push({ amount: remainingForAdvance, allocationType: 'advance', notes: 'Advance payment' });
+      allocationItems.push({
+        amount: remainingForAdvance,
+        allocationType: 'advance',
+        notes: isManualMode ? 'Advance payment (manual collection)' : 'Advance payment',
+      });
       usedTotal += remainingForAdvance;
     }
     const drift = Math.round((payAmount - usedTotal) * 100) / 100;
@@ -184,12 +201,14 @@ export function CollectFeeModal({ onClose, onSuccess }: CollectFeeModalProps) {
 
     setIsSubmitting(true);
     try {
+      const clientTxRef = `col_${selectedStudent.studentId.slice(0, 8)}_${Date.now()}`;
       const result = await FeeService.recordPayment({
         studentId: selectedStudent.studentId,
         amount: payAmount,
         paymentDate: paymentDate || new Date().toISOString().split('T')[0],
         paymentMode,
         autoGenerateReceipt: true,
+        transactionReference: clientTxRef,
         notes: paymentNotes.trim() || undefined,
         allocations: allocationItems,
       });
@@ -198,7 +217,9 @@ export function CollectFeeModal({ onClose, onSuccess }: CollectFeeModalProps) {
       onSuccess(result);
     } catch (err: any) {
       setSubmitError(err.message || 'Failed to record payment. Please try again.');
-    } finally { setIsSubmitting(false); }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -311,7 +332,7 @@ export function CollectFeeModal({ onClose, onSuccess }: CollectFeeModalProps) {
                 <div className="cfm-section">
                   <div className="cfm-section-header">
                     <h3 className="cfm-section-title"><Calendar size={15} />Month-wise Pending Fee</h3>
-                    <span className="cfm-section-hint">Select months to pay — multiple selections allowed</span>
+                    <span className="cfm-section-hint">Select months to pay, or enter an amount below for auto-allocation</span>
                   </div>
                   {pendingMonths.length === 0 ? (
                     <div className="cfm-empty"><CheckCircle2 size={32} /><p>All monthly fees are fully paid</p></div>
@@ -350,7 +371,11 @@ export function CollectFeeModal({ onClose, onSuccess }: CollectFeeModalProps) {
                     <div className="cfm-form-group cfm-form-group--full">
                       <label className="cfm-label" htmlFor="cfm-amount">
                         Payment Amount <span className="cfm-required">*</span>
-                        {selectedMonths.size > 0 && <span className="cfm-label-hint">Selected: ₹{selectedTotal.toLocaleString('en-IN')}</span>}
+                        {selectedMonths.size > 0 ? (
+                          <span className="cfm-label-hint">Selected: ₹{selectedTotal.toLocaleString('en-IN')}</span>
+                        ) : (
+                          <span className="cfm-label-hint">Manual collection (auto-allocates across pending dues)</span>
+                        )}
                       </label>
                       <div className="cfm-amount-wrap">
                         <span className="cfm-amount-prefix">₹</span>
@@ -358,8 +383,21 @@ export function CollectFeeModal({ onClose, onSuccess }: CollectFeeModalProps) {
                           placeholder="Enter payment amount" value={paymentAmount}
                           onChange={(e) => setPaymentAmount(e.target.value)} required />
                       </div>
-                      {isOverpay && <p className="cfm-field-note cfm-field-note--info">₹{amountDiff.toFixed(0)} excess → recorded as advance credit</p>}
-                      {isUnderpay && <p className="cfm-field-note cfm-field-note--warn">Partial payment → ₹{Math.abs(amountDiff).toFixed(0)} will remain outstanding</p>}
+                      {isOverpay && (
+                        <p className="cfm-field-note cfm-field-note--info">
+                          ₹{advanceAmount.toFixed(0)} excess → recorded as advance credit
+                        </p>
+                      )}
+                      {isUnderpay && (
+                        <p className="cfm-field-note cfm-field-note--warn">
+                          Partial payment → ₹{Math.abs(payAmount - targetTotal).toFixed(0)} will remain outstanding
+                        </p>
+                      )}
+                      {isManualMode && remainingDueAfterPay > 0 && payAmount > 0 && (
+                        <p className="cfm-field-note cfm-field-note--warn">
+                          Partial payment → ₹{remainingDueAfterPay.toFixed(0)} will remain outstanding across pending months
+                        </p>
+                      )}
                     </div>
 
                     <div className="cfm-form-group">
@@ -387,31 +425,38 @@ export function CollectFeeModal({ onClose, onSuccess }: CollectFeeModalProps) {
                   </div>
 
                   {/* Allocation preview */}
-                  {selectedMonths.size > 0 && payAmount > 0 && (
+                  {payAmount > 0 && (
                     <div className="cfm-alloc-preview">
-                      <h4 className="cfm-alloc-preview__title">Allocation Preview</h4>
+                      <div className="cfm-alloc-preview__header">
+                        <h4 className="cfm-alloc-preview__title">Allocation Preview</h4>
+                        {isManualMode && (
+                          <span className="cfm-alloc-mode-badge">Auto-allocated across pending dues</span>
+                        )}
+                      </div>
                       <table className="cfm-alloc-table">
                         <thead><tr><th>Month</th><th>Outstanding</th><th>Will Pay</th></tr></thead>
                         <tbody>
-                          {allocations.map(({ month, allocatedAmount }) => (
-                            <tr key={mkKey(month)} className={allocatedAmount === 0 ? 'cfm-alloc-row--zero' : ''}>
-                              <td>{month.monthName} {month.billingYear}</td>
-                              <td>₹{month.dueAmount.toLocaleString('en-IN')}</td>
-                              <td className={allocatedAmount > 0 && allocatedAmount < month.dueAmount ? 'cfm-alloc-partial' : ''}>
-                                {allocatedAmount > 0 ? `₹${allocatedAmount.toLocaleString('en-IN')}` : <span className="cfm-alloc-none">—</span>}
-                              </td>
-                            </tr>
-                          ))}
+                          {allocations
+                            .filter((a) => a.allocatedAmount > 0 || !isManualMode)
+                            .map(({ month, allocatedAmount }) => (
+                              <tr key={mkKey(month)} className={allocatedAmount === 0 ? 'cfm-alloc-row--zero' : ''}>
+                                <td>{month.monthName} {month.billingYear}</td>
+                                <td>₹{month.dueAmount.toLocaleString('en-IN')}</td>
+                                <td className={allocatedAmount > 0 && allocatedAmount < month.dueAmount ? 'cfm-alloc-partial' : ''}>
+                                  {allocatedAmount > 0 ? `₹${allocatedAmount.toLocaleString('en-IN')}` : <span className="cfm-alloc-none">—</span>}
+                                </td>
+                              </tr>
+                            ))}
                           {isOverpay && (
                             <tr className="cfm-alloc-row--advance">
-                              <td>Advance Credit</td><td>—</td><td>₹{amountDiff.toFixed(0)}</td>
+                              <td>Advance Credit</td><td>—</td><td>₹{advanceAmount.toFixed(0)}</td>
                             </tr>
                           )}
                         </tbody>
                         <tfoot>
                           <tr>
                             <th>Total</th>
-                            <th>₹{selectedTotal.toLocaleString('en-IN')}</th>
+                            <th>₹{targetTotal.toLocaleString('en-IN')}</th>
                             <th>₹{payAmount.toLocaleString('en-IN')}</th>
                           </tr>
                         </tfoot>
@@ -427,7 +472,7 @@ export function CollectFeeModal({ onClose, onSuccess }: CollectFeeModalProps) {
                 <div className="cfm-footer">
                   <button type="button" className="cfm-btn cfm-btn--ghost" onClick={() => setStep('search')}>← Back</button>
                   <button type="submit" className="cfm-btn cfm-btn--primary"
-                    disabled={isSubmitting || payAmount <= 0 || selectedMonths.size === 0}>
+                    disabled={isSubmitting || payAmount <= 0}>
                     {isSubmitting ? (<><div className="cfm-spinner cfm-spinner--sm" />Processing…</>) : (
                       <><CreditCard size={16} />Collect ₹{payAmount > 0 ? payAmount.toLocaleString('en-IN') : '—'}</>
                     )}

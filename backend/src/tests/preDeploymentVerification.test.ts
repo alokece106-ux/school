@@ -33,8 +33,10 @@ async function runTests() {
 
   // 2. Fee Calculation & Allocation Consistency Tests
   console.log('[Test 2] Fee Ledger Allocation & Receipt Integrity:');
-  const nextReceipt = FeeService.generateNextReceiptNumber();
+  const nextReceipt = await FeeService.generateNextReceiptNumber();
   assert(/^RCP-\d{6}$/.test(nextReceipt), `Receipt number must match RCP-XXXXXX format, got ${nextReceipt}`);
+  const seqNum = parseInt(nextReceipt.replace('RCP-', ''), 10);
+  assert(seqNum >= 444, `Receipt number sequence must be >= 444 to avoid existing receipts in DB, got ${seqNum}`);
 
   // Test allocation sum mismatch validation
   const invalidPaymentResult = await FeeService.recordPayment({
@@ -53,7 +55,12 @@ async function runTests() {
   });
   assert.strictEqual(invalidPaymentResult.success, false, 'Must reject payment with allocation sum mismatch');
   assert(invalidPaymentResult.error?.includes('Sum of allocations'), 'Must return allocation sum error message');
-  console.log('  ✓ Fee payment allocation validation and receipt generation verified.');
+
+  // Test auto-allocation for manual amount without selecting months
+  const autoAllocations = FeeService.computeAutoAllocations('781218dd-2e84-49f1-a4f7-7b6c51c5d8f4', 2500);
+  const totalAllocated = autoAllocations.reduce((sum, a) => sum + a.amount, 0);
+  assert.strictEqual(Math.round(totalAllocated), 2500, 'Auto allocations must total exact payment amount');
+  console.log('  ✓ Fee payment allocation validation, receipt generation, and auto-allocation verified.');
 
   // 3. Complaint Model Format & Validation Tests
   console.log('[Test 3] Complaint Lifecycle & Validation:');

@@ -146,7 +146,7 @@ export class FeeController {
    */
   static async getNextReceiptNumber(_req: AuthenticatedRequest, res: Response): Promise<void> {
     try {
-      const receiptNumber = FeeService.generateNextReceiptNumber();
+      const receiptNumber = await FeeService.generateNextReceiptNumber();
       res.status(200).json({ success: true, receiptNumber });
     } catch (error) {
       console.error('Error generating next receipt number:', error);
@@ -255,10 +255,10 @@ export class FeeController {
       const { studentId, amount, paymentDate, paymentMode, receiptNumber, transactionReference, notes, allocations } =
         req.body;
 
-      if (!studentId || !amount || !paymentMode || !allocations) {
+      if (!studentId || !amount || !paymentMode) {
         res.status(400).json({
           success: false,
-          message: 'Missing required payment fields (studentId, amount, paymentMode, allocations).',
+          message: 'Missing required payment fields (studentId, amount, paymentMode).',
         });
         return;
       }
