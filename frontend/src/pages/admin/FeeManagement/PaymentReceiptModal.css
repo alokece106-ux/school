@@ -402,26 +402,222 @@
   background-color: var(--color-text-muted, #94a3b8);
 }
 
-/* Print Stylesheet */
+.fee-receipt-print-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.fee-receipt-spinner {
+  animation: fee-receipt-spin 0.8s linear infinite;
+}
+
+@keyframes fee-receipt-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Print Stylesheet — Single-sheet receipt only */
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm 15mm;
+  }
+
+  /* Hide everything on page by default */
   body * {
-    visibility: hidden;
+    visibility: hidden !important;
   }
-  .printable-content,
-  .printable-content * {
-    visibility: visible;
+
+  /* Make receipt and its descendants explicitly visible */
+  #fee-printable-receipt,
+  #fee-printable-receipt * {
+    visibility: visible !important;
   }
+
+  /* Completely collapse website chrome and background fee dashboard from document flow */
+  nav,
+  footer,
+  header,
+  .navbar,
+  .footer,
+  .fee-header,
+  .fee-search-hero,
+  .fee-kpis-grid,
+  .fee-efficiency-card,
+  .fee-main-tabs,
+  .fee-tab-body,
+  .fee-section-card,
+  .fee-mgmt-page > *:not(.fee-receipt-modal-backdrop):not(.cfm-backdrop) {
+    display: none !important;
+    height: 0 !important;
+    max-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  /* Reset document root to clean single-flow page */
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  .fee-mgmt-page {
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
   .fee-receipt-modal-backdrop {
-    position: static;
-    background: transparent;
-    padding: 0;
+    position: static !important;
+    inset: auto !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
   }
+
   .fee-receipt-modal-dialog {
-    border: none;
-    box-shadow: none;
-    max-width: 100%;
+    position: static !important;
+    background: #ffffff !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
   }
+
+  .fee-receipt-modal__actions,
   .no-print {
     display: none !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  #fee-printable-receipt.fee-receipt-paper {
+    position: relative !important;
+    width: 100% !important;
+    max-width: 650px !important;
+    box-sizing: border-box !important;
+    margin: 0 auto !important;
+    padding: 16px 20px !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Sharp contrast typography & elements for printing */
+  .fee-receipt-school-name {
+    color: #1e3a8a !important;
+    font-size: 1.35rem !important;
+  }
+
+  .fee-receipt-school-loc {
+    color: #b45309 !important;
+  }
+
+  .fee-receipt-type-badge {
+    background-color: #eff6ff !important;
+    color: #2563eb !important;
+    border: 1px solid #bfdbfe !important;
+  }
+
+  .fee-receipt-status-pill {
+    background-color: #ecfdf5 !important;
+    color: #059669 !important;
+    border: 1px solid #a7f3d0 !important;
+  }
+
+  .fee-receipt-meta-grid {
+    background-color: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    padding: 0.75rem 1rem !important;
+  }
+
+  .fee-receipt-meta-val--code {
+    color: #1e3a8a !important;
+  }
+
+  .fee-receipt-badge-mode {
+    background-color: #eff6ff !important;
+    color: #2563eb !important;
+    border: 1px solid #bfdbfe !important;
+  }
+
+  .fee-receipt-student-box {
+    background-color: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    padding: 0.75rem 1rem !important;
+  }
+
+  .fee-receipt-student-icon {
+    background-color: #eff6ff !important;
+    color: #2563eb !important;
+    border: 1px solid #bfdbfe !important;
+  }
+
+  .fee-receipt-table {
+    font-size: 0.85rem !important;
+  }
+
+  .fee-receipt-table th {
+    background-color: #f1f5f9 !important;
+    color: #334155 !important;
+    border-top: 1px solid #cbd5e1 !important;
+    border-bottom: 1px solid #cbd5e1 !important;
+    padding: 0.5rem 0.65rem !important;
+  }
+
+  .fee-receipt-table td {
+    border-bottom: 1px solid #e2e8f0 !important;
+    color: #0f172a !important;
+    padding: 0.5rem 0.65rem !important;
+  }
+
+  .fee-receipt-total-amt {
+    color: #059669 !important;
+    font-size: 1.15rem !important;
+  }
+
+  .fee-receipt-notes {
+    background-color: #f8fafc !important;
+    border-left: 3px solid #d8af39 !important;
+  }
+
+  .fee-receipt-footer {
+    border-top: 1px dashed #94a3b8 !important;
+    padding-top: 0.75rem !important;
+    margin-top: 0.5rem !important;
+  }
+
+  .fee-receipt-sign-line {
+    background-color: #64748b !important;
   }
 }

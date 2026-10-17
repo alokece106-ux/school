@@ -993,7 +993,9 @@
   /* Hide everything except the receipt */
   body * { visibility: hidden !important; }
   #cfm-printable-receipt,
-  #cfm-printable-receipt * { visibility: visible !important; }
+  #cfm-printable-receipt *,
+  #fee-printable-receipt,
+  #fee-printable-receipt * { visibility: visible !important; }
 
   #cfm-printable-receipt {
     position: fixed !important;
@@ -1015,13 +1017,34 @@
   .cfm-receipt__fee-box { border: 1px solid #ccc !important; background: #f9f9f9 !important; }
   .cfm-receipt__rule { border-color: #ccc !important; }
 
-  /* Ensure no modal chrome prints */
+  /* Ensure no modal chrome or background page prints */
   .cfm-header, .cfm-steps, .cfm-success-banner,
   .cfm-success-actions, .no-print { display: none !important; }
 
+  nav,
+  footer,
+  header,
+  .navbar,
+  .footer,
+  .fee-header,
+  .fee-search-hero,
+  .fee-kpis-grid,
+  .fee-efficiency-card,
+  .fee-main-tabs,
+  .fee-tab-body,
+  .fee-section-card,
+  .fee-mgmt-page > *:not(.fee-receipt-modal-backdrop):not(.cfm-backdrop) {
+    display: none !important;
+    height: 0 !important;
+    max-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
   @page {
     size: A4 portrait;
-    margin: 20mm 15mm;
+    margin: 15mm 12mm;
   }
 }
 

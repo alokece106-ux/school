@@ -2,9 +2,10 @@
 // JPID PUBLIC SCHOOL — Official Payment Receipt Modal
 // ============================================
 
-import React from 'react';
-import { X, Printer, CheckCircle, Calendar, CreditCard, User, Hash } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Printer, CheckCircle, Calendar, CreditCard, User, Hash, Loader2 } from 'lucide-react';
 import type { FeePaymentRecord } from '../../../types/feeTypes';
+import { FeeService } from '../../../services/fees/feeService';
 import './PaymentReceiptModal.css';
 
 interface PaymentReceiptModalProps {
@@ -16,10 +17,56 @@ interface PaymentReceiptModalProps {
 export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
   payment,
   onClose,
-  onOpenStudentProfile,
+  onOpenStudentProfile: _onOpenStudentProfile,
 }) => {
+  const [receiptData, setReceiptData] = useState<FeePaymentRecord>(payment);
+  const [loadingDetails, setLoadingDetails] = useState<boolean>(false);
+
+  // Ensure full receipt data and allocations are loaded
+  useEffect(() => {
+    setReceiptData(payment);
+    if (!payment.allocations || payment.allocations.length === 0) {
+      const identifier = payment.receiptNumber || payment.id;
+      if (identifier) {
+        setLoadingDetails(true);
+        FeeService.getPaymentDetails(identifier)
+          .then((fullData) => {
+            if (fullData) {
+              setReceiptData(fullData);
+            }
+          })
+          .catch((err) => {
+            console.warn('Could not fetch extra receipt allocations:', err);
+          })
+          .finally(() => {
+            setLoadingDetails(false);
+          });
+      }
+    }
+  }, [payment]);
+
+  useEffect(() => {
+    const handleBeforePrint = () => {
+      document.body.classList.add('fee-receipt-printing');
+    };
+    const handleAfterPrint = () => {
+      document.body.classList.remove('fee-receipt-printing');
+    };
+    window.addEventListener('beforeprint', handleBeforePrint);
+    window.addEventListener('afterprint', handleAfterPrint);
+    return () => {
+      document.body.classList.remove('fee-receipt-printing');
+      window.removeEventListener('beforeprint', handleBeforePrint);
+      window.removeEventListener('afterprint', handleAfterPrint);
+    };
+  }, []);
+
   const handlePrint = () => {
-    window.print();
+    if (loadingDetails) return;
+    document.body.classList.add('fee-receipt-printing');
+    requestAnimationFrame(() => {
+      window.print();
+    });
   };
 
   return (
@@ -37,10 +84,20 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
             type="button"
             className="fee-receipt-print-btn"
             onClick={handlePrint}
+            disabled={loadingDetails}
             title="Print Official Receipt"
           >
-            <Printer size={16} />
-            <span>Print Receipt</span>
+            {loadingDetails ? (
+              <>
+                <Loader2 size={16} className="fee-receipt-spinner" />
+                <span>Loading Details...</span>
+              </>
+            ) : (
+              <>
+                <Printer size={16} />
+                <span>Print Receipt</span>
+              </>
+            )}
           </button>
           <button
             type="button"
@@ -53,12 +110,11 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
         </div>
 
         {/* Printable Receipt Paper */}
-        <div className="fee-receipt-paper printable-content">
+        <div className="fee-receipt-paper printable-content" id="fee-printable-receipt">
           {/* Header */}
           <div className="fee-receipt-header">
             <div className="fee-receipt-header__brand">
-              <h2 className="fee-receipt-school-name">JPID PUBLIC SCHOOL</h2>
-              <p className="fee-receipt-school-sub">Affiliated to CBSE, New Delhi • Established 2000</p>
+              <h2 className="fee-receipt-school-name" id="receipt-title">JPID PUBLIC SCHOOL</h2>
               <p className="fee-receipt-school-loc">Knowledge • Wisdom • Excellence</p>
             </div>
             <div className="fee-receipt-header__badge-wrap">
@@ -80,7 +136,7 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
                 Receipt Number:
               </span>
               <strong className="fee-receipt-meta-val fee-receipt-meta-val--code">
-                {payment.receiptNumber}
+                {receiptData.receiptNumber}
               </strong>
             </div>
 
@@ -89,7 +145,7 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
                 <Calendar size={13} />
                 Payment Date:
               </span>
-              <strong className="fee-receipt-meta-val">{payment.paymentDate}</strong>
+              <strong className="fee-receipt-meta-val">{receiptData.paymentDate}</strong>
             </div>
 
             <div className="fee-receipt-meta-item">
@@ -98,14 +154,14 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
                 Payment Mode:
               </span>
               <span className="fee-receipt-badge-mode">
-                {payment.paymentMode.toUpperCase()}
+                {(receiptData.paymentMode || 'CASH').toUpperCase()}
               </span>
             </div>
 
-            {payment.transactionReference && (
+            {receiptData.transactionReference && (
               <div className="fee-receipt-meta-item">
                 <span className="fee-receipt-meta-label">Reference No:</span>
-                <span className="fee-receipt-meta-val">{payment.transactionReference}</span>
+                <span className="fee-receipt-meta-val">{receiptData.transactionReference}</span>
               </div>
             )}
           </div>
@@ -117,25 +173,12 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
                 <User size={18} />
               </div>
               <div>
-                <h4 className="fee-receipt-student-name">{payment.studentName}</h4>
+                <h4 className="fee-receipt-student-name">{receiptData.studentName}</h4>
                 <div className="fee-receipt-student-sub">
-                  <span>Admission No: <strong>{payment.admissionNumber}</strong></span>
+                  <span>Admission No: <strong>{receiptData.admissionNumber}</strong></span>
                 </div>
               </div>
             </div>
-
-            {onOpenStudentProfile && (
-              <button
-                type="button"
-                className="fee-receipt-profile-btn no-print"
-                onClick={() => {
-                  onClose();
-                  onOpenStudentProfile(payment.admissionNumber);
-                }}
-              >
-                View Full Student Ledger →
-              </button>
-            )}
           </div>
 
           {/* Itemized Allocations Breakdown Table */}
@@ -151,8 +194,8 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
                 </tr>
               </thead>
               <tbody>
-                {payment.allocations && payment.allocations.length > 0 ? (
-                  payment.allocations.map((alloc, idx) => (
+                {receiptData.allocations && receiptData.allocations.length > 0 ? (
+                  receiptData.allocations.map((alloc, idx) => (
                     <tr key={alloc.id || idx}>
                       <td>{idx + 1}</td>
                       <td>
@@ -183,7 +226,7 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
                     <td>Fee Deposit</td>
                     <td>Academic Session 2026–27</td>
                     <td style={{ textAlign: 'right' }} className="fee-receipt-amt">
-                      ₹{payment.amount.toLocaleString('en-IN')}
+                      ₹{receiptData.amount.toLocaleString('en-IN')}
                     </td>
                   </tr>
                 )}
@@ -194,7 +237,7 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
                     Total Amount Received:
                   </td>
                   <td style={{ textAlign: 'right' }} className="fee-receipt-total-amt">
-                    ₹{payment.amount.toLocaleString('en-IN')}
+                    ₹{receiptData.amount.toLocaleString('en-IN')}
                   </td>
                 </tr>
               </tfoot>
@@ -202,10 +245,10 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
           </div>
 
           {/* Remarks */}
-          {payment.notes && (
+          {receiptData.notes && (
             <div className="fee-receipt-notes">
               <span className="fee-receipt-notes-label">Remarks:</span>
-              <p className="fee-receipt-notes-val">{payment.notes}</p>
+              <p className="fee-receipt-notes-val">{receiptData.notes}</p>
             </div>
           )}
 
