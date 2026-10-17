@@ -30,12 +30,23 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
     }
   }
 
+  // Check stored auth token from login
+  const storedToken = localStorage.getItem('jpid_auth_token');
+  if (storedToken) {
+    headers['Authorization'] = `Bearer ${storedToken}`;
+    return headers;
+  }
+
   // Development environment fallback tokens
   const storedUser = localStorage.getItem('jpid_auth_user');
   if (storedUser) {
     try {
       const parsed = JSON.parse(storedUser);
-      if (parsed?.role === 'admin') {
+      if (parsed?.token) {
+        headers['Authorization'] = `Bearer ${parsed.token}`;
+        return headers;
+      }
+      if (parsed?.role === 'admin' && import.meta.env.DEV) {
         headers['Authorization'] = 'Bearer dev-admin-token';
       }
     } catch {
@@ -201,16 +212,20 @@ export async function getActiveTeachers(): Promise<Teacher[]> {
       headers: { 'Content-Type': 'application/json' },
     });
 
-    if (res.ok) {
-      const json = await res.json();
-      if (json.data && Array.isArray(json.data) && json.data.length > 0) {
-        return json.data.map(mapRowToTeacher);
-      }
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => ({}));
+      throw new Error(errJson.message || `Failed to load faculty directory (HTTP ${res.status})`);
     }
-  } catch (err) {
+
+    const json = await res.json();
+    if (json.data && Array.isArray(json.data)) {
+      return json.data.map(mapRowToTeacher);
+    }
+    return [];
+  } catch (err: any) {
+    console.error('Failed to load teachers from API:', err);
     if (!import.meta.env.DEV) {
-      console.error('Failed to load teachers from API:', err);
-      throw new Error('Failed to load faculty directory from server.');
+      throw err;
     }
   }
 
@@ -232,16 +247,20 @@ export async function getAllTeachersAdmin(): Promise<Teacher[]> {
       headers,
     });
 
-    if (res.ok) {
-      const json = await res.json();
-      if (json.data && Array.isArray(json.data) && json.data.length > 0) {
-        return json.data.map(mapRowToTeacher);
-      }
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => ({}));
+      throw new Error(errJson.message || `Failed to load teachers for administration (HTTP ${res.status})`);
     }
-  } catch (err) {
+
+    const json = await res.json();
+    if (json.data && Array.isArray(json.data)) {
+      return json.data.map(mapRowToTeacher);
+    }
+    return [];
+  } catch (err: any) {
+    console.error('Failed to load admin teachers from API:', err);
     if (!import.meta.env.DEV) {
-      console.error('Failed to load admin teachers from API:', err);
-      throw new Error('Failed to load teachers for administration.');
+      throw err;
     }
   }
 

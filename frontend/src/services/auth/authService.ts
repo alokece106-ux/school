@@ -38,11 +38,23 @@ export async function resolveUserProfile(userId: string): Promise<AuthUser | nul
 
   try {
     // 1. Resolve application profile from `public.profiles`
-    const { data: profile, error: profileError } = await supabase
+    let { data: profile, error: profileError } = await supabase
       .from('profiles')
       .select('id, user_id, role, display_name, email, phone, is_active')
       .eq('user_id', userId)
       .maybeSingle();
+
+    // Fallback: check by profile id if not matched by user_id
+    if (!profile && !profileError) {
+      const idFallback = await supabase
+        .from('profiles')
+        .select('id, user_id, role, display_name, email, phone, is_active')
+        .eq('id', userId)
+        .maybeSingle();
+      if (idFallback.data) {
+        profile = idFallback.data;
+      }
+    }
 
     if (profileError) {
       console.error('Failed to fetch user profile from Supabase:', profileError.message);
@@ -278,6 +290,13 @@ export async function login(credentials: LoginCredentials): Promise<LoginResult>
       user.mustChangePassword = true;
     }
 
+    // Persist authenticated session token & user profile
+    if (authData.session?.access_token) {
+      localStorage.setItem('jpid_auth_token', authData.session.access_token);
+      (user as any).token = authData.session.access_token;
+    }
+    localStorage.setItem('jpid_auth_user', JSON.stringify(user));
+
     return {
       success: true,
       user,
@@ -310,7 +329,30 @@ export async function logout(): Promise<void> {
  * Restores an existing session from Supabase client storage if present.
  */
 export async function getCurrentSessionUser(): Promise<AuthUser | null> {
-  // Check local storage fallback
+  // 1. Prioritize active Supabase Auth session if configured
+  if (isFrontendSupabaseConfigured) {
+    try {
+      const { data: { session }, error } = await supabase.auth.getSession();
+      if (!error && session?.user) {
+        const user = await resolveUserProfile(session.user.id);
+        if (user) {
+          if (session.access_token) {
+            localStorage.setItem('jpid_auth_token', session.access_token);
+            (user as any).token = session.access_token;
+          }
+          localStorage.setItem('jpid_auth_user', JSON.stringify(user));
+          if (user.role === 'student' && session.user.user_metadata?.must_change_password === true) {
+            user.mustChangePassword = true;
+          }
+          return user;
+        }
+      }
+    } catch (e) {
+      console.warn('Could not restore session from Supabase:', e);
+    }
+  }
+
+  // 2. Check local storage fallback
   try {
     const stored = localStorage.getItem('jpid_auth_user');
     if (stored) {
@@ -321,20 +363,7 @@ export async function getCurrentSessionUser(): Promise<AuthUser | null> {
     // ignore
   }
 
-  if (!isFrontendSupabaseConfigured) return null;
-  try {
-    const { data: { session }, error } = await supabase.auth.getSession();
-    if (error || !session?.user) return null;
-    const user = await resolveUserProfile(session.user.id);
-    if (!user) return null;
-    // Restore must_change_password flag from session metadata
-    if (user.role === 'student' && session.user.user_metadata?.must_change_password === true) {
-      user.mustChangePassword = true;
-    }
-    return user;
-  } catch {
-    return null;
-  }
+  return null;
 }
 
 /**

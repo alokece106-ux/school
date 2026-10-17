@@ -115,11 +115,51 @@ export async function requireAuth(
     }
 
     // 2. Verify active profile in `public.profiles`
-    const { data: profile, error: profileError } = await supabase
+    // Step 2a: Authoritative lookup by Supabase Auth user_id
+    let { data: profile, error: profileError } = await supabase
       .from('profiles')
       .select('id, user_id, role, display_name, is_active')
       .eq('user_id', user.id)
       .maybeSingle();
+
+    // Step 2b: Fallback lookup by email if present (resilient against user_id divergence or re-provisioned Auth identity)
+    if (!profile && !profileError && user.email) {
+      const emailLookup = await supabase
+        .from('profiles')
+        .select('id, user_id, role, display_name, is_active')
+        .ilike('email', user.email.trim())
+        .maybeSingle();
+
+      if (emailLookup.data) {
+        profile = emailLookup.data;
+        // Auto-heal profiles.user_id if it diverged from Supabase Auth user.id
+        if (profile.user_id !== user.id) {
+          console.log(`[Auth] Auto-healing diverged profiles.user_id for ${user.email}: updating from ${profile.user_id} to ${user.id}`);
+          try {
+            await supabase
+              .from('profiles')
+              .update({ user_id: user.id })
+              .eq('id', profile.id);
+            profile.user_id = user.id;
+          } catch (healErr) {
+            console.warn('[Auth] Failed to auto-heal profiles.user_id:', healErr);
+          }
+        }
+      }
+    }
+
+    // Step 2c: Fallback lookup by profile id = user.id
+    if (!profile && !profileError) {
+      const idLookup = await supabase
+        .from('profiles')
+        .select('id, user_id, role, display_name, is_active')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      if (idLookup.data) {
+        profile = idLookup.data;
+      }
+    }
 
     if (profileError) {
       console.error('Error verifying user profile in database:', profileError.message);

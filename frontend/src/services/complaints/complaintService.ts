@@ -30,17 +30,30 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
     }
   }
 
+  // Check stored auth token from login
+  const storedToken = localStorage.getItem('jpid_auth_token');
+  if (storedToken) {
+    headers['Authorization'] = `Bearer ${storedToken}`;
+    return headers;
+  }
+
   // Development environment fallback tokens
   const storedUser = localStorage.getItem('jpid_auth_user');
   if (storedUser) {
     try {
       const parsed = JSON.parse(storedUser);
-      if (parsed?.role === 'admin') {
-        headers['Authorization'] = 'Bearer dev-admin-token';
-      } else if (parsed?.role === 'teacher') {
-        headers['Authorization'] = 'Bearer dev-teacher-token';
-      } else if (parsed?.role === 'student') {
-        headers['Authorization'] = 'Bearer dev-student-token';
+      if (parsed?.token) {
+        headers['Authorization'] = `Bearer ${parsed.token}`;
+        return headers;
+      }
+      if (import.meta.env.DEV) {
+        if (parsed?.role === 'admin') {
+          headers['Authorization'] = 'Bearer dev-admin-token';
+        } else if (parsed?.role === 'teacher') {
+          headers['Authorization'] = 'Bearer dev-teacher-token';
+        } else if (parsed?.role === 'student') {
+          headers['Authorization'] = 'Bearer dev-student-token';
+        }
       }
     } catch {
       // ignore

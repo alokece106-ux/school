@@ -65,13 +65,17 @@ export function TeacherManagement() {
   const [filePreview, setFilePreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [fetchError, setFetchError] = useState<string | null>(null);
+
   const fetchTeachers = async () => {
     try {
       setLoading(true);
+      setFetchError(null);
       const data = await getAllTeachersAdmin();
       setTeachers(data);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to load teachers:', err);
+      setFetchError(err.message || 'Failed to load teachers for administration.');
     } finally {
       setLoading(false);
     }
@@ -243,6 +247,17 @@ export function TeacherManagement() {
         <div className="admin-teachers__loading">
           <RefreshCw size={28} className="spin" />
           <p>{t('common.loading')}</p>
+        </div>
+      ) : fetchError ? (
+        <div className="admin-teachers__error-box">
+          <ShieldAlert size={32} className="admin-teachers__error-icon" />
+          <div className="admin-teachers__error-text">
+            <strong>Unable to Load Teachers</strong>
+            <p>{fetchError}</p>
+          </div>
+          <Button variant="accent" size="sm" onClick={fetchTeachers}>
+            <RefreshCw size={14} /> Retry
+          </Button>
         </div>
       ) : (
         <div className="admin-teachers__table-wrap">

@@ -420,3 +420,36 @@
 .spin {
   animation: spin 1s linear infinite;
 }
+
+/* Error State */
+.admin-teachers__error-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-12) var(--space-6);
+  text-align: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: var(--radius-lg);
+  margin-top: var(--space-4);
+}
+
+.admin-teachers__error-icon {
+  color: hsl(0, 68%, 55%);
+}
+
+.admin-teachers__error-text strong {
+  display: block;
+  font-size: 1.1rem;
+  color: var(--color-text-main);
+  margin-bottom: var(--space-1);
+}
+
+.admin-teachers__error-text p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+  max-width: 480px;
+}

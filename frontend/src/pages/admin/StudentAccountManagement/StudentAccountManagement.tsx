@@ -117,12 +117,23 @@ async function getAdminHeaders(): Promise<Record<string, string>> {
     } catch { /* ignore */ }
   }
 
-  // Development fallback token if admin is active in local storage
+  // Check stored auth token from login
+  const storedToken = localStorage.getItem('jpid_auth_token');
+  if (storedToken) {
+    headers['Authorization'] = `Bearer ${storedToken}`;
+    return headers;
+  }
+
+  // Check stored user object
   const storedUser = localStorage.getItem('jpid_auth_user');
   if (storedUser) {
     try {
       const parsed = JSON.parse(storedUser);
-      if (parsed?.role === 'admin') {
+      if (parsed?.token) {
+        headers['Authorization'] = `Bearer ${parsed.token}`;
+        return headers;
+      }
+      if (parsed?.role === 'admin' && import.meta.env.DEV) {
         headers['Authorization'] = 'Bearer dev-admin-token';
       }
     } catch { /* ignore */ }
