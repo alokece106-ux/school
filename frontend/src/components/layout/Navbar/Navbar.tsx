@@ -23,6 +23,7 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 import { ThemeToggle } from './ThemeToggle';
 import { MobileDrawer } from './MobileDrawer';
 import { useAuth } from '../../../hooks/useAuth';
+import schoolLogo from '../../../assets/jpid-logo.png';
 import './Navbar.css';
 
 export function Navbar() {
@@ -95,7 +96,13 @@ export function Navbar() {
         <div className="navbar__inner">
           {/* Logo */}
           <Link to="/" className="navbar__logo" aria-label="JPID Public School - Home">
-            <div className="navbar__logo-icon">JPID</div>
+            <img
+              src={schoolLogo}
+              alt={t('common.schoolName')}
+              className="navbar__logo-img"
+              width={42}
+              height={42}
+            />
             <div className="navbar__logo-text">
               <span className="navbar__logo-name">{t('common.schoolName')}</span>
               <span className="navbar__logo-tagline">{t('common.established')}</span>
