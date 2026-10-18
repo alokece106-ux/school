@@ -68,6 +68,16 @@
   line-height: 1.6;
 }
 
+.footer__address-link {
+  display: inline-block;
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.footer__address-link:hover {
+  color: var(--color-accent);
+}
+
 .footer__brand-contact {
   display: flex;
   flex-direction: column;

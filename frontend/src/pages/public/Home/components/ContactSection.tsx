@@ -3,7 +3,7 @@
 // ============================================
 
 import { useTranslation } from 'react-i18next';
-import { MapPin, Phone, Mail, Navigation, MapIcon } from 'lucide-react';
+import { MapPin, Phone, Mail, Navigation } from 'lucide-react';
 import { Button } from '../../../../components/common/ui/Button';
 import { useScrollReveal } from '../../../../hooks/useScrollReveal';
 import './ContactSection.css';
@@ -78,10 +78,17 @@ export function ContactSection() {
         </div>
 
         <div className="contact-home__map">
-          <div className="contact-home__map-placeholder">
-            <MapIcon size={40} />
-            <span>{t('home.contact.mapPlaceholder')}</span>
-          </div>
+          <iframe
+            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d14197.886071447094!2d81.5441161!3d27.572396!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3999a9bd6f836b63%3A0x87af5b918bcfa45b!2sJ.%20P.%20I.%20D.%20Public%20School!5e0!3m2!1sen!2sin!4v1729234567890!5m2!1sen!2sin"
+            width="100%"
+            height="100%"
+            style={{ border: 0 }}
+            allowFullScreen={false}
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            title={t('home.contact.mapTitle', 'JPID Public School Location')}
+            className="contact-home__map-iframe"
+          />
         </div>
       </div>
     </section>
