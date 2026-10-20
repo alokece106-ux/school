@@ -27,7 +27,7 @@ const defaultLocalOrigins = [
 ];
 
 const envOrigins = process.env.CORS_ALLOWED_ORIGINS
-  ? process.env.CORS_ALLOWED_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean)
+  ? process.env.CORS_ALLOWED_ORIGINS.split(',').map((origin) => origin.trim().replace(/\/$/, '')).filter(Boolean)
   : [];
 
 const allowedOrigins = Array.from(new Set([...defaultLocalOrigins, ...envOrigins]));
@@ -40,15 +40,20 @@ app.use(
       if (!origin) {
         return callback(null, true);
       }
+      const cleanOrigin = origin.replace(/\/$/, '');
       if (
-        allowedOrigins.includes(origin) ||
-        (process.env.NODE_ENV !== 'production' && origin.startsWith('http://localhost:'))
+        allowedOrigins.includes(cleanOrigin) ||
+        (process.env.NODE_ENV !== 'production' && cleanOrigin.startsWith('http://localhost:')) ||
+        // Support Vercel production & preview deployments
+        cleanOrigin.endsWith('.vercel.app')
       ) {
         return callback(null, true);
       }
       return callback(null, false);
     },
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'X-Requested-With'],
   })
 );
 app.use(express.json());

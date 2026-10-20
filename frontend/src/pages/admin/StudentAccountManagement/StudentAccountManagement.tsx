@@ -7,7 +7,7 @@
 // preserved regardless of account state.
 // ============================================
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useContext } from 'react';
 import {
   Users,
   Search,
@@ -30,7 +30,8 @@ import {
   Phone,
   MapPin,
 } from 'lucide-react';
-import { supabase, isFrontendSupabaseConfigured } from '../../../lib/supabase';
+import { AuthContext } from '../../../contexts/AuthProvider';
+import { authenticatedFetch } from '../../../services/auth/authService';
 import './StudentAccountManagement.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
@@ -105,77 +106,46 @@ function computeAdmissionNumberPreview(fullName: string, mobile: string): string
 
 // ---- API helpers ----
 
-async function getAdminHeaders(): Promise<Record<string, string>> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (isFrontendSupabaseConfigured) {
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session?.access_token) {
-        headers['Authorization'] = `Bearer ${session.access_token}`;
-        return headers;
-      }
-    } catch { /* ignore */ }
-  }
-
-  // Check stored auth token from login
-  const storedToken = localStorage.getItem('jpid_auth_token');
-  if (storedToken) {
-    headers['Authorization'] = `Bearer ${storedToken}`;
-    return headers;
-  }
-
-  // Check stored user object
-  const storedUser = localStorage.getItem('jpid_auth_user');
-  if (storedUser) {
-    try {
-      const parsed = JSON.parse(storedUser);
-      if (parsed?.token) {
-        headers['Authorization'] = `Bearer ${parsed.token}`;
-        return headers;
-      }
-      if (parsed?.role === 'admin' && import.meta.env.DEV) {
-        headers['Authorization'] = 'Bearer dev-admin-token';
-      }
-    } catch { /* ignore */ }
-  }
-
-  return headers;
-}
-
 async function apiGet(path: string): Promise<{ success: boolean; data?: any; pagination?: any; stats?: any; message?: string }> {
-  const headers = await getAdminHeaders();
-  const res = await fetch(`${API_BASE_URL}${path}`, { method: 'GET', headers });
+  const res = await authenticatedFetch(`${API_BASE_URL}${path}`, { method: 'GET' });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (res.status === 401) {
+      throw new Error('Your session has expired or is invalid. Please log in again.');
+    }
     throw new Error(json.message || `Server returned error (${res.status})`);
   }
   return json;
 }
 
 async function apiPost(path: string, body?: any): Promise<{ success: boolean; data?: any; message?: string }> {
-  const headers = await getAdminHeaders();
-  const res = await fetch(`${API_BASE_URL}${path}`, {
+  const res = await authenticatedFetch(`${API_BASE_URL}${path}`, {
     method: 'POST',
-    headers,
     body: body ? JSON.stringify(body) : undefined,
   });
   const json = await res.json().catch(() => ({}));
-  if (!res.ok && !json.message) {
-    json.message = `Server returned error (${res.status})`;
+  if (!res.ok) {
+    if (res.status === 401) {
+      json.message = 'Your session has expired or is invalid. Please log in again.';
+    } else if (!json.message) {
+      json.message = `Server returned error (${res.status})`;
+    }
   }
   return json;
 }
 
 async function apiPut(path: string, body?: any): Promise<{ success: boolean; data?: any; message?: string }> {
-  const headers = await getAdminHeaders();
-  const res = await fetch(`${API_BASE_URL}${path}`, {
+  const res = await authenticatedFetch(`${API_BASE_URL}${path}`, {
     method: 'PUT',
-    headers,
     body: body ? JSON.stringify(body) : undefined,
   });
   const json = await res.json().catch(() => ({}));
-  if (!res.ok && !json.message) {
-    json.message = `Server returned error (${res.status})`;
+  if (!res.ok) {
+    if (res.status === 401) {
+      json.message = 'Your session has expired or is invalid. Please log in again.';
+    } else if (!json.message) {
+      json.message = `Server returned error (${res.status})`;
+    }
   }
   return json;
 }
@@ -185,6 +155,7 @@ async function apiPut(path: string, body?: any): Promise<{ success: boolean; dat
 const PAGE_SIZE = 20;
 
 export function StudentAccountManagement() {
+  const { openLoginModal } = useContext(AuthContext);
   const [students, setStudents] = useState<StudentAccountRow[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -789,14 +760,29 @@ export function StudentAccountManagement() {
               <strong>Unable to Load Students</strong>
               <p>{fetchError}</p>
             </div>
-            <button
-              type="button"
-              className="sam-btn sam-btn--reset"
-              onClick={fetchStudents}
-            >
-              <RefreshCw size={13} />
-              Retry
-            </button>
+            {fetchError.toLowerCase().includes('session') ||
+            fetchError.toLowerCase().includes('log in') ||
+            fetchError.toLowerCase().includes('unauthorized') ||
+            fetchError.toLowerCase().includes('expired') ||
+            fetchError.toLowerCase().includes('revoked') ? (
+              <button
+                type="button"
+                className="sam-btn sam-btn--primary"
+                onClick={() => openLoginModal('/admin/students')}
+              >
+                <KeyRound size={13} />
+                Log In Again
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="sam-btn sam-btn--reset"
+                onClick={fetchStudents}
+              >
+                <RefreshCw size={13} />
+                Retry
+              </button>
+            )}
           </div>
         ) : students.length === 0 ? (
           <div className="sam-empty">No students match the current filter.</div>

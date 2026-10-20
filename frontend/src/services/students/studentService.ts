@@ -8,6 +8,7 @@
 
 import type { StudentRecord } from '../../types';
 import { supabase, isFrontendSupabaseConfigured } from '../../lib/supabase';
+import { getAuthHeaders } from '../auth/authService';
 
 // ---------- Types ----------
 export interface PhotoUploadResult {
@@ -169,24 +170,11 @@ export async function removeProfilePhoto(studentId?: string): Promise<{ success:
  */
 export async function getMyStudentProfile(): Promise<StudentRecord | null> {
   try {
-    let token = localStorage.getItem('jpid_auth_token');
-    if (!token) {
-      const stored = localStorage.getItem('jpid_auth_user');
-      if (stored) {
-        try {
-          const parsed = JSON.parse(stored);
-          token = parsed?.token || null;
-        } catch { /* ignore */ }
-      }
-    }
-
+    const headers = await getAuthHeaders();
     const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
     const response = await fetch(`${backendUrl}/auth/student-profile`, {
       method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
+      headers,
     });
 
     if (!response.ok) return null;

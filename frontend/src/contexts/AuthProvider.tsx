@@ -106,21 +106,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!isMounted) return;
 
-      if ((event === 'SIGNED_IN' || event === 'USER_UPDATED') && session?.user) {
+      if (event === 'TOKEN_REFRESHED' && session?.access_token) {
+        localStorage.setItem('jpid_auth_token', session.access_token);
+      } else if ((event === 'SIGNED_IN' || event === 'USER_UPDATED') && session?.user) {
+        if (session.access_token) {
+          localStorage.setItem('jpid_auth_token', session.access_token);
+        }
         const profileUser = await resolveUserProfile(session.user.id);
         if (isMounted) {
           setUser(profileUser);
         }
       } else if (event === 'SIGNED_OUT') {
+        localStorage.removeItem('jpid_auth_token');
+        localStorage.removeItem('jpid_auth_user');
         if (isMounted) {
           setUser(null);
         }
       }
     });
 
+    const handleSessionExpired = () => {
+      if (!isMounted) return;
+      localStorage.removeItem('jpid_auth_token');
+      localStorage.removeItem('jpid_auth_user');
+      setUser(null);
+    };
+
+    window.addEventListener('jpid:session-expired', handleSessionExpired);
+
     return () => {
       isMounted = false;
       subscription.unsubscribe();
+      window.removeEventListener('jpid:session-expired', handleSessionExpired);
     };
   }, []);
 

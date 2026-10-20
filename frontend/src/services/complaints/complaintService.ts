@@ -7,61 +7,9 @@
 // ============================================
 
 import type { ComplaintRecord, ComplaintStatus, SubmitComplaintPayload } from '../../types';
-import { supabase, isFrontendSupabaseConfigured } from '../../lib/supabase';
+import { getAuthHeaders } from '../auth/authService';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
-async function getAuthHeaders(): Promise<Record<string, string>> {
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
-
-  if (isFrontendSupabaseConfigured) {
-    try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (session?.access_token) {
-        headers['Authorization'] = `Bearer ${session.access_token}`;
-        return headers;
-      }
-    } catch (e) {
-      console.warn('Could not read session token:', e);
-    }
-  }
-
-  // Check stored auth token from login
-  const storedToken = localStorage.getItem('jpid_auth_token');
-  if (storedToken) {
-    headers['Authorization'] = `Bearer ${storedToken}`;
-    return headers;
-  }
-
-  // Development environment fallback tokens
-  const storedUser = localStorage.getItem('jpid_auth_user');
-  if (storedUser) {
-    try {
-      const parsed = JSON.parse(storedUser);
-      if (parsed?.token) {
-        headers['Authorization'] = `Bearer ${parsed.token}`;
-        return headers;
-      }
-      if (import.meta.env.DEV) {
-        if (parsed?.role === 'admin') {
-          headers['Authorization'] = 'Bearer dev-admin-token';
-        } else if (parsed?.role === 'teacher') {
-          headers['Authorization'] = 'Bearer dev-teacher-token';
-        } else if (parsed?.role === 'student') {
-          headers['Authorization'] = 'Bearer dev-student-token';
-        }
-      }
-    } catch {
-      // ignore
-    }
-  }
-
-  return headers;
-}
 
 export const ComplaintService = {
   /**

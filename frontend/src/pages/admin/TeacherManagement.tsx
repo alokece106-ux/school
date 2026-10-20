@@ -6,7 +6,7 @@
 // upload photos, and delete teacher records.
 // ============================================
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   UserPlus,
@@ -32,10 +32,12 @@ import {
   type TeacherFormData,
 } from '../../services/teachers/teacherService';
 import { Button } from '../../components/common/ui/Button';
+import { AuthContext } from '../../contexts/AuthProvider';
 import './TeacherManagement.css';
 
 export function TeacherManagement() {
   const { t } = useTranslation();
+  const { openLoginModal } = useContext(AuthContext);
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -255,9 +257,19 @@ export function TeacherManagement() {
             <strong>Unable to Load Teachers</strong>
             <p>{fetchError}</p>
           </div>
-          <Button variant="accent" size="sm" onClick={fetchTeachers}>
-            <RefreshCw size={14} /> Retry
-          </Button>
+          {fetchError.toLowerCase().includes('session') ||
+          fetchError.toLowerCase().includes('log in') ||
+          fetchError.toLowerCase().includes('unauthorized') ||
+          fetchError.toLowerCase().includes('expired') ||
+          fetchError.toLowerCase().includes('revoked') ? (
+            <Button variant="accent" size="sm" onClick={() => openLoginModal('/admin/teachers')}>
+              Log In Again
+            </Button>
+          ) : (
+            <Button variant="accent" size="sm" onClick={fetchTeachers}>
+              <RefreshCw size={14} /> Retry
+            </Button>
+          )}
         </div>
       ) : (
         <div className="admin-teachers__table-wrap">

@@ -7,7 +7,7 @@
 
 import { Router } from 'express';
 import { requireRole } from '../middleware/adminAuthMiddleware.js';
-import { supabase, isSupabaseConfigured } from '../lib/supabase.js';
+import { supabase, isSupabaseConfigured, createEphemeralAuthClient } from '../lib/supabase.js';
 import type { AuthenticatedRequest } from '../middleware/adminAuthMiddleware.js';
 import type { Response } from 'express';
 
@@ -94,9 +94,10 @@ router.post('/student-login', async (req: AuthenticatedRequest, res: Response): 
       return;
     }
 
-    // 4. Authenticate securely with Supabase Auth
+    // 4. Authenticate securely with Supabase Auth using an isolated client
     const candidateEmail = `adm${String(student.admission_number).toLowerCase()}@jpid.school`;
-    const { data: authData, error: authErr } = await supabase.auth.signInWithPassword({
+    const authClient = createEphemeralAuthClient();
+    const { data: authData, error: authErr } = await authClient.auth.signInWithPassword({
       email: candidateEmail,
       password: cleanPwd,
     });

@@ -8,27 +8,10 @@
 // ============================================
 
 import type { AdmissionEnquiry, AdmissionFormData, AdmissionStatus } from '../../types';
-import { supabase, isFrontendSupabaseConfigured } from '../../lib/supabase';
+import { getAuthHeaders } from '../auth/authService';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 const LOCAL_STORAGE_KEY = 'jpid_admission_enquiries';
-
-async function getAuthHeaders(): Promise<Record<string, string>> {
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
-  if (isFrontendSupabaseConfigured) {
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session?.access_token) {
-        headers['Authorization'] = `Bearer ${session.access_token}`;
-      }
-    } catch {
-      // Ignore
-    }
-  }
-  return headers;
-}
 
 // Pre-seeded enquiries if localStorage is empty
 const INITIAL_SAMPLE_ENQUIRIES: AdmissionEnquiry[] = [

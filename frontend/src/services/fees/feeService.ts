@@ -15,55 +15,9 @@ import type {
   StudentFeeListFilters,
   CreatePaymentInput,
 } from '../../types/feeTypes';
-import { supabase, isFrontendSupabaseConfigured } from '../../lib/supabase';
+import { getAuthHeaders } from '../auth/authService';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
-async function getAuthHeaders(): Promise<Record<string, string>> {
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
-
-  if (isFrontendSupabaseConfigured) {
-    try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (session?.access_token) {
-        headers['Authorization'] = `Bearer ${session.access_token}`;
-        return headers;
-      }
-    } catch (e) {
-      console.warn('Could not read session token:', e);
-    }
-  }
-
-  // Check stored auth token from login
-  const storedToken = localStorage.getItem('jpid_auth_token');
-  if (storedToken) {
-    headers['Authorization'] = `Bearer ${storedToken}`;
-    return headers;
-  }
-
-  // Check stored user object
-  const storedUser = localStorage.getItem('jpid_auth_user');
-  if (storedUser) {
-    try {
-      const parsed = JSON.parse(storedUser);
-      if (parsed?.token) {
-        headers['Authorization'] = `Bearer ${parsed.token}`;
-        return headers;
-      }
-      if (parsed?.role === 'admin') {
-        headers['Authorization'] = 'Bearer dev-admin-token';
-      }
-    } catch {
-      // ignore
-    }
-  }
-
-  return headers;
-}
 
 export const FeeService = {
   /**

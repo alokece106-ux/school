@@ -31,5 +31,31 @@ if (!isSupabaseConfigured) {
 }
 
 export const supabase: SupabaseClient = isSupabaseConfigured
-  ? createClient(supabaseUrl, supabaseSecretKey)
-  : createClient('https://placeholder.supabase.co', 'placeholder-key');
+  ? createClient(supabaseUrl, supabaseSecretKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+      },
+    })
+  : createClient('https://placeholder.supabase.co', 'placeholder-key', {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+      },
+    });
+
+/**
+ * Creates an isolated, non-persisting Supabase client for one-off operations
+ * such as verifying student credentials without mutating the server singleton.
+ */
+export function createEphemeralAuthClient(): SupabaseClient {
+  return createClient(supabaseUrl || 'https://placeholder.supabase.co', supabaseSecretKey || 'placeholder-key', {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+}

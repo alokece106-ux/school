@@ -107,6 +107,7 @@ export async function requireAuth(
     } = await supabase.auth.getUser(token);
 
     if (userError || !user) {
+      console.warn(`[adminAuthMiddleware] Token verification failed: ${userError?.message || 'User not found'}`);
       res.status(401).json({
         success: false,
         message: 'Invalid, expired, or revoked session token.',
@@ -122,33 +123,7 @@ export async function requireAuth(
       .eq('user_id', user.id)
       .maybeSingle();
 
-    // Step 2b: Fallback lookup by email if present (resilient against user_id divergence or re-provisioned Auth identity)
-    if (!profile && !profileError && user.email) {
-      const emailLookup = await supabase
-        .from('profiles')
-        .select('id, user_id, role, display_name, is_active')
-        .ilike('email', user.email.trim())
-        .maybeSingle();
-
-      if (emailLookup.data) {
-        profile = emailLookup.data;
-        // Auto-heal profiles.user_id if it diverged from Supabase Auth user.id
-        if (profile.user_id !== user.id) {
-          console.log(`[Auth] Auto-healing diverged profiles.user_id for ${user.email}: updating from ${profile.user_id} to ${user.id}`);
-          try {
-            await supabase
-              .from('profiles')
-              .update({ user_id: user.id })
-              .eq('id', profile.id);
-            profile.user_id = user.id;
-          } catch (healErr) {
-            console.warn('[Auth] Failed to auto-heal profiles.user_id:', healErr);
-          }
-        }
-      }
-    }
-
-    // Step 2c: Fallback lookup by profile id = user.id
+    // Step 2b: Fallback lookup by profile id = user.id
     if (!profile && !profileError) {
       const idLookup = await supabase
         .from('profiles')

@@ -436,3 +436,185 @@ export async function changePassword(newPassword: string): Promise<{ success: bo
     return { success: false, error: err?.message || 'Unexpected error changing password.' };
   }
 }
+
+/**
+ * Checks whether a JWT token is expired or within the expiry buffer window.
+ */
+export function isJwtExpired(token: string, bufferSeconds = 30): boolean {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return false; // Non-JWT (e.g. dev token)
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(
+      atob(base64)
+        .split('')
+        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .join('')
+    );
+    const payload = JSON.parse(jsonPayload);
+    if (payload.exp && typeof payload.exp === 'number') {
+      return payload.exp * 1000 <= Date.now() + bufferSeconds * 1000;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Dispatches a session expiration event to notify the app and clear stale credentials.
+ */
+export function notifySessionExpired(reason?: string): void {
+  localStorage.removeItem('jpid_auth_token');
+  try {
+    const stored = localStorage.getItem('jpid_auth_user');
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      if (parsed?.token) {
+        delete parsed.token;
+        localStorage.setItem('jpid_auth_user', JSON.stringify(parsed));
+      }
+    }
+  } catch { /* ignore */ }
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent('jpid:session-expired', {
+        detail: { message: reason || 'Your session has expired. Please log in again.' },
+      })
+    );
+  }
+}
+
+/**
+ * Authoritatively retrieves a valid, non-expired Bearer token for API requests.
+ * Proactively refreshes Supabase sessions that are expired or near expiry,
+ * and purges stale localStorage tokens when sessions are genuinely dead.
+ */
+export async function getValidAuthToken(): Promise<string | null> {
+  // 1. Authoritative: Supabase client session
+  if (isFrontendSupabaseConfigured) {
+    try {
+      const { data: { session }, error } = await supabase.auth.getSession();
+
+      if (!error && session?.access_token) {
+        // If expired or near expiration (< 60s), proactively refresh
+        const isExpiring = session.expires_at
+          ? session.expires_at * 1000 <= Date.now() + 60000
+          : isJwtExpired(session.access_token, 60);
+
+        if (isExpiring) {
+          const { data: refreshed, error: refreshErr } = await supabase.auth.refreshSession();
+          if (!refreshErr && refreshed?.session?.access_token) {
+            localStorage.setItem('jpid_auth_token', refreshed.session.access_token);
+            return refreshed.session.access_token;
+          }
+        }
+
+        // Token is still valid
+        localStorage.setItem('jpid_auth_token', session.access_token);
+        return session.access_token;
+      }
+
+      // If getSession returned null/error, attempt refresh once
+      const { data: refreshed, error: refreshErr } = await supabase.auth.refreshSession();
+      if (!refreshErr && refreshed?.session?.access_token) {
+        localStorage.setItem('jpid_auth_token', refreshed.session.access_token);
+        return refreshed.session.access_token;
+      }
+
+      // Supabase session is completely dead; remove stale localStorage token
+      localStorage.removeItem('jpid_auth_token');
+    } catch (e) {
+      console.warn('[authService] Error checking Supabase session token:', e);
+    }
+  }
+
+  // 2. Check stored token from login (e.g. backend student login)
+  const storedToken = localStorage.getItem('jpid_auth_token');
+  if (storedToken) {
+    if (isJwtExpired(storedToken)) {
+      // Never send an expired token
+      localStorage.removeItem('jpid_auth_token');
+    } else {
+      return storedToken;
+    }
+  }
+
+  // 3. Check stored user object
+  const storedUser = localStorage.getItem('jpid_auth_user');
+  if (storedUser) {
+    try {
+      const parsed = JSON.parse(storedUser);
+      if (parsed?.token && !isJwtExpired(parsed.token)) {
+        return parsed.token;
+      }
+      if (import.meta.env.DEV) {
+        if (parsed?.role === 'admin') return 'dev-admin-token';
+        if (parsed?.role === 'teacher') return 'dev-teacher-token';
+        if (parsed?.role === 'student') return 'dev-student-token';
+      }
+    } catch { /* ignore */ }
+  }
+
+  return null;
+}
+
+/**
+ * Generates unified HTTP headers for API requests including verified Authorization Bearer token.
+ */
+export async function getAuthHeaders(
+  customHeaders?: Record<string, string>
+): Promise<Record<string, string>> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(customHeaders || {}),
+  };
+
+  const token = await getValidAuthToken();
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  return headers;
+}
+
+/**
+ * Universal authenticated fetch helper with transparent 401 retry on token refresh.
+ */
+export async function authenticatedFetch(
+  url: string,
+  init?: RequestInit
+): Promise<Response> {
+  const customHeaders = (init?.headers as Record<string, string>) || {};
+  const headers = await getAuthHeaders(customHeaders);
+  const reqInit: RequestInit = {
+    ...init,
+    headers,
+  };
+
+  let response = await fetch(url, reqInit);
+
+  // If unauthorized (401), attempt a one-time session refresh and retry
+  if (response.status === 401 && isFrontendSupabaseConfigured) {
+    try {
+      const { data, error } = await supabase.auth.refreshSession();
+      if (!error && data?.session?.access_token) {
+        localStorage.setItem('jpid_auth_token', data.session.access_token);
+        const retryHeaders = await getAuthHeaders(customHeaders);
+        response = await fetch(url, {
+          ...init,
+          headers: retryHeaders,
+        });
+      }
+    } catch (refreshErr) {
+      console.warn('[authenticatedFetch] Transparent 401 refresh retry failed:', refreshErr);
+    }
+
+    if (response.status === 401) {
+      notifySessionExpired('Session expired or revoked');
+    }
+  }
+
+  return response;
+}

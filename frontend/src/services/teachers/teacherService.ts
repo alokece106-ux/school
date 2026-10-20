@@ -8,54 +8,9 @@
 
 import type { Teacher } from '../../types';
 import { supabase, isFrontendSupabaseConfigured } from '../../lib/supabase';
+import { authenticatedFetch } from '../auth/authService';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
-async function getAuthHeaders(): Promise<Record<string, string>> {
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
-
-  if (isFrontendSupabaseConfigured) {
-    try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (session?.access_token) {
-        headers['Authorization'] = `Bearer ${session.access_token}`;
-        return headers;
-      }
-    } catch (e) {
-      console.warn('Could not read session token:', e);
-    }
-  }
-
-  // Check stored auth token from login
-  const storedToken = localStorage.getItem('jpid_auth_token');
-  if (storedToken) {
-    headers['Authorization'] = `Bearer ${storedToken}`;
-    return headers;
-  }
-
-  // Development environment fallback tokens
-  const storedUser = localStorage.getItem('jpid_auth_user');
-  if (storedUser) {
-    try {
-      const parsed = JSON.parse(storedUser);
-      if (parsed?.token) {
-        headers['Authorization'] = `Bearer ${parsed.token}`;
-        return headers;
-      }
-      if (parsed?.role === 'admin' && import.meta.env.DEV) {
-        headers['Authorization'] = 'Bearer dev-admin-token';
-      }
-    } catch {
-      // ignore
-    }
-  }
-
-  return headers;
-}
 
 // ---------- Initial Sample Data (Development Fallback Only) ----------
 const INITIAL_SAMPLE_TEACHERS: Teacher[] = [
@@ -240,15 +195,18 @@ export async function getActiveTeachers(): Promise<Teacher[]> {
 /**
  * Fetches ALL teachers (including inactive), for admin management.
  */
+/**
+ * Fetches ALL teachers (including inactive), for admin management.
+ */
 export async function getAllTeachersAdmin(): Promise<Teacher[]> {
   try {
-    const headers = await getAuthHeaders();
-    const res = await fetch(`${API_BASE_URL}/teachers/admin/all`, {
-      headers,
-    });
+    const res = await authenticatedFetch(`${API_BASE_URL}/teachers/admin/all`);
 
     if (!res.ok) {
       const errJson = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        throw new Error('Your session has expired or is invalid. Please log in again.');
+      }
       throw new Error(errJson.message || `Failed to load teachers for administration (HTTP ${res.status})`);
     }
 
@@ -273,10 +231,8 @@ export async function getAllTeachersAdmin(): Promise<Teacher[]> {
  */
 export async function createTeacher(data: TeacherFormData): Promise<TeacherOperationResult> {
   try {
-    const headers = await getAuthHeaders();
-    const res = await fetch(`${API_BASE_URL}/teachers`, {
+    const res = await authenticatedFetch(`${API_BASE_URL}/teachers`, {
       method: 'POST',
-      headers,
       body: JSON.stringify({
         name: data.name,
         designation: data.designation,
@@ -292,7 +248,7 @@ export async function createTeacher(data: TeacherFormData): Promise<TeacherOpera
       }),
     });
 
-    const json = await res.json();
+    const json = await res.json().catch(() => ({}));
     if (res.ok && json.success && json.data) {
       const createdTeacher = mapRowToTeacher(json.data);
       localDevTeachers.push(createdTeacher);
@@ -340,10 +296,8 @@ export async function updateTeacher(
   data: Partial<TeacherFormData>,
 ): Promise<TeacherOperationResult> {
   try {
-    const headers = await getAuthHeaders();
-    const res = await fetch(`${API_BASE_URL}/teachers/${id}`, {
+    const res = await authenticatedFetch(`${API_BASE_URL}/teachers/${id}`, {
       method: 'PUT',
-      headers,
       body: JSON.stringify({
         name: data.name,
         designation: data.designation,
@@ -359,7 +313,7 @@ export async function updateTeacher(
       }),
     });
 
-    const json = await res.json();
+    const json = await res.json().catch(() => ({}));
     if (res.ok && json.success && json.data) {
       const updated = mapRowToTeacher(json.data);
       const idx = localDevTeachers.findIndex((t) => t.id === id);
@@ -398,13 +352,11 @@ export async function updateTeacher(
  */
 export async function deleteTeacher(id: string): Promise<TeacherOperationResult> {
   try {
-    const headers = await getAuthHeaders();
-    const res = await fetch(`${API_BASE_URL}/teachers/${id}`, {
+    const res = await authenticatedFetch(`${API_BASE_URL}/teachers/${id}`, {
       method: 'DELETE',
-      headers,
     });
 
-    const json = await res.json();
+    const json = await res.json().catch(() => ({}));
     if (res.ok && json.success) {
       localDevTeachers = localDevTeachers.filter((t) => t.id !== id);
       return { success: true };
