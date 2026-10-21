@@ -82,6 +82,7 @@ export async function resolveUserProfile(userId: string): Promise<AuthUser | nul
           father_guardian_name,
           mother_name,
           contact_phone,
+          address,
           profile_photo_path,
           student_enrollments (
             roll_number,
@@ -113,6 +114,7 @@ export async function resolveUserProfile(userId: string): Promise<AuthUser | nul
           profilePhotoUrl: student.profile_photo_path,
           parentName: studentAny.father_guardian_name || studentAny.mother_name || '',
           mobileNumber: studentAny.contact_phone || profile.phone || '',
+          address: studentAny.address || null,
         };
       }
     }
@@ -182,6 +184,42 @@ export async function login(credentials: LoginCredentials): Promise<LoginResult>
     return {
       success: true,
       user: devAdminUser,
+    };
+  }
+
+  // Development student fallback
+  if (
+    import.meta.env.DEV &&
+    (cleanIdentifier.toLowerCase() === 'dev-student' ||
+      cleanIdentifier.toLowerCase() === 'student' ||
+      (credentials.role === 'student' && cleanIdentifier.toLowerCase() === 'demo'))
+  ) {
+    const devStudentUser: AuthUser = {
+      id: 'dev-student-1',
+      userId: 'dev-student-1',
+      role: 'student',
+      name: 'Aarav Sharma',
+      email: 'aarav.sharma@jpidschool.edu.in',
+      phone: '9876543210',
+      studentRecord: {
+        id: 'dev-student-1',
+        admissionId: 'JPID20260012',
+        admissionNumber: 'JPID/2026/0012',
+        name: 'Aarav Sharma',
+        class: '10',
+        section: 'A',
+        rollNumber: 15,
+        academicSession: '2026–27',
+        profilePhotoUrl: null,
+        parentName: 'Ramesh Sharma',
+        mobileNumber: '9876543210',
+        address: 'House No. 42, Civil Lines, Bahraich, Uttar Pradesh',
+      },
+    };
+    localStorage.setItem('jpid_auth_user', JSON.stringify(devStudentUser));
+    return {
+      success: true,
+      user: devStudentUser,
     };
   }
 

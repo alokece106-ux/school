@@ -387,7 +387,14 @@
   },
   "student": {
     "dashboard": {
-      "welcome": "Welcome, {{name}}!",
+      "badge": "JPID Student Portal",
+      "title": "Student Dashboard",
+      "welcome": "Welcome back, {{name}}! Access your academic profile and portal services below.",
+      "welcomePrefix": "Welcome back,",
+      "welcomeSuffix": "! Access your academic profile and portal services below.",
+      "studentFallback": "Student",
+      "academicSession": "Academic Session",
+      "active": "Active",
       "subtitle": "Here's your student portal overview.",
       "class": "Class",
       "section": "Section",
@@ -411,20 +418,47 @@
       },
       "comingSoon": "Coming Soon"
     },
-    "profile": {
-      "title": "My Profile",
-      "subtitle": "Your school-issued student information.",
-      "studentInfo": "Student Information",
-      "personalDetails": "Personal Details",
-      "academicDetails": "Academic Details",
+    "corner": {
+      "heading": "Student Corner",
+      "subtitle": "Your academic life, organized in one place.",
+      "comingSoon": "Coming Soon",
+      "attendance": {
+        "title": "Attendance",
+        "desc": "Track attendance and monthly summaries."
+      },
+      "results": {
+        "title": "Results",
+        "desc": "Exam marks and academic performance."
+      },
+      "notices": {
+        "title": "Notices",
+        "desc": "School updates, circulars and announcements."
+      },
+      "feePortal": {
+        "title": "Fee Portal",
+        "desc": "View dues and payment history.",
+        "openPortal": "Open Portal"
+      }
+    },
+    "info": {
+      "title": "Student Information",
+      "subtitle": "Official verified school record from your authenticated student account",
+      "syncing": "Syncing live record...",
+      "notProvided": "Not provided",
       "fullName": "Full Name",
-      "admissionId": "Admission ID",
-      "admissionNo": "Admission Number",
+      "admissionNumber": "Admission Number",
       "class": "Class",
       "section": "Section",
       "rollNumber": "Roll Number",
-      "academicSession": "Academic Session",
-      "profilePhoto": "Profile Photo",
+      "parentName": "Parent/Guardian Name",
+      "mobileNumber": "Mobile Number",
+      "address": "Address",
+      "academicSession": "Academic Session"
+    },
+    "profile": {
+      "title": "Profile Photo",
+      "photoHint": "JPG, PNG, or WEBP. Max file size 5MB.",
+      "choosePhoto": "Choose profile photograph",
       "changePhoto": "Change Photo",
       "uploadPhoto": "Upload Photo",
       "removePhoto": "Remove Photo",
@@ -432,10 +466,17 @@
       "photoUpdated": "Profile photo updated successfully!",
       "photoRemoved": "Profile photo removed.",
       "uploading": "Uploading...",
+      "savePhoto": "Save & Update Photo",
+      "cancel": "Cancel",
       "noPhoto": "No photo uploaded",
-      "previewTitle": "Photo Preview",
+      "previewTitle": "Preview Profile Photo",
+      "previewInstruction": "Confirm your new profile photo. It will be securely stored and linked to your student account.",
       "confirmUpload": "Confirm Upload",
-      "schoolManaged": "This information is managed by the school. Contact administration for any corrections."
+      "schoolManaged": "This information is managed by the school. Contact administration for any corrections.",
+      "errorInvalidFormat": "Invalid image format. Supported formats: JPG, JPEG, PNG, or WEBP.",
+      "errorTooLarge": "Image is too large. Maximum allowable file size is 5 MB.",
+      "errorUploadFailed": "Failed to upload photo. Please try again.",
+      "errorRemoveFailed": "Failed to remove photo."
     },
     "photo": {
       "errorInvalidType": "Please upload a JPG or PNG image.",

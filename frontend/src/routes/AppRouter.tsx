@@ -23,7 +23,6 @@ import { Teachers } from '../pages/student/Teachers';
 
 // Protected Student & Teacher Pages
 import { StudentDashboard } from '../pages/student/StudentDashboard';
-import { StudentProfile } from '../pages/student/StudentProfile';
 import { ChangePassword } from '../pages/student/ChangePassword';
 import { AdminPortal } from '../pages/admin/AdminPortal';
 import { ComplaintPage } from '../pages/public/Complaint/ComplaintPage';
@@ -80,11 +79,7 @@ const router = createBrowserRouter([
       },
       {
         path: '/student/profile',
-        element: (
-          <ProtectedRoute allowedRoles={['student']}>
-            <StudentProfile />
-          </ProtectedRoute>
-        ),
+        element: <Navigate to="/student/dashboard" replace />,
       },
       {
         // Mandatory first-login password change — ProtectedRoute enforces

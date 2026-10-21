@@ -1,5 +1,6 @@
 /* ============================================
    JPID PUBLIC SCHOOL — Student Dashboard Styles
+   Modern Dark Navy & Warm Gold Card Design
    ============================================ */
 
 .student-dashboard {
@@ -7,78 +8,25 @@
   padding-bottom: var(--space-16);
   max-width: var(--container-max);
   margin-inline: auto;
+  min-height: 80vh;
 }
 
-/* ---------- Hero Welcome Card ---------- */
-.student-dashboard__hero {
-  position: relative;
-  background: linear-gradient(135deg, hsl(220, 55%, 10%) 0%, hsl(220, 50%, 16%) 100%);
-  border-radius: var(--radius-xl);
-  padding: var(--space-8);
-  color: #ffffff;
-  overflow: hidden;
-  box-shadow: var(--shadow-lg);
-  border: 1px solid hsla(0, 0%, 100%, 0.15);
-  margin-bottom: var(--space-10);
-}
+/* ============================================
+   1. Dashboard Header & Academic Session Card
+   ============================================ */
 
-[data-theme="dark"] .student-dashboard__hero {
-  background: linear-gradient(135deg, hsl(220, 50%, 7%) 0%, hsl(220, 45%, 12%) 100%);
-  border-color: hsla(0, 0%, 100%, 0.08);
-}
-
-.student-dashboard__hero-glow {
-  position: absolute;
-  top: -50%;
-  right: -20%;
-  width: 400px;
-  height: 400px;
-  background: radial-gradient(circle, hsla(42, 85%, 55%, 0.18) 0%, transparent 70%);
-  pointer-events: none;
-}
-
-.student-dashboard__hero-content {
-  position: relative;
-  z-index: 1;
+.student-dashboard__header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: var(--space-6);
+  margin-bottom: var(--space-8);
   flex-wrap: wrap;
 }
 
-.student-dashboard__avatar-wrap {
-  width: 84px;
-  height: 84px;
-  border-radius: var(--radius-full);
-  overflow: hidden;
-  flex-shrink: 0;
-  border: 3px solid var(--color-accent);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
-  background: var(--color-primary-light);
-}
-
-.student-dashboard__avatar-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.student-dashboard__avatar-fallback {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-dark) 100%);
-  color: var(--color-primary);
-  font-family: var(--font-heading);
-  font-weight: 800;
-  font-size: 1.8rem;
-}
-
-.student-dashboard__welcome-text {
+.student-dashboard__header-text {
   flex: 1;
-  min-width: 260px;
+  min-width: 280px;
 }
 
 .student-dashboard__badge {
@@ -86,120 +34,356 @@
   align-items: center;
   gap: var(--space-2);
   padding: 4px 12px;
-  background: hsla(42, 78%, 55%, 0.18);
+  background: hsla(42, 78%, 55%, 0.14);
   border: 1px solid hsla(42, 78%, 55%, 0.35);
   border-radius: var(--radius-full);
   color: var(--color-accent);
   font-size: 0.78rem;
   font-weight: 600;
+  letter-spacing: 0.03em;
   margin-bottom: var(--space-2);
+}
+
+.student-dashboard__badge-icon {
+  color: var(--color-accent);
 }
 
 .student-dashboard__title {
   font-family: var(--font-heading);
-  font-size: clamp(1.4rem, 3vw, 1.85rem);
+  font-size: clamp(1.6rem, 3.5vw, 2.2rem);
   font-weight: 800;
-  color: #ffffff;
-  margin-bottom: var(--space-1);
+  color: var(--color-text);
+  line-height: 1.2;
+  margin-bottom: var(--space-2);
 }
 
-.student-dashboard__subtitle {
-  font-size: 0.92rem;
-  color: hsla(0, 0%, 100%, 0.85);
-  margin-bottom: var(--space-4);
+.student-dashboard__welcome {
+  color: var(--color-text-secondary);
+  font-size: clamp(0.92rem, 1.5vw, 1.05rem);
+  line-height: 1.5;
+  max-width: 640px;
 }
 
-.student-dashboard__meta-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.student-dashboard__meta-chip {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  background: hsla(0, 0%, 100%, 0.12);
-  border: 1px solid hsla(0, 0%, 100%, 0.18);
-  backdrop-filter: blur(4px);
-  border-radius: var(--radius-md);
-  font-size: 0.8rem;
-}
-
-.student-dashboard__chip-label {
-  color: hsla(0, 0%, 100%, 0.75);
-}
-
-.student-dashboard__chip-val {
+.student-dashboard__student-name {
   color: var(--color-accent);
   font-weight: 700;
 }
 
-.student-dashboard__hero-actions {
+/* Compact Academic Session Card */
+.student-dashboard__session-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  background: linear-gradient(135deg, hsl(220, 50%, 14%) 0%, hsl(220, 55%, 9%) 100%);
+  border: 1px solid hsla(42, 78%, 55%, 0.3);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  color: #ffffff;
+  min-width: 230px;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+[data-theme="light"] .student-dashboard__session-card {
+  background: linear-gradient(135deg, hsl(220, 50%, 16%) 0%, hsl(220, 55%, 11%) 100%);
+  border-color: hsla(42, 78%, 55%, 0.35);
+}
+
+.student-dashboard__session-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.22);
+  border-color: var(--color-accent);
+}
+
+.student-dashboard__session-icon-box {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-lg);
+  background: hsla(42, 78%, 55%, 0.16);
+  border: 1px solid hsla(42, 78%, 55%, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-accent);
   flex-shrink: 0;
 }
 
-.student-dashboard__profile-btn {
-  display: inline-flex;
+.student-dashboard__session-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.student-dashboard__session-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: hsla(0, 0%, 100%, 0.7);
+  font-weight: 600;
+}
+
+.student-dashboard__session-val-row {
+  display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-5);
-  background: var(--color-accent);
-  color: var(--color-primary);
+}
+
+.student-dashboard__session-val {
   font-family: var(--font-heading);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: 0.02em;
+}
+
+.student-dashboard__session-chip {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.68rem;
   font-weight: 700;
-  font-size: 0.88rem;
-  border-radius: var(--radius-md);
-  text-decoration: none;
-  transition: all var(--transition-fast);
-  box-shadow: 0 4px 14px rgba(230, 169, 25, 0.3);
+  padding: 1px 7px;
+  background: hsla(152, 60%, 45%, 0.2);
+  border: 1px solid hsla(152, 60%, 45%, 0.45);
+  color: #34d399;
+  border-radius: var(--radius-full);
 }
 
-.student-dashboard__profile-btn:hover {
-  background: var(--color-accent-light);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(230, 169, 25, 0.4);
+/* ============================================
+   Notifications & Alerts
+   ============================================ */
+
+.student-dashboard__alert {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  font-size: 0.92rem;
+  font-weight: 500;
+  margin-bottom: var(--space-6);
+  animation: slideDown 0.25s ease-out;
 }
 
-/* ---------- Official Student Information Card ---------- */
-.student-dashboard__info-card {
+.student-dashboard__alert--success {
+  background: hsla(152, 60%, 40%, 0.12);
+  border: 1px solid hsla(152, 60%, 40%, 0.35);
+  color: var(--color-success);
+}
+
+.student-dashboard__alert--error {
+  background: hsla(0, 72%, 51%, 0.12);
+  border: 1px solid hsla(0, 72%, 51%, 0.35);
+  color: var(--color-error);
+}
+
+.student-dashboard__alert-close {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  opacity: 0.7;
+  padding: 4px;
+  border-radius: 4px;
+  transition: opacity 0.15s ease;
+}
+
+.student-dashboard__alert-close:hover {
+  opacity: 1;
+}
+
+/* ============================================
+   2 & 3. 2-Column Profile Section
+   ============================================ */
+
+.student-dashboard__profile-layout {
+  display: grid;
+  grid-template-columns: 290px 1fr;
+  gap: var(--space-6);
+  align-items: start;
+  margin-bottom: var(--space-12);
+}
+
+/* Left Column: Profile Photo Card */
+.student-photo-card {
+  background: linear-gradient(145deg, hsl(220, 50%, 14%) 0%, hsl(220, 55%, 9%) 100%);
+  border: 1px solid hsla(0, 0%, 100%, 0.12);
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+[data-theme="light"] .student-photo-card {
+  background: linear-gradient(145deg, hsl(220, 50%, 16%) 0%, hsl(220, 55%, 11%) 100%);
+  border-color: hsla(42, 78%, 55%, 0.25);
+}
+
+.student-photo-card::before {
+  content: '';
+  position: absolute;
+  top: -60px;
+  left: -60px;
+  width: 140px;
+  height: 140px;
+  background: radial-gradient(circle, hsla(42, 78%, 55%, 0.18) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.student-photo-card__header {
+  border-bottom: 1px solid hsla(0, 0%, 100%, 0.08);
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-6);
+}
+
+.student-photo-card__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-heading);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.student-photo-card__title-icon {
+  color: var(--color-accent);
+}
+
+.student-photo-card__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.student-photo-card__avatar-wrapper {
+  position: relative;
+  margin-bottom: var(--space-4);
+}
+
+.student-photo-card__avatar-circle {
+  width: 130px;
+  height: 130px;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  border: 3.5px solid var(--color-accent);
+  box-shadow: 0 0 20px hsla(42, 78%, 55%, 0.3), 0 8px 24px rgba(0, 0, 0, 0.4);
+  background: hsl(220, 45%, 20%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.student-photo-card__avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.student-photo-card__avatar-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, hsl(42, 78%, 55%) 0%, hsl(42, 70%, 42%) 100%);
+  color: hsl(220, 55%, 9%);
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 2.4rem;
+  letter-spacing: 0.02em;
+}
+
+.student-photo-card__camera-badge {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  color: hsl(220, 55%, 9%);
+  border: 2.5px solid hsl(220, 55%, 9%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.student-photo-card__hint {
+  font-size: 0.78rem;
+  color: hsla(0, 0%, 100%, 0.65);
+  margin-bottom: var(--space-5);
+  line-height: 1.4;
+}
+
+.student-photo-card__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.student-photo-card__remove-btn {
+  color: hsla(0, 0%, 100%, 0.75);
+  border-color: hsla(0, 0%, 100%, 0.2);
+}
+
+.student-photo-card__remove-btn:hover {
+  background: hsla(0, 72%, 51%, 0.15);
+  border-color: var(--color-error);
+  color: #ff6b6b;
+}
+
+/* Right Column: Student Information Card */
+.student-info-main-card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
-  padding: var(--space-6) var(--space-8);
-  margin-bottom: var(--space-10);
-  box-shadow: var(--shadow-sm);
-  transition: all var(--transition-base);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-md);
+  transition: box-shadow var(--transition-base);
 }
 
-[data-theme="dark"] .student-dashboard__info-card {
-  background: var(--color-surface-alt);
+[data-theme="dark"] .student-info-main-card {
+  background: linear-gradient(145deg, hsl(220, 42%, 10%) 0%, hsl(220, 45%, 7%) 100%);
   border-color: hsla(0, 0%, 100%, 0.1);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
 }
 
-.student-info-card__header {
+.student-info-main-card__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
   padding-bottom: var(--space-5);
-  margin-bottom: var(--space-6);
   border-bottom: 1px solid var(--color-border);
+  margin-bottom: var(--space-6);
   flex-wrap: wrap;
 }
 
-.student-info-card__header-left {
+[data-theme="dark"] .student-info-main-card__header {
+  border-bottom-color: hsla(0, 0%, 100%, 0.08);
+}
+
+.student-info-main-card__header-left {
   display: flex;
   align-items: center;
   gap: var(--space-3);
 }
 
-.student-info-card__icon {
-  width: 44px;
-  height: 44px;
+.student-info-main-card__header-icon {
+  width: 42px;
+  height: 42px;
   border-radius: var(--radius-lg);
-  background: hsla(42, 78%, 55%, 0.15);
+  background: hsla(42, 78%, 55%, 0.14);
+  border: 1px solid hsla(42, 78%, 55%, 0.35);
   color: var(--color-accent);
   display: flex;
   align-items: center;
@@ -207,62 +391,72 @@
   flex-shrink: 0;
 }
 
-.student-info-card__title {
+.student-info-main-card__title {
   font-family: var(--font-heading);
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   font-weight: 700;
   color: var(--color-text);
-  margin-bottom: 2px;
+  line-height: 1.2;
 }
 
-.student-info-card__subtitle {
+.student-info-main-card__subtitle {
   font-size: 0.82rem;
   color: var(--color-text-secondary);
+  margin-top: 2px;
 }
 
-.student-info-card__loading {
+.student-info-main-card__loading-indicator {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   color: var(--color-accent);
-  font-weight: 600;
+  background: hsla(42, 78%, 55%, 0.1);
+  border: 1px solid hsla(42, 78%, 55%, 0.25);
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
 }
 
-.student-spin {
-  animation: spin 1s linear infinite;
-}
-
-.student-info-card__grid {
+/* 9 Student Info Cards Grid */
+.student-info-main-card__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: var(--space-4) var(--space-6);
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-4);
 }
 
-.student-info-item {
+.student-info-field-card {
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-4);
   background: var(--color-surface-alt);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  transition: border-color var(--transition-fast);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
-[data-theme="dark"] .student-info-item {
-  background: hsla(0, 0%, 100%, 0.03);
+[data-theme="dark"] .student-info-field-card {
+  background: hsla(220, 45%, 15%, 0.45);
+  border-color: hsla(0, 0%, 100%, 0.08);
 }
 
-.student-info-item:hover {
+.student-info-field-card:hover {
   border-color: hsla(42, 78%, 55%, 0.4);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
-.student-info-item__icon-wrap {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--radius-sm);
-  background: hsla(0, 0%, 50%, 0.08);
+[data-theme="dark"] .student-info-field-card:hover {
+  border-color: hsla(42, 78%, 55%, 0.45);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
+.student-info-field-card__icon-box {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: hsla(42, 78%, 55%, 0.12);
+  border: 1px solid hsla(42, 78%, 55%, 0.25);
   color: var(--color-accent);
   display: flex;
   align-items: center;
@@ -271,167 +465,677 @@
   margin-top: 2px;
 }
 
-.student-info-item__content {
+.student-info-field-card__content {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
+  flex: 1;
 }
 
-.student-info-item__label {
+.student-info-field-card__label {
   font-size: 0.72rem;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   color: var(--color-text-muted);
 }
 
-.student-info-item__val {
-  font-size: 0.92rem;
+.student-info-field-card__val {
+  font-family: var(--font-heading);
+  font-size: 0.96rem;
   font-weight: 700;
   color: var(--color-text);
   word-break: break-word;
+  line-height: 1.35;
 }
 
-.student-info-item__val--na {
+.student-info-field-card__val--na {
   color: var(--color-text-muted);
-  font-weight: 500;
   font-style: italic;
+  font-weight: 500;
 }
 
-/* ---------- Grid Section ---------- */
-.student-dashboard__section-title {
-  font-family: var(--font-heading);
-  font-size: 1.35rem;
-  font-weight: 700;
-  color: var(--color-text);
+/* ============================================
+   4. Student Corner Section (2x2 Grid)
+   Upgraded to match reference image aesthetic
+   ============================================ */
+
+.student-corner-section {
+  margin-top: var(--space-8);
+  margin-bottom: var(--space-8);
+}
+
+.student-corner-header {
   margin-bottom: var(--space-6);
 }
 
-.student-dashboard__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: var(--space-6);
-}
-
-.student-card {
+.student-corner-header__title-row {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-4);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-5);
-  transition: all var(--transition-medium);
-  box-shadow: var(--shadow-sm);
-  position: relative;
-  overflow: hidden;
+  gap: var(--space-3);
 }
 
-[data-theme="dark"] .student-card {
-  background: var(--color-surface-alt);
-}
-
-.student-card:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--shadow-md);
-  border-color: hsla(42, 78%, 55%, 0.4);
-}
-
-.student-card__icon-box {
-  width: 48px;
-  height: 48px;
-  border-radius: var(--radius-md);
-  background: hsla(0, 0%, 50%, 0.08);
-  color: var(--card-accent, var(--color-accent));
+.student-corner-header__icon-box {
+  width: 36px;
+  height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: transform var(--transition-fast);
+  margin-top: 3px;
 }
 
-.student-card:hover .student-card__icon-box {
-  transform: scale(1.08);
-  background: var(--card-accent, var(--color-accent));
-  color: #fff;
+.student-corner-header__icon {
+  color: var(--color-accent);
 }
 
-.student-card__body {
+.student-corner-header__text-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.student-corner-header__title {
+  font-family: var(--font-heading);
+  font-size: clamp(1.45rem, 2.5vw, 1.85rem);
+  font-weight: 800;
+  color: var(--color-text);
+  line-height: 1.15;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+[data-theme="dark"] .student-corner-header__title {
+  color: #ffffff;
+}
+
+.student-corner-header__accent {
+  width: 28px;
+  height: 3.5px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  box-shadow: 0 0 10px hsla(42, 78%, 55%, 0.4);
+}
+
+.student-corner-header__subtitle {
+  font-size: clamp(0.85rem, 1.3vw, 0.95rem);
+  color: var(--color-text-secondary);
+  line-height: 1.45;
+  margin: 0;
+}
+
+[data-theme="dark"] .student-corner-header__subtitle {
+  color: hsla(220, 20%, 80%, 0.85);
+}
+
+/* 2x2 Responsive Grid on Desktop */
+.student-corner-section__grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-6);
+}
+
+/* Card Container Base — Deep Navy Blue, Rounded, Soft Shadow */
+.student-corner-card {
+  position: relative;
+  background: linear-gradient(135deg, hsl(222, 45%, 13%) 0%, hsl(222, 53%, 8%) 100%);
+  border: 1px solid hsla(220, 30%, 45%, 0.25);
+  border-radius: 20px;
+  padding: 24px 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  color: #ffffff;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.32);
+  transition: transform var(--transition-base), box-shadow var(--transition-base), border-color var(--transition-base);
+  overflow: hidden;
+  min-height: 185px;
+}
+
+[data-theme="light"] .student-corner-card {
+  background: linear-gradient(135deg, hsl(222, 48%, 15%) 0%, hsl(222, 54%, 10%) 100%);
+  border-color: hsla(220, 30%, 50%, 0.25);
+}
+
+.student-corner-card:hover {
+  transform: translateY(-4px);
+  border-color: hsla(42, 78%, 55%, 0.5);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4), 0 0 24px hsla(42, 78%, 55%, 0.15);
+}
+
+/* Card 4: Fee Portal Card (Rich Green Gradient, Border & Glow) */
+.student-corner-card--fee {
+  background: linear-gradient(135deg, hsl(164, 82%, 13%) 0%, hsl(166, 85%, 7%) 100%);
+  border: 1px solid hsla(152, 65%, 45%, 0.45);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35), 0 0 32px hsla(152, 60%, 45%, 0.15);
+  cursor: pointer;
+  text-align: left;
+}
+
+[data-theme="light"] .student-corner-card--fee {
+  background: linear-gradient(135deg, hsl(164, 80%, 15%) 0%, hsl(166, 82%, 9%) 100%);
+  border-color: hsla(152, 65%, 45%, 0.55);
+}
+
+.student-corner-card--fee:hover {
+  transform: translateY(-4px);
+  border-color: hsla(152, 70%, 55%, 0.85);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45), 0 0 35px hsla(152, 60%, 45%, 0.3);
+}
+
+.student-corner-card--fee:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* Card Decorative Dot Pattern */
+.student-corner-card__dots {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  color: var(--color-accent);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.student-corner-card__dots--green {
+  color: #34d399;
+}
+
+/* Card Content Area (Left side) */
+.student-corner-card__content-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  z-index: 2;
   flex: 1;
   min-width: 0;
 }
 
-.student-card__header {
+/* Icon Box — Soft highlight container */
+.student-corner-card__icon-container {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, hsla(42, 78%, 55%, 0.14) 0%, hsla(42, 78%, 55%, 0.04) 100%);
+  border: 1.5px solid hsla(42, 78%, 55%, 0.38);
+  color: var(--color-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  margin-top: 2px;
+}
+
+.student-corner-card__icon-container--green {
+  background: linear-gradient(135deg, hsl(160, 84%, 28%) 0%, hsl(160, 84%, 18%) 100%);
+  border-color: hsla(152, 65%, 55%, 0.6);
+  color: #ffffff;
+  box-shadow: 0 4px 16px hsla(152, 60%, 40%, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+/* Text Details */
+.student-corner-card__details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.student-corner-card__title {
+  font-family: var(--font-heading);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0;
+  line-height: 1.25;
+}
+
+.student-corner-card__desc {
+  font-size: 0.88rem;
+  color: hsla(220, 20%, 85%, 0.82);
+  line-height: 1.45;
+  margin: 0 0 8px 0;
+  max-width: 250px;
+}
+
+/* Status Badge ("COMING SOON") */
+.student-corner-card__badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  background: hsla(220, 50%, 10%, 0.7);
+  border: 1px solid hsla(220, 30%, 65%, 0.25);
+  color: #93c5fd;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  width: fit-content;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.student-corner-card__badge-icon {
+  color: #93c5fd;
+  flex-shrink: 0;
+}
+
+/* Fee Portal Prominent Gold Button ("OPEN PORTAL") */
+.student-corner-card__fee-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 20px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+  color: #0f172a;
+  font-family: var(--font-heading);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.38);
+  width: fit-content;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), filter var(--transition-fast);
+  margin-top: 2px;
+}
+
+.student-corner-card__fee-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.5);
+}
+
+.student-corner-card__fee-btn:active {
+  transform: translateY(1px);
+}
+
+.student-corner-card__fee-btn-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  background: #0f172a;
+  color: #fbbf24;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Right Illustration Container */
+.student-corner-illu {
+  width: 140px;
+  height: 120px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 2;
+  user-select: none;
+}
+
+.student-corner-illu__svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* ============================================
+   Photo Preview Modal
+   ============================================ */
+
+.student-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 9, 20, 0.75);
+  backdrop-filter: blur(4px);
+  z-index: var(--z-modal-backdrop);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  animation: fadeIn 0.2s ease-out;
+}
+
+.student-photo-modal {
+  background: linear-gradient(145deg, hsl(220, 50%, 14%) 0%, hsl(220, 55%, 9%) 100%);
+  border: 1px solid hsla(42, 78%, 55%, 0.35);
+  border-radius: var(--radius-xl);
+  width: 100%;
+  max-width: 440px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+  color: #ffffff;
+  overflow: hidden;
+  animation: scaleUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.student-photo-modal__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: 4px;
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid hsla(0, 0%, 100%, 0.1);
 }
 
-.student-card__title {
+.student-photo-modal__title {
   font-family: var(--font-heading);
-  font-size: 0.98rem;
+  font-size: 1.15rem;
   font-weight: 700;
-  color: var(--color-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: #ffffff;
 }
 
-.student-card__tag {
-  font-size: 0.68rem;
-  font-weight: 600;
-  padding: 2px 8px;
+.student-photo-modal__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: hsla(0, 0%, 100%, 0.7);
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  transition: color 0.15s ease;
+}
+
+.student-photo-modal__close:hover {
+  color: #ffffff;
+}
+
+.student-photo-modal__body {
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.student-photo-modal__preview-circle {
+  width: 140px;
+  height: 140px;
   border-radius: var(--radius-full);
-  background: var(--color-surface-alt);
-  color: var(--color-text-secondary);
-  border: 1px solid var(--color-border);
-  white-space: nowrap;
+  overflow: hidden;
+  border: 3.5px solid var(--color-accent);
+  box-shadow: 0 0 25px hsla(42, 78%, 55%, 0.35), 0 8px 24px rgba(0, 0, 0, 0.4);
+  background: hsl(220, 45%, 20%);
+  margin-bottom: var(--space-4);
 }
 
-.student-card__desc {
+.student-photo-modal__preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.student-photo-modal__filename {
+  font-size: 0.84rem;
+  color: var(--color-accent);
+  font-weight: 600;
+  margin-bottom: var(--space-2);
+  word-break: break-all;
+}
+
+.student-photo-modal__instruction {
   font-size: 0.82rem;
-  color: var(--color-text-secondary);
+  color: hsla(0, 0%, 100%, 0.7);
   line-height: 1.45;
+  max-width: 320px;
 }
 
-.student-card--active {
-  cursor: pointer;
-  border-color: rgba(16, 185, 129, 0.35);
+.student-photo-modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid hsla(0, 0%, 100%, 0.1);
+  background: hsla(0, 0%, 0%, 0.2);
 }
 
-.student-card--active:hover {
-  border-color: #10b981;
-  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.15);
+/* Spin animation helper */
+.student-dashboard-spin {
+  animation: spin 1s linear infinite;
 }
 
-.student-card__tag--live {
-  background: rgba(16, 185, 129, 0.12);
-  color: #10b981;
-  border-color: rgba(16, 185, 129, 0.3);
-  font-weight: 700;
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
-/* ---------- Responsive ---------- */
-@media (max-width: 768px) {
-  .student-dashboard__hero {
-    padding: var(--space-6);
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes scaleUp {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ============================================
+   RESPONSIVE DESIGN BREAKPOINTS
+   Mobile layout order:
+   1. Dashboard heading and welcome message
+   2. Profile Photo card
+   3. Student Information card
+   4. Student Corner
+   ============================================ */
+
+/* Large Tablets & Small Desktops */
+@media (max-width: 1080px) {
+  .student-dashboard__profile-layout {
+    grid-template-columns: 260px 1fr;
   }
 
-  .student-dashboard__hero-content {
+  .student-info-main-card__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Mobile & Tablet Stacking (<= 860px) */
+@media (max-width: 860px) {
+  .student-dashboard {
+    padding-top: calc(var(--navbar-height) + var(--space-4));
+    padding-bottom: var(--space-10);
+  }
+
+  /* 1. Header & session card */
+  .student-dashboard__header {
     flex-direction: column;
-    align-items: flex-start;
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
   }
 
-  .student-dashboard__hero-actions {
+  .student-dashboard__session-card {
     width: 100%;
-    margin-top: var(--space-2);
+    min-width: unset;
   }
 
-  .student-dashboard__profile-btn {
-    width: 100%;
-    justify-content: center;
+  /* 2. Photo card & 3. Info card stacked vertically */
+  .student-dashboard__profile-layout {
+    grid-template-columns: 1fr;
+    gap: var(--space-6);
+    margin-bottom: var(--space-8);
+  }
+
+  .student-photo-card {
+    padding: var(--space-5);
+  }
+
+  .student-photo-card__avatar-circle {
+    width: 110px;
+    height: 110px;
+  }
+
+  .student-photo-card__avatar-fallback {
+    font-size: 2rem;
+  }
+
+  .student-info-main-card {
+    padding: var(--space-5);
+  }
+
+  .student-info-main-card__grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-3);
+  }
+
+  /* 4. Student Corner Responsive Stacking */
+  .student-corner-section__grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+
+  .student-corner-card {
+    padding: 20px 22px;
+    min-height: 160px;
+  }
+
+  .student-corner-illu {
+    width: 125px;
+    height: 110px;
+  }
+
+  .student-corner-card__desc {
+    max-width: 100%;
+  }
+}
+
+/* Small Mobile Screens (<= 540px) */
+@media (max-width: 540px) {
+  .student-dashboard__title {
+    font-size: 1.5rem;
+  }
+
+  .student-info-main-card__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .student-info-field-card {
+    padding: var(--space-3);
+  }
+
+  .student-info-field-card__icon-box {
+    width: 32px;
+    height: 32px;
+  }
+
+  .student-info-main-card__header-left {
+    gap: var(--space-2);
+  }
+
+  .student-info-main-card__header-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .student-info-main-card__title {
+    font-size: 1.1rem;
+  }
+
+  /* Student Corner Small Mobile Refinements */
+  .student-corner-card {
+    padding: 16px 14px;
+    gap: var(--space-3);
+    min-height: 150px;
+  }
+
+  .student-corner-card__content-row {
+    gap: 12px;
+  }
+
+  .student-corner-card__icon-container {
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+  }
+
+  .student-corner-card__title {
+    font-size: 1.15rem;
+  }
+
+  .student-corner-card__desc {
+    font-size: 0.82rem;
+    line-height: 1.4;
+    margin-bottom: 6px;
+  }
+
+  .student-corner-card__badge-pill {
+    padding: 3px 10px;
+    font-size: 0.68rem;
+    gap: 5px;
+  }
+
+  .student-corner-card__fee-btn {
+    padding: 7px 16px;
+    font-size: 0.74rem;
+  }
+
+  .student-corner-illu {
+    width: 95px;
+    height: 85px;
+  }
+
+  .student-corner-card__dots {
+    top: 10px;
+    right: 12px;
+    transform: scale(0.85);
+    transform-origin: top right;
+  }
+}
+
+/* Extra Small Mobile (<= 390px) */
+@media (max-width: 390px) {
+  .student-corner-card {
+    padding: 14px 12px;
+  }
+
+  .student-corner-card__content-row {
+    gap: 10px;
+  }
+
+  .student-corner-card__icon-container {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+  }
+
+  .student-corner-card__title {
+    font-size: 1.05rem;
+  }
+
+  .student-corner-illu {
+    width: 80px;
+    height: 72px;
   }
 }

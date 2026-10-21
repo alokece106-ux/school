@@ -190,32 +190,6 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
                         <span>{t('auth.dropdown.dashboard')}</span>
                       </Link>
 
-                      <Link
-                        to="/student/profile"
-                        className="drawer__student-quick-link"
-                        onClick={onClose}
-                      >
-                        <User size={15} />
-                        <span>{t('auth.dropdown.myProfile')}</span>
-                      </Link>
-
-                      <Link
-                        to="/fee-portal"
-                        className="drawer__student-quick-link"
-                        onClick={onClose}
-                      >
-                        <CreditCard size={15} />
-                        <span>{t('nav.feePortal')}</span>
-                      </Link>
-
-                      <Link
-                        to="/complaints"
-                        className="drawer__student-quick-link"
-                        onClick={onClose}
-                      >
-                        <MessageSquareWarning size={15} />
-                        <span>{t('nav.complain', 'Complain')}</span>
-                      </Link>
 
                       <Link
                         to="/student/change-password"

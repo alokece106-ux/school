@@ -14,6 +14,29 @@ import type { Response } from 'express';
 const router = Router();
 
 /**
+ * Resolves a storage path in the private 'student-photos' bucket to a signed URL.
+ */
+async function resolveStudentPhotoUrl(path: string | null | undefined): Promise<string | null> {
+  if (!path) return null;
+  if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('blob:') || path.startsWith('data:')) {
+    return path;
+  }
+  if (!isSupabaseConfigured) return path;
+  try {
+    const cleanPath = path.replace(/^student-photos\//, '');
+    const { data, error } = await supabase.storage
+      .from('student-photos')
+      .createSignedUrl(cleanPath, 60 * 60 * 24 * 365);
+    if (!error && data?.signedUrl) {
+      return data.signedUrl;
+    }
+  } catch (err) {
+    console.warn('[AUTH] Error resolving student photo signed URL:', err);
+  }
+  return path;
+}
+
+/**
  * POST /api/auth/student-login
  * Authenticates a student using their admission number and password.
  * Resolves the student record in Supabase, validates that an Auth account exists,
@@ -133,6 +156,7 @@ router.post('/student-login', async (req: AuthenticatedRequest, res: Response): 
       null;
 
     const enrollmentAny = currentEnrollment as any;
+    const profilePhotoUrl = await resolveStudentPhotoUrl(student.profile_photo_path);
     const studentRecord = {
       id: student.id,
       admissionId: student.admission_id,
@@ -142,7 +166,7 @@ router.post('/student-login', async (req: AuthenticatedRequest, res: Response): 
       section: (Array.isArray(enrollmentAny?.sections) ? enrollmentAny?.sections[0]?.name : enrollmentAny?.sections?.name) || '',
       rollNumber: enrollmentAny?.roll_number || 0,
       academicSession: (Array.isArray(enrollmentAny?.academic_sessions) ? enrollmentAny?.academic_sessions[0]?.name : enrollmentAny?.academic_sessions?.name) || '',
-      profilePhotoUrl: student.profile_photo_path || null,
+      profilePhotoUrl,
       parentName: student.father_guardian_name || student.mother_name || '',
       mobileNumber: student.contact_phone || profile?.phone || '',
       address: student.address || null,
@@ -299,6 +323,7 @@ router.get(
         null;
 
       const enrollmentAny = currentEnrollment as any;
+      const profilePhotoUrl = await resolveStudentPhotoUrl(student.profile_photo_path);
       const studentData = {
         id: student.id,
         admissionId: student.admission_id,
@@ -308,7 +333,7 @@ router.get(
         section: (Array.isArray(enrollmentAny?.sections) ? enrollmentAny?.sections[0]?.name : enrollmentAny?.sections?.name) || null,
         rollNumber: enrollmentAny?.roll_number ?? null,
         academicSession: (Array.isArray(enrollmentAny?.academic_sessions) ? enrollmentAny?.academic_sessions[0]?.name : enrollmentAny?.academic_sessions?.name) || null,
-        profilePhotoUrl: student.profile_photo_path || null,
+        profilePhotoUrl,
         parentName: student.father_guardian_name || student.mother_name || null,
         mobileNumber: student.contact_phone || null,
         address: student.address || null,

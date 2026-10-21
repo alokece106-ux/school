@@ -16,6 +16,7 @@ interface ButtonBaseProps {
   iconOnly?: boolean;
   children: ReactNode;
   className?: string;
+  id?: string;
 }
 
 interface ButtonAsButton extends ButtonBaseProps {
@@ -54,6 +55,7 @@ export function Button({
   iconOnly = false,
   children,
   className = '',
+  id,
   ...props
 }: ButtonProps) {
   const classes = [
@@ -69,7 +71,7 @@ export function Button({
 
   if (props.as === 'link') {
     return (
-      <Link to={props.to} className={classes}>
+      <Link to={props.to} className={classes} id={id}>
         {children}
       </Link>
     );
@@ -77,7 +79,7 @@ export function Button({
 
   if (props.as === 'a') {
     return (
-      <a href={props.href} className={classes} target="_blank" rel="noopener noreferrer">
+      <a href={props.href} className={classes} id={id} target="_blank" rel="noopener noreferrer">
         {children}
       </a>
     );
@@ -85,6 +87,7 @@ export function Button({
 
   return (
     <button
+      id={id}
       type={props.type ?? 'button'}
       className={classes}
       onClick={props.onClick}

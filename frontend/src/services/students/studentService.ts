@@ -179,7 +179,30 @@ export async function getMyStudentProfile(): Promise<StudentRecord | null> {
 
     if (!response.ok) return null;
     const json = await response.json();
-    return json.success && json.data ? (json.data as StudentRecord) : null;
+    if (!json.success || !json.data) return null;
+    const studentData = json.data as StudentRecord;
+
+    if (
+      studentData.profilePhotoUrl &&
+      !studentData.profilePhotoUrl.startsWith('http') &&
+      !studentData.profilePhotoUrl.startsWith('blob:') &&
+      !studentData.profilePhotoUrl.startsWith('data:') &&
+      isFrontendSupabaseConfigured
+    ) {
+      try {
+        const cleanPath = studentData.profilePhotoUrl.replace(/^student-photos\//, '');
+        const { data: signedData } = await supabase.storage
+          .from('student-photos')
+          .createSignedUrl(cleanPath, 60 * 60 * 24 * 365);
+        if (signedData?.signedUrl) {
+          studentData.profilePhotoUrl = signedData.signedUrl;
+        }
+      } catch (signErr) {
+        console.warn('[studentService] Photo signing fallback warning:', signErr);
+      }
+    }
+
+    return studentData;
   } catch (err) {
     console.warn('[studentService] Failed to fetch student profile:', err);
     return null;

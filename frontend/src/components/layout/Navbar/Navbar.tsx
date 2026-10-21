@@ -8,7 +8,6 @@ import { useTranslation } from 'react-i18next';
 import {
   LogIn,
   LogOut,
-  User,
   LayoutDashboard,
   ChevronDown,
   Shield,
@@ -265,35 +264,6 @@ export function Navbar() {
                             <span>{t('auth.dropdown.dashboard')}</span>
                           </Link>
 
-                          <Link
-                            to="/student/profile"
-                            className="navbar__dropdown-item"
-                            role="menuitem"
-                            onClick={() => setIsUserMenuOpen(false)}
-                          >
-                            <User size={16} />
-                            <span>{t('auth.dropdown.myProfile')}</span>
-                          </Link>
-
-                          <Link
-                            to="/fee-portal"
-                            className="navbar__dropdown-item"
-                            role="menuitem"
-                            onClick={() => setIsUserMenuOpen(false)}
-                          >
-                            <CreditCard size={16} />
-                            <span>{t('nav.feePortal')}</span>
-                          </Link>
-
-                          <Link
-                            to="/complaints"
-                            className="navbar__dropdown-item"
-                            role="menuitem"
-                            onClick={() => setIsUserMenuOpen(false)}
-                          >
-                            <MessageSquareWarning size={16} />
-                            <span>{t('nav.complain', 'Complain')}</span>
-                          </Link>
 
                           <Link
                             to="/student/change-password"
