@@ -38,6 +38,7 @@ function validatePhotoFile(file: File): string | null {
 /**
  * Uploads a profile photo for the currently authenticated student
  * to the private Supabase Storage `student-photos` bucket.
+ * Derives the student identity securely from the authenticated Supabase user session.
  */
 export async function uploadProfilePhoto(
   file: File,
@@ -54,16 +55,35 @@ export async function uploadProfilePhoto(
         data: { session },
       } = await supabase.auth.getSession();
 
-      const folderId = studentId || session?.user?.id;
-      if (!folderId) {
+      if (!session?.user) {
         return {
           success: false,
           error: 'Authentication session required for profile photo upload.',
         };
       }
 
+      // Authoritatively resolve student record ID matching database RLS policy
+      let folderId = studentId;
+      if (!folderId) {
+        try {
+          const { data: rpcStudentId } = await supabase.rpc('get_current_student_id');
+          if (rpcStudentId) {
+            folderId = rpcStudentId;
+          }
+        } catch (rpcErr) {
+          console.warn('[StudentService] get_current_student_id RPC query note:', rpcErr);
+        }
+      }
+
+      // If still not resolved, check profile cache or fallback to authenticated auth user id
+      if (!folderId) {
+        const cachedProfile = await getMyStudentProfile();
+        folderId = cachedProfile?.id || session.user.id;
+      }
+
       const ext = file.name.split('.').pop() || 'jpg';
-      const filePath = `${folderId}/avatar-${Date.now()}.${ext}`;
+      const cleanExt = ext.toLowerCase() === 'jpeg' ? 'jpeg' : ext.toLowerCase() === 'png' ? 'png' : ext.toLowerCase() === 'webp' ? 'webp' : 'jpg';
+      const filePath = `${folderId}/avatar-${Date.now()}.${cleanExt}`;
 
       const { data, error: uploadError } = await supabase.storage
         .from('student-photos')
@@ -77,37 +97,59 @@ export async function uploadProfilePhoto(
         return { success: false, error: uploadError.message };
       }
 
-      // Generate a signed URL for private bucket viewing
-      const { data: signedData, error: signError } = await supabase.storage
-        .from('student-photos')
-        .createSignedUrl(data.path, 60 * 60 * 24 * 365); // 1-year access URL
+      // Sync updated photo path with backend authoritative service
+      let signedUrl: string | null = null;
+      try {
+        const headers = await getAuthHeaders();
+        const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+        const backendRes = await fetch(`${backendUrl}/auth/student-profile/photo`, {
+          method: 'PUT',
+          headers: {
+            ...headers,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ photoPath: data.path }),
+        });
 
-      if (signError || !signedData?.signedUrl) {
-        console.error('[StudentService] Could not generate signed URL:', signError?.message);
-        return { success: true, photoUrl: data.path, profilePhotoUrl: data.path };
+        if (backendRes.ok) {
+          const backendData = await backendRes.json();
+          if (backendData.success && backendData.profilePhotoUrl) {
+            signedUrl = backendData.profilePhotoUrl;
+          }
+        }
+      } catch (backendErr) {
+        console.warn('[StudentService] Backend photo sync fallback to direct storage signing:', backendErr);
       }
 
-      // Update student profile photo path in database if possible
-      try {
-        if (studentId) {
-          await supabase
-            .from('students')
-            .update({ profile_photo_path: data.path })
-            .eq('id', studentId);
-        } else if (session?.user?.id) {
-          await supabase
-            .from('students')
-            .update({ profile_photo_path: data.path })
-            .eq('user_id', session.user.id);
+      // If backend did not provide a signed URL, generate one directly via Supabase storage
+      if (!signedUrl) {
+        const { data: signedData, error: signError } = await supabase.storage
+          .from('student-photos')
+          .createSignedUrl(data.path, 60 * 60 * 24 * 365); // 1-year access URL
+
+        if (signError || !signedData?.signedUrl) {
+          console.error('[StudentService] Could not generate signed URL:', signError?.message);
+          return { success: true, photoUrl: data.path, profilePhotoUrl: data.path };
         }
-      } catch (dbErr) {
-        console.warn('[StudentService] Student photo path DB sync notice:', dbErr);
+        signedUrl = signedData.signedUrl;
+
+        // Best-effort direct DB update with RLS
+        try {
+          if (folderId) {
+            await supabase
+              .from('students')
+              .update({ profile_photo_path: `student-photos/${data.path}` })
+              .eq('id', folderId);
+          }
+        } catch (dbErr) {
+          console.warn('[StudentService] Direct DB update warning:', dbErr);
+        }
       }
 
       return {
         success: true,
-        photoUrl: signedData.signedUrl,
-        profilePhotoUrl: signedData.signedUrl,
+        photoUrl: signedUrl,
+        profilePhotoUrl: signedUrl,
       };
     } catch (err: any) {
       console.error('[StudentService] Unexpected upload error:', err);
@@ -135,6 +177,24 @@ export async function uploadProfilePhoto(
  * Removes the profile photo for the currently authenticated student.
  */
 export async function removeProfilePhoto(studentId?: string): Promise<{ success: boolean; error?: string }> {
+  // Authoritative deletion via backend API
+  try {
+    const headers = await getAuthHeaders();
+    const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+    const res = await fetch(`${backendUrl}/auth/student-profile/photo`, {
+      method: 'DELETE',
+      headers,
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.success) {
+        return { success: true };
+      }
+    }
+  } catch (backendErr) {
+    console.warn('[StudentService] Backend photo removal fallback to client:', backendErr);
+  }
+
   if (isFrontendSupabaseConfigured) {
     try {
       const {

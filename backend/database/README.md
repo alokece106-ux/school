@@ -12,8 +12,14 @@ This directory contains database migrations, relational integrity constraints, R
 |------|---------|--------|
 | `migrations/001_initial_schema.sql` | Core schema establishing all 15 tables, UUID primary keys, composite foreign keys for relational consistency, check constraints, indexes, triggers, and the ledger-based fee engine. | **Executed in Supabase** |
 | `migrations/002_rls_policies.sql` | Row-Level Security (RLS) policies and least-privilege table grants for all 15 public tables, defining student, teacher, admin, and anon access. | **Executed in Supabase** |
-| `migrations/003_storage_policies.sql` | Private Supabase Storage bucket configurations (`student-photos`, `teacher-photos`) and strict folder-scoped RLS policies on `storage.objects`. | **Ready for Review (NOT executed)** |
-| *(Future) `004_legacy_fee_migration.sql`* | Historical data import script mapping old student dues, past session payments, and receipt records. | Separate future migration (PENDING data inspection) |
+| `migrations/003_storage_policies.sql` | Private Supabase Storage bucket configurations (`student-photos`, `teacher-photos`) and strict folder-scoped RLS policies on `storage.objects`. | **Executed in Supabase** |
+| `migrations/004_alter_admission_number_text.sql` | Admission number alphanumeric string migration. | **Executed in Supabase** |
+| `migrations/005_complaints_schema.sql` | Schema for student/parent grievances and tracking. | **Executed in Supabase** |
+| `migrations/006_complaints_rls_policies.sql` | RLS access rules for complaint submission and review. | **Executed in Supabase** |
+| `migrations/007_complaints_consolidated.sql` | Consolidated complaints workflow. | **Executed in Supabase** |
+| `migrations/008_teachers_public_read.sql` | Public read access for faculty directory. | **Executed in Supabase** |
+| `migrations/009_student_management_constraints.sql` | Student management constraints. | **Executed in Supabase** |
+| `migrations/010_student_profile_photo_rls.sql` | Adds `students_update_own_photo` policy and enhances storage RLS for dual folder-key isolation. | **Pending Execution in Supabase SQL Editor** |
 
 ---
 

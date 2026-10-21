@@ -167,7 +167,7 @@ export function StudentDashboard() {
     setErrorMsg(null);
 
     try {
-      const res = await studentService.uploadProfilePhoto(selectedFile);
+      const res = await studentService.uploadProfilePhoto(selectedFile, student?.id);
       setIsUploading(false);
 
       if (res.success && (res.profilePhotoUrl || res.photoUrl)) {
@@ -211,7 +211,7 @@ export function StudentDashboard() {
     setErrorMsg(null);
 
     try {
-      const res = await studentService.removeProfilePhoto();
+      const res = await studentService.removeProfilePhoto(student?.id);
       setIsUploading(false);
 
       if (res.success) {

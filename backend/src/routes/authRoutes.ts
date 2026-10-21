@@ -350,4 +350,182 @@ router.get(
   }
 );
 
+/**
+ * PUT /api/auth/student-profile/photo
+ * Updates the authenticated student's profile photo reference in the database.
+ * Strictly verifies student identity from req.user.id (JWT session) and validates
+ * that the photo path belongs exclusively to the student's permitted storage folder.
+ */
+router.put(
+  '/student-profile/photo',
+  requireRole(['student']),
+  async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        res.status(401).json({ success: false, message: 'Unauthorized session.' });
+        return;
+      }
+
+      if (!isSupabaseConfigured) {
+        res.status(500).json({ success: false, message: 'Database service not configured.' });
+        return;
+      }
+
+      const { photoPath } = req.body || {};
+      if (!photoPath || typeof photoPath !== 'string') {
+        res.status(400).json({ success: false, message: 'photoPath string is required.' });
+        return;
+      }
+
+      // Fetch student linked to the authenticated user ID
+      const { data: student, error: studentErr } = await supabase
+        .from('students')
+        .select('id, user_id, is_active, profile_photo_path')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (studentErr || !student) {
+        res.status(404).json({ success: false, message: 'Student profile not found.' });
+        return;
+      }
+
+      if (student.is_active === false) {
+        res.status(403).json({ success: false, message: 'Student account is inactive.' });
+        return;
+      }
+
+      // Clean path: strip leading bucket name if present
+      const cleanPath = photoPath.replace(/^student-photos\//, '').trim();
+
+      // Path format validation:
+      // Must be {UUID}/[filename].{ext} where UUID matches either student.id or userId
+      const pathPattern = /^([0-9a-fA-F-]{36})\/[a-zA-Z0-9_.-]+\.(jpg|jpeg|png|webp)$/;
+      const match = cleanPath.match(pathPattern);
+
+      if (!match) {
+        res.status(400).json({
+          success: false,
+          message: 'Invalid photo storage path or unsupported format. Allowed: JPG, PNG, WEBP.',
+        });
+        return;
+      }
+
+      const folderId = match[1].toLowerCase();
+      const validStudentId = student.id.toLowerCase();
+      const validUserId = userId.toLowerCase();
+
+      // Authorization check: Verify folder belongs to THIS student only
+      if (folderId !== validStudentId && folderId !== validUserId) {
+        res.status(403).json({
+          success: false,
+          message: 'Access denied. You may only update photos within your own student folder.',
+        });
+        return;
+      }
+
+      // Canonical storage path
+      const canonicalPath = `student-photos/${cleanPath}`;
+
+      // Update database record using authoritative server client
+      const { error: updateErr } = await supabase
+        .from('students')
+        .update({
+          profile_photo_path: canonicalPath,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', student.id);
+
+      if (updateErr) {
+        console.error('[AUTH] Failed to update student profile photo path in DB:', updateErr);
+        res.status(500).json({ success: false, message: 'Failed to save profile photo in database.' });
+        return;
+      }
+
+      // Generate signed URL for immediate frontend display
+      const signedUrl = await resolveStudentPhotoUrl(canonicalPath);
+
+      res.status(200).json({
+        success: true,
+        message: 'Profile photo updated successfully.',
+        photoPath: canonicalPath,
+        profilePhotoUrl: signedUrl,
+      });
+    } catch (err: any) {
+      console.error('[AUTH] Unexpected error in student photo update:', err);
+      res.status(500).json({ success: false, message: 'Internal server error updating photo.' });
+    }
+  }
+);
+
+/**
+ * DELETE /api/auth/student-profile/photo
+ * Removes the authenticated student's profile photo.
+ * Resets profile_photo_path in database and removes the file from storage if present.
+ */
+router.delete(
+  '/student-profile/photo',
+  requireRole(['student']),
+  async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        res.status(401).json({ success: false, message: 'Unauthorized session.' });
+        return;
+      }
+
+      if (!isSupabaseConfigured) {
+        res.status(500).json({ success: false, message: 'Database service not configured.' });
+        return;
+      }
+
+      const { data: student, error: studentErr } = await supabase
+        .from('students')
+        .select('id, user_id, profile_photo_path')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (studentErr || !student) {
+        res.status(404).json({ success: false, message: 'Student profile not found.' });
+        return;
+      }
+
+      const oldPath = student.profile_photo_path;
+
+      // Update database
+      const { error: updateErr } = await supabase
+        .from('students')
+        .update({
+          profile_photo_path: null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', student.id);
+
+      if (updateErr) {
+        console.error('[AUTH] Failed to remove student profile photo path:', updateErr);
+        res.status(500).json({ success: false, message: 'Failed to remove photo in database.' });
+        return;
+      }
+
+      // Best-effort cleanup of storage object
+      if (oldPath) {
+        try {
+          const cleanOld = oldPath.replace(/^student-photos\//, '');
+          await supabase.storage.from('student-photos').remove([cleanOld]);
+        } catch (storageErr) {
+          console.warn('[AUTH] Notice: Could not remove old storage file:', storageErr);
+        }
+      }
+
+      res.status(200).json({
+        success: true,
+        message: 'Profile photo removed successfully.',
+      });
+    } catch (err: any) {
+      console.error('[AUTH] Unexpected error removing student photo:', err);
+      res.status(500).json({ success: false, message: 'Internal server error removing photo.' });
+    }
+  }
+);
+
 export default router;
