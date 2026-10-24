@@ -13,6 +13,7 @@ import { Academics } from '../pages/public/Academics/Academics';
 import { Admission } from '../pages/public/Admission/Admission';
 import { Gallery } from '../pages/public/Gallery/Gallery';
 import { Games } from '../pages/public/Games/Games';
+import { QuickMaths } from '../pages/public/Games/QuickMaths/QuickMaths';
 import { FeePortal } from '../pages/public/FeePortal/FeePortal';
 import { Contact } from '../pages/public/Contact/Contact';
 import { LoginPage } from '../pages/public/Login/LoginPage';
@@ -39,6 +40,7 @@ const router = createBrowserRouter([
       { path: '/admission', element: <Admission /> },
       { path: '/gallery', element: <Gallery /> },
       { path: '/games', element: <Games /> },
+      { path: '/games/quick-maths', element: <QuickMaths /> },
       { path: '/contact', element: <Contact /> },
       // Faculty directory is public — no login required
       { path: '/teachers', element: <Teachers /> },
