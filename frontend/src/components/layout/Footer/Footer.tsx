@@ -48,7 +48,7 @@ export function Footer() {
               {t('footer.address')}
             </a>
             <div className="footer__brand-contact">
-              <a href="tel:+919839428705" className="footer__contact-link">
+              <a href="tel:+917800760855" className="footer__contact-link">
                 <Phone size={14} />
                 {t('footer.phone')}
               </a>
@@ -93,7 +93,7 @@ export function Footer() {
             <h3 className="footer__section-title">{t('footer.connect')}</h3>
             <ul className="footer__links">
               <li>
-                <a href="tel:+919839428705" className="footer__link">
+                <a href="tel:+917800760855" className="footer__link">
                   <Phone size={14} style={{ display: 'inline', verticalAlign: 'text-bottom', marginRight: '4px' }} />
                   {t('footer.phone')}
                 </a>
