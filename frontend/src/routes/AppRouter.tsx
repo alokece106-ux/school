@@ -28,6 +28,12 @@ import { ChangePassword } from '../pages/student/ChangePassword';
 import { AdminPortal } from '../pages/admin/AdminPortal';
 import { ComplaintPage } from '../pages/public/Complaint/ComplaintPage';
 
+// Protected Teacher Pages (Mark Attendance, Salary Dashboard, My Profile)
+import { MarkAttendance } from '../pages/teacher/MarkAttendance';
+import { SalaryDashboard } from '../pages/teacher/SalaryDashboard';
+import { TeacherProfile } from '../pages/teacher/TeacherProfile';
+import { TeacherChangePassword } from '../pages/teacher/TeacherChangePassword';
+
 const router = createBrowserRouter([
   {
     // Pages with shared layout (Navbar + Footer)
@@ -91,6 +97,49 @@ const router = createBrowserRouter([
         element: (
           <ProtectedRoute allowedRoles={['student']}>
             <ChangePassword />
+          </ProtectedRoute>
+        ),
+      },
+
+      // Teacher Protected Routes
+      // Simple 3-section navbar navigation: Mark Attendance, Salary Dashboard, My Profile
+      {
+        path: '/teacher',
+        element: <Navigate to="/teacher/attendance" replace />,
+      },
+      {
+        path: '/teacher/dashboard',
+        element: <Navigate to="/teacher/attendance" replace />,
+      },
+      {
+        path: '/teacher/attendance',
+        element: (
+          <ProtectedRoute allowedRoles={['teacher']}>
+            <MarkAttendance />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/teacher/salary',
+        element: (
+          <ProtectedRoute allowedRoles={['teacher']}>
+            <SalaryDashboard />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/teacher/profile',
+        element: (
+          <ProtectedRoute allowedRoles={['teacher']}>
+            <TeacherProfile />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/teacher/change-password',
+        element: (
+          <ProtectedRoute allowedRoles={['teacher']}>
+            <TeacherChangePassword />
           </ProtectedRoute>
         ),
       },

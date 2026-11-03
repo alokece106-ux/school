@@ -223,11 +223,98 @@ export async function login(credentials: LoginCredentials): Promise<LoginResult>
     };
   }
 
+  // Development teacher fallback
+  if (
+    import.meta.env.DEV &&
+    (cleanIdentifier.toLowerCase() === 'dev-teacher' ||
+      cleanIdentifier.toLowerCase() === 'teacher' ||
+      (credentials.role === 'teacher' && cleanIdentifier.toLowerCase() === 'demo'))
+  ) {
+    const devTeacherUser: AuthUser = {
+      id: 'dev-teacher',
+      userId: 'dev-teacher',
+      role: 'teacher',
+      name: 'Shri Ramesh Kumar',
+      email: 'ramesh.kumar@jpidschool.edu.in',
+      phone: '9839400001',
+      teacherRecord: {
+        id: 'TCH001',
+        userId: 'dev-teacher',
+        name: 'Shri Ramesh Kumar',
+        designation: 'Senior Teacher',
+        qualification: 'M.A. (Hindi), B.Ed.',
+        subject: 'Hindi',
+        contactEmail: 'ramesh.kumar@jpidschool.edu.in',
+        contactPhone: '9839400001',
+        photoUrl: null,
+        joinedYear: 2004,
+        bio: 'Over 20 years of experience in teaching Hindi literature and grammar.',
+      },
+    };
+    localStorage.setItem('jpid_auth_user', JSON.stringify(devTeacherUser));
+    localStorage.setItem('jpid_auth_token', 'dev-teacher-token');
+    return {
+      success: true,
+      user: devTeacherUser,
+    };
+  }
+
   if (!cleanIdentifier || !password) {
     return {
       success: false,
       error: 'auth.error.invalidCredentials',
     };
+  }
+
+  // Authoritative teacher login via backend API
+  if (credentials.role === 'teacher') {
+    try {
+      const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+      const res = await fetch(`${backendUrl}/auth/teacher-login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: cleanIdentifier,
+          password,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        return {
+          success: false,
+          error: data.message || 'auth.error.invalidCredentials',
+        };
+      }
+
+      const user: AuthUser = data.user;
+      if (data.token) {
+        localStorage.setItem('jpid_auth_token', data.token);
+        (user as any).token = data.token;
+      }
+      localStorage.setItem('jpid_auth_user', JSON.stringify(user));
+
+      if (isFrontendSupabaseConfigured && data.token && data.refreshToken) {
+        try {
+          await supabase.auth.setSession({
+            access_token: data.token,
+            refresh_token: data.refreshToken,
+          });
+        } catch { /* ignore */ }
+      }
+
+      return {
+        success: true,
+        user,
+        mustChangePassword: data.mustChangePassword === true,
+      };
+    } catch (err) {
+      console.error('Teacher login error:', err);
+      return {
+        success: false,
+        error: 'Unable to connect to the authentication server. Please check your network and try again.',
+      };
+    }
   }
 
   // Authoritative student login via backend API
@@ -319,9 +406,9 @@ export async function login(credentials: LoginCredentials): Promise<LoginResult>
       };
     }
 
-    // Propagate must_change_password flag (students only)
+    // Propagate must_change_password flag (students and teachers)
     const mustChangePassword =
-      user.role === 'student' &&
+      (user.role === 'student' || user.role === 'teacher') &&
       authData.user.user_metadata?.must_change_password === true;
 
     if (mustChangePassword) {

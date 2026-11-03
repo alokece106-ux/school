@@ -15,6 +15,9 @@ import {
   CreditCard,
   MessageSquareWarning,
   KeyRound,
+  CalendarCheck,
+  DollarSign,
+  User,
 } from 'lucide-react';
 import { NAV_LINKS } from '../../../lib/constants';
 import { Button } from '../../common/ui/Button';
@@ -110,42 +113,80 @@ export function Navbar() {
 
           {/* Desktop Navigation */}
           <nav className="navbar__nav" aria-label="Main navigation">
-            {NAV_LINKS.map((link) => (
-              <NavLink
-                key={link.path}
-                to={link.path}
-                className={({ isActive }) =>
-                  `navbar__nav-link ${isActive ? 'navbar__nav-link--active' : ''}`
-                }
-                end={link.path === '/'}
-              >
-                {t(link.labelKey)}
-              </NavLink>
-            ))}
-
-            {/* Authenticated Complain Link (Student, Teacher, Admin ONLY) */}
-            {isAuthenticated &&
-              (user?.role === 'student' || user?.role === 'teacher' || user?.role === 'admin') && (
+            {isAuthenticated && user?.role === 'teacher' ? (
+              /* Teacher Portal: STRICTLY only 3 sections, no separate Dashboard or Home */
+              <>
                 <NavLink
-                  to="/complaints"
+                  to="/teacher/attendance"
                   className={({ isActive }) =>
                     `navbar__nav-link ${isActive ? 'navbar__nav-link--active' : ''}`
                   }
                 >
-                  {t('nav.complain', 'Complain')}
+                  <CalendarCheck size={16} style={{ marginRight: '6px' }} />
+                  {t('teacher.nav.markAttendance', 'Mark Attendance')}
                 </NavLink>
-              )}
 
-            {/* Fee Portal Button — Absolute last navigation item */}
-            <NavLink
-              to={isAuthenticated && user?.role === 'admin' ? '/admin/fees' : '/fee-portal'}
-              className={({ isActive }) =>
-                `navbar__fee-btn ${isActive ? 'navbar__fee-btn--active' : ''}`
-              }
-            >
-              <CreditCard size={15} />
-              <span>{t('nav.feePortal')}</span>
-            </NavLink>
+                <NavLink
+                  to="/teacher/salary"
+                  className={({ isActive }) =>
+                    `navbar__nav-link ${isActive ? 'navbar__nav-link--active' : ''}`
+                  }
+                >
+                  <DollarSign size={16} style={{ marginRight: '6px' }} />
+                  {t('teacher.nav.salaryDashboard', 'Salary Dashboard')}
+                </NavLink>
+
+                <NavLink
+                  to="/teacher/profile"
+                  className={({ isActive }) =>
+                    `navbar__nav-link ${isActive ? 'navbar__nav-link--active' : ''}`
+                  }
+                >
+                  <User size={16} style={{ marginRight: '6px' }} />
+                  {t('teacher.nav.myProfile', 'My Profile')}
+                </NavLink>
+              </>
+            ) : (
+              /* Public / Student / Admin Navigation */
+              <>
+                {NAV_LINKS.map((link) => (
+                  <NavLink
+                    key={link.path}
+                    to={link.path}
+                    className={({ isActive }) =>
+                      `navbar__nav-link ${isActive ? 'navbar__nav-link--active' : ''}`
+                    }
+                    end={link.path === '/'}
+                  >
+                    {t(link.labelKey)}
+                  </NavLink>
+                ))}
+
+                {/* Authenticated Complain Link (Student, Admin ONLY) */}
+                {isAuthenticated &&
+                  (user?.role === 'student' || user?.role === 'admin') && (
+                    <NavLink
+                      to="/complaints"
+                      className={({ isActive }) =>
+                        `navbar__nav-link ${isActive ? 'navbar__nav-link--active' : ''}`
+                      }
+                    >
+                      {t('nav.complain', 'Complain')}
+                    </NavLink>
+                  )}
+
+                {/* Fee Portal Button — Absolute last navigation item */}
+                <NavLink
+                  to={isAuthenticated && user?.role === 'admin' ? '/admin/fees' : '/fee-portal'}
+                  className={({ isActive }) =>
+                    `navbar__fee-btn ${isActive ? 'navbar__fee-btn--active' : ''}`
+                  }
+                >
+                  <CreditCard size={15} />
+                  <span>{t('nav.feePortal')}</span>
+                </NavLink>
+              </>
+            )}
           </nav>
 
 
@@ -172,6 +213,12 @@ export function Navbar() {
                           alt={user.name}
                           className="navbar__avatar-img"
                         />
+                      ) : user?.teacherRecord?.photoUrl ? (
+                        <img
+                          src={user.teacherRecord.photoUrl}
+                          alt={user.name}
+                          className="navbar__avatar-img"
+                        />
                       ) : (
                         <span className="navbar__avatar-initials">{initials}</span>
                       )}
@@ -182,6 +229,8 @@ export function Navbar() {
                         <span className="navbar__user-sub">
                           {t('auth.dropdown.admissionNo')} {student.admissionNumber}
                         </span>
+                      ) : user.teacherRecord ? (
+                        <span className="navbar__user-sub">{user.teacherRecord.designation || 'Teacher'}</span>
                       ) : (
                         <span className="navbar__user-sub">{user.role}</span>
                       )}
@@ -298,13 +347,59 @@ export function Navbar() {
                       {user.role === 'teacher' && (
                         <>
                           <Link
-                            to="/complaints"
+                            to="/teacher/attendance"
                             className="navbar__dropdown-item"
                             role="menuitem"
                             onClick={() => setIsUserMenuOpen(false)}
                           >
-                            <MessageSquareWarning size={16} />
-                            <span>{t('nav.complain', 'Complain')}</span>
+                            <CalendarCheck size={16} />
+                            <span>{t('teacher.nav.markAttendance', 'Mark Attendance')}</span>
+                          </Link>
+
+                          <Link
+                            to="/teacher/salary"
+                            className="navbar__dropdown-item"
+                            role="menuitem"
+                            onClick={() => setIsUserMenuOpen(false)}
+                          >
+                            <DollarSign size={16} />
+                            <span>{t('teacher.nav.salaryDashboard', 'Salary Dashboard')}</span>
+                          </Link>
+
+                          <Link
+                            to="/teacher/profile"
+                            className="navbar__dropdown-item"
+                            role="menuitem"
+                            onClick={() => setIsUserMenuOpen(false)}
+                          >
+                            <User size={16} />
+                            <span>{t('teacher.nav.myProfile', 'My Profile')}</span>
+                          </Link>
+
+                          <Link
+                            to="/teacher/change-password"
+                            className="navbar__dropdown-item"
+                            role="menuitem"
+                            onClick={() => setIsUserMenuOpen(false)}
+                          >
+                            <KeyRound size={16} />
+                            <span>{t('auth.changePassword.title', 'Change Password')}</span>
+                            {user.mustChangePassword && (
+                              <span
+                                style={{
+                                  marginLeft: 'auto',
+                                  fontSize: '0.68rem',
+                                  fontWeight: 700,
+                                  padding: '2px 8px',
+                                  background: 'var(--color-error)',
+                                  color: '#fff',
+                                  borderRadius: '999px',
+                                  letterSpacing: '0.02em',
+                                }}
+                              >
+                                Action Required
+                              </span>
+                            )}
                           </Link>
 
                           <div className="navbar__dropdown-divider" />

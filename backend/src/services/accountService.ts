@@ -314,12 +314,15 @@ export class AccountService {
       };
     }
 
-    // 3. Determine email identity
-    const candidateEmail = (
-      options.email?.trim() ||
-      teacher.contact_email?.trim() ||
-      `teacher.${teacher.id.slice(0, 8)}@jpid.school`
-    ).toLowerCase();
+    // 3. Determine email identity — STRICT: Never invent fake or auto-generated emails
+    const rawEmail = options.email?.trim() || teacher.contact_email?.trim();
+    if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+      return {
+        success: false,
+        error: 'Teacher does not have a valid registered email address. Please update teacher details before creating an account.',
+      };
+    }
+    const candidateEmail = rawEmail.toLowerCase();
 
     // 4. Verify email is not already registered in profiles
     const { data: existingProfile } = await supabase
@@ -335,7 +338,17 @@ export class AccountService {
       };
     }
 
-    // 5. Create Supabase Auth user
+    // 5. Determine initial password — STRICT: Teacher's registered mobile number
+    const initialPassword = options.password?.trim() || (teacher.contact_phone || '').trim();
+    const cleanDigits = initialPassword.replace(/\D/g, '');
+    if (!initialPassword || cleanDigits.length < 10) {
+      return {
+        success: false,
+        error: 'Teacher does not have a valid registered mobile number. A valid 10-digit mobile number is required as the initial password.',
+      };
+    }
+
+    // 6. Create Supabase Auth user
     let authUserId: string | null = null;
     let temporaryPassword: string | undefined;
 
@@ -348,6 +361,7 @@ export class AccountService {
               role: 'teacher',
               full_name: teacher.name,
               designation: teacher.designation,
+              must_change_password: true,
             },
           }
         );
@@ -361,7 +375,7 @@ export class AccountService {
         }
         authUserId = inviteData.user.id;
       } else {
-        temporaryPassword = options.password?.trim() || generateSecurePassword();
+        temporaryPassword = initialPassword;
         const { data: createData, error: createErr } = await supabase.auth.admin.createUser({
           email: candidateEmail,
           password: temporaryPassword,
@@ -370,6 +384,7 @@ export class AccountService {
             role: 'teacher',
             full_name: teacher.name,
             designation: teacher.designation,
+            must_change_password: true,
           },
         });
 
@@ -1016,6 +1031,67 @@ export class AccountService {
       };
     } catch (err: any) {
       return { success: false, error: err?.message || 'Unexpected error during password reset.' };
+    }
+  }
+
+  /**
+   * Resets a teacher's Supabase Auth password to their registered mobile number.
+   * Sets must_change_password = true so the teacher is required to change it on next login.
+   * Never persists the password in any school table.
+   *
+   * @param teacherId - UUID from public.teachers
+   */
+  static async resetTeacherPassword(
+    teacherId: string
+  ): Promise<{ success: boolean; error?: string; message?: string }> {
+    if (!isSupabaseConfigured) {
+      return { success: false, error: 'Supabase is not configured.' };
+    }
+
+    if (!teacherId?.trim()) {
+      return { success: false, error: 'Teacher ID is required.' };
+    }
+
+    try {
+      // 1. Fetch teacher record
+      const { data: teacher, error: fetchErr } = await supabase
+        .from('teachers')
+        .select('id, name, contact_email, contact_phone, user_id')
+        .eq('id', teacherId.trim())
+        .maybeSingle();
+
+      if (fetchErr || !teacher) {
+        return { success: false, error: 'Teacher record not found.' };
+      }
+
+      if (!teacher.user_id) {
+        return { success: false, error: 'Teacher does not have a provisioned authentication account.' };
+      }
+
+      const mobile = (teacher.contact_phone || '').trim();
+      const cleanDigits = mobile.replace(/\D/g, '');
+      if (!mobile || cleanDigits.length < 10) {
+        return { success: false, error: 'Teacher has no valid registered mobile number. Cannot reset password.' };
+      }
+
+      // 2. Reset Auth password to mobile number + set must_change_password flag
+      const { error: updateErr } = await supabase.auth.admin.updateUserById(teacher.user_id, {
+        password: mobile,
+        user_metadata: {
+          must_change_password: true,
+        },
+      });
+
+      if (updateErr) {
+        return { success: false, error: 'Failed to reset Supabase Auth password: ' + updateErr.message };
+      }
+
+      return {
+        success: true,
+        message: `Password reset to registered mobile number for ${teacher.name}. Teacher will be required to change it on next login.`,
+      };
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Unexpected error during teacher password reset.' };
     }
   }
 

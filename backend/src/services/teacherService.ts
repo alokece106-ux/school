@@ -6,6 +6,7 @@
 // ============================================
 
 import { supabase, isSupabaseConfigured } from '../lib/supabase.js';
+import { AccountService } from './accountService.js';
 
 export interface TeacherRow {
   id: string;
@@ -30,8 +31,8 @@ export interface CreateTeacherInput {
   designation: string;
   qualification: string;
   subject: string;
-  contact_email?: string | null;
-  contact_phone?: string | null;
+  contact_email: string;
+  contact_phone: string;
   photo_path?: string | null;
   joined_year?: number | null;
   bio?: string | null;
@@ -129,6 +130,11 @@ export const TeacherService = {
 
   /**
    * Creates a new teacher record in Supabase (Admin only)
+   * Automatically provisions a login account with:
+   * - Login ID = registered email address
+   * - Initial password = registered mobile number
+   * - Role = 'teacher', must_change_password = true
+   * Rollback guarantees: If account provisioning fails, the teacher record is deleted.
    */
   async createTeacher(input: CreateTeacherInput): Promise<TeacherRow> {
     if (!isSupabaseConfigured) {
@@ -145,15 +151,51 @@ export const TeacherService = {
     if (!qualification) throw new Error('Qualification is required.');
     if (!subject) throw new Error('Subject is required.');
 
-    const { data, error } = await supabase
+    // 1. Mandatory Email Address & Format Validation
+    const cleanEmail = (input.contact_email || '').trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      throw new Error('A valid email address is mandatory for creating a teacher account.');
+    }
+
+    // 2. Mandatory Mobile Number & Format Validation (serves as initial login password)
+    const cleanPhone = (input.contact_phone || '').trim();
+    const phoneDigits = cleanPhone.replace(/\D/g, '');
+    if (!cleanPhone || phoneDigits.length < 10) {
+      throw new Error('A valid registered mobile number (at least 10 digits) is required for teacher initial password.');
+    }
+
+    // 3. Email Uniqueness Validation across teachers
+    const { data: existingTeacher, error: checkTeacherErr } = await supabase
+      .from('teachers')
+      .select('id, name')
+      .ilike('contact_email', cleanEmail)
+      .maybeSingle();
+
+    if (!checkTeacherErr && existingTeacher) {
+      throw new Error(`A teacher with email address "${cleanEmail}" already exists.`);
+    }
+
+    // 4. Email Uniqueness Validation across profiles
+    const { data: existingProfile, error: checkProfileErr } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('email', cleanEmail)
+      .maybeSingle();
+
+    if (!checkProfileErr && existingProfile) {
+      throw new Error(`The email address "${cleanEmail}" is already associated with another system account.`);
+    }
+
+    // 5. Insert teacher record
+    const { data: createdTeacher, error: insertError } = await supabase
       .from('teachers')
       .insert({
         name,
         designation,
         qualification,
         subject,
-        contact_email: input.contact_email?.trim() || null,
-        contact_phone: input.contact_phone?.trim() || null,
+        contact_email: cleanEmail,
+        contact_phone: cleanPhone,
         photo_path: input.photo_path || null,
         joined_year: input.joined_year || null,
         bio: input.bio?.trim() || null,
@@ -163,16 +205,46 @@ export const TeacherService = {
       .select('*')
       .single();
 
-    if (error) {
-      console.error('[TeacherService] Error creating teacher:', error.message);
-      throw new Error(`Failed to create teacher: ${error.message}`);
+    if (insertError || !createdTeacher) {
+      console.error('[TeacherService] Error creating teacher record:', insertError?.message);
+      throw new Error(`Failed to create teacher: ${insertError?.message || 'Database error'}`);
     }
 
-    return data as TeacherRow;
+    // 6. Automatic Account Creation via AccountService
+    try {
+      const accountResult = await AccountService.createTeacherAccount({
+        teacherId: createdTeacher.id,
+        email: cleanEmail,
+        password: cleanPhone,
+      });
+
+      if (!accountResult.success) {
+        // ROLLBACK: Delete teacher record so no orphan/inconsistent record is left in database
+        console.error('[TeacherService] Account creation failed. Rolling back teacher record:', createdTeacher.id);
+        await supabase.from('teachers').delete().eq('id', createdTeacher.id);
+        throw new Error(accountResult.error || 'Failed to automatically create teacher login account.');
+      }
+
+      // 7. Return the teacher record with linked user_id
+      const { data: linkedTeacher } = await supabase
+        .from('teachers')
+        .select('*')
+        .eq('id', createdTeacher.id)
+        .maybeSingle();
+
+      return (linkedTeacher || createdTeacher) as TeacherRow;
+    } catch (provisionErr: any) {
+      // Ensure rollback on any exception
+      console.error('[TeacherService] Provisioning exception. Ensuring rollback for teacher:', createdTeacher.id);
+      await supabase.from('teachers').delete().eq('id', createdTeacher.id);
+      throw new Error(provisionErr?.message || 'Failed to provision teacher authentication account.');
+    }
   },
 
   /**
    * Updates an existing teacher record in Supabase (Admin only)
+   * If the teacher did not previously have a login account, and now has both
+   * valid email and valid mobile number, creates their login account automatically.
    */
   async updateTeacher(id: string, input: UpdateTeacherInput): Promise<TeacherRow> {
     if (!isSupabaseConfigured) {
@@ -187,8 +259,39 @@ export const TeacherService = {
     if (input.designation !== undefined) updatePayload.designation = input.designation.trim();
     if (input.qualification !== undefined) updatePayload.qualification = input.qualification.trim();
     if (input.subject !== undefined) updatePayload.subject = input.subject.trim();
-    if (input.contact_email !== undefined) updatePayload.contact_email = input.contact_email?.trim() || null;
-    if (input.contact_phone !== undefined) updatePayload.contact_phone = input.contact_phone?.trim() || null;
+
+    if (input.contact_email !== undefined) {
+      const trimmedEmail = input.contact_email?.trim().toLowerCase() || null;
+      if (trimmedEmail) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+          throw new Error('Invalid email address format.');
+        }
+        // Validate email uniqueness against other teachers
+        const { data: conflictTeacher } = await supabase
+          .from('teachers')
+          .select('id')
+          .ilike('contact_email', trimmedEmail)
+          .neq('id', id)
+          .maybeSingle();
+
+        if (conflictTeacher) {
+          throw new Error(`The email "${trimmedEmail}" is already used by another teacher.`);
+        }
+      }
+      updatePayload.contact_email = trimmedEmail;
+    }
+
+    if (input.contact_phone !== undefined) {
+      const trimmedPhone = input.contact_phone?.trim() || null;
+      if (trimmedPhone) {
+        const cleanDigits = trimmedPhone.replace(/\D/g, '');
+        if (cleanDigits.length < 10) {
+          throw new Error('Mobile number must be at least 10 digits.');
+        }
+      }
+      updatePayload.contact_phone = trimmedPhone;
+    }
+
     if (input.photo_path !== undefined) updatePayload.photo_path = input.photo_path;
     if (input.joined_year !== undefined) updatePayload.joined_year = input.joined_year;
     if (input.bio !== undefined) updatePayload.bio = input.bio?.trim() || null;
@@ -207,7 +310,34 @@ export const TeacherService = {
       throw new Error(`Failed to update teacher: ${error.message}`);
     }
 
-    return data as TeacherRow;
+    const updatedRow = data as TeacherRow;
+
+    // Check if teacher has no user_id and now has both valid email & mobile
+    if (!updatedRow.user_id && updatedRow.contact_email && updatedRow.contact_phone) {
+      const email = updatedRow.contact_email.trim().toLowerCase();
+      const phoneDigits = updatedRow.contact_phone.replace(/\D/g, '');
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && phoneDigits.length >= 10) {
+        try {
+          const accountResult = await AccountService.createTeacherAccount({
+            teacherId: id,
+            email,
+            password: updatedRow.contact_phone.trim(),
+          });
+          if (accountResult.success) {
+            const { data: reloaded } = await supabase
+              .from('teachers')
+              .select('*')
+              .eq('id', id)
+              .maybeSingle();
+            if (reloaded) return reloaded as TeacherRow;
+          }
+        } catch (autoAccountErr) {
+          console.warn('[TeacherService] Auto-provisioning on update notice:', autoAccountErr);
+        }
+      }
+    }
+
+    return updatedRow;
   },
 
   /**

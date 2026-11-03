@@ -19,6 +19,8 @@ import {
   Users,
   Image as ImageIcon,
   Gamepad2,
+  CalendarCheck,
+  DollarSign,
 } from 'lucide-react';
 import { NAV_LINKS } from '../../../lib/constants';
 import { Button } from '../../common/ui/Button';
@@ -268,17 +270,12 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
                   </div>
                 )}
 
-                {/* Teacher Portal Shortcuts */}
+                {/* Teacher Details & Shortcuts */}
                 {user.role === 'teacher' && (
                   <div className="drawer__student-links">
-                    <Link
-                      to="/complaints"
-                      className="drawer__student-link"
-                      onClick={onClose}
-                    >
-                      <MessageSquareWarning size={18} />
-                      <span>{t('nav.complain', 'Complain')}</span>
-                    </Link>
+                    <span style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)', padding: '4px 8px' }}>
+                      {user.teacherRecord?.subject ? `Faculty: ${user.teacherRecord.subject}` : 'Faculty Member'}
+                    </span>
                   </div>
                 )}
 
@@ -312,50 +309,109 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
             </button>
           )}
 
-          {/* 2. Fee Portal Button — Exact Existing Green Design */}
-          <NavLink
-            to={isAuthenticated && user?.role === 'admin' ? '/admin/fees' : '/fee-portal'}
-            className={({ isActive }) =>
-              `drawer__fee-btn ${isActive ? 'drawer__fee-btn--active' : ''}`
-            }
-            onClick={onClose}
-          >
-            <CreditCard size={18} />
-            <span>{t('nav.feePortal')}</span>
-          </NavLink>
+          {/* 2. Fee Portal Button — Not shown for teachers */}
+          {user?.role !== 'teacher' && (
+            <NavLink
+              to={isAuthenticated && user?.role === 'admin' ? '/admin/fees' : '/fee-portal'}
+              className={({ isActive }) =>
+                `drawer__fee-btn ${isActive ? 'drawer__fee-btn--active' : ''}`
+              }
+              onClick={onClose}
+            >
+              <CreditCard size={18} />
+              <span>{t('nav.feePortal')}</span>
+            </NavLink>
+          )}
         </div>
 
-        {/* 3 to 10 Navigation Links in exact order */}
+        {/* Navigation Links */}
         <div className="drawer__nav">
-          {NAV_LINKS.map((link) => {
-            const IconComponent = NAV_ICONS[link.path];
-            return (
+          {isAuthenticated && user?.role === 'teacher' ? (
+            /* Teacher Navigation: ONLY 3 sections, no separate Dashboard or Home */
+            <>
               <NavLink
-                key={link.path}
-                to={link.path}
+                to="/teacher/attendance"
                 onClick={onClose}
                 className={({ isActive }) =>
                   `drawer__nav-link ${isActive ? 'drawer__nav-link--active' : ''}`
                 }
-                end={link.path === '/'}
               >
-                {IconComponent && <IconComponent size={18} />}
-                <span>{t(link.labelKey)}</span>
+                <CalendarCheck size={18} />
+                <span>{t('teacher.nav.markAttendance', 'Mark Attendance')}</span>
               </NavLink>
-            );
-          })}
 
-          {/* 10. Complain Link */}
-          <NavLink
-            to="/complaints"
-            onClick={onClose}
-            className={({ isActive }) =>
-              `drawer__nav-link drawer__nav-link--complaint ${isActive ? 'drawer__nav-link--active' : ''}`
-            }
-          >
-            <MessageSquareWarning size={18} />
-            <span>{t('nav.complain', 'Complain')}</span>
-          </NavLink>
+              <NavLink
+                to="/teacher/salary"
+                onClick={onClose}
+                className={({ isActive }) =>
+                  `drawer__nav-link ${isActive ? 'drawer__nav-link--active' : ''}`
+                }
+              >
+                <DollarSign size={18} />
+                <span>{t('teacher.nav.salaryDashboard', 'Salary Dashboard')}</span>
+              </NavLink>
+
+              <NavLink
+                to="/teacher/profile"
+                onClick={onClose}
+                className={({ isActive }) =>
+                  `drawer__nav-link ${isActive ? 'drawer__nav-link--active' : ''}`
+                }
+              >
+                <User size={18} />
+                <span>{t('teacher.nav.myProfile', 'My Profile')}</span>
+              </NavLink>
+
+              <NavLink
+                to="/teacher/change-password"
+                onClick={onClose}
+                className={({ isActive }) =>
+                  `drawer__nav-link ${isActive ? 'drawer__nav-link--active' : ''}`
+                }
+              >
+                <KeyRound size={18} />
+                <span>{t('auth.changePassword.title', 'Change Password')}</span>
+                {user.mustChangePassword && (
+                  <span className="drawer__badge-required" style={{ marginLeft: 'auto' }}>
+                    Action Required
+                  </span>
+                )}
+              </NavLink>
+            </>
+          ) : (
+            /* Standard Public / Student / Admin Links */
+            <>
+              {NAV_LINKS.map((link) => {
+                const IconComponent = NAV_ICONS[link.path];
+                return (
+                  <NavLink
+                    key={link.path}
+                    to={link.path}
+                    onClick={onClose}
+                    className={({ isActive }) =>
+                      `drawer__nav-link ${isActive ? 'drawer__nav-link--active' : ''}`
+                    }
+                    end={link.path === '/'}
+                  >
+                    {IconComponent && <IconComponent size={18} />}
+                    <span>{t(link.labelKey)}</span>
+                  </NavLink>
+                );
+              })}
+
+              {/* Complain Link */}
+              <NavLink
+                to="/complaints"
+                onClick={onClose}
+                className={({ isActive }) =>
+                  `drawer__nav-link drawer__nav-link--complaint ${isActive ? 'drawer__nav-link--active' : ''}`
+                }
+              >
+                <MessageSquareWarning size={18} />
+                <span>{t('nav.complain', 'Complain')}</span>
+              </NavLink>
+            </>
+          )}
         </div>
 
         <div className="drawer__divider" />

@@ -376,10 +376,10 @@
     },
     "form": {
       "studentId": "Admission Number",
-      "teacherId": "Teacher ID",
+      "teacherId": "Registered Email Address",
       "adminId": "Admin ID",
       "studentIdPlaceholder": "e.g. ABHI2168",
-      "teacherIdPlaceholder": "Enter your Teacher ID",
+      "teacherIdPlaceholder": "e.g. teacher@jpidschool.edu.in",
       "adminIdPlaceholder": "Enter your Admin ID",
       "password": "Password",
       "passwordPlaceholder": "Enter your password",
@@ -404,6 +404,7 @@
       "unauthorizedDescription": "You do not have permission to access this section."
     },
     "demoHint": "Login with your Admission Number and registered Mobile Number.",
+    "teacherDemoHint": "Login with your registered Email Address and registered Mobile Number.",
     "loggedInAs": "Logged in as",
     "logout": "Log Out",
     "dropdown": {
@@ -701,6 +702,42 @@
       "parentName": "Please provide the parent or guardian name.",
       "mobile": "Please enter a valid 10-digit mobile number.",
       "description": "Please describe your issue or concern in detail (minimum 5 characters)."
+    }
+  },
+  "teacher": {
+    "badge": "Teacher Portal",
+    "nav": {
+      "markAttendance": "Mark Attendance",
+      "salaryDashboard": "Salary Dashboard",
+      "myProfile": "My Profile"
+    },
+    "attendance": {
+      "title": "Mark Student Attendance",
+      "subtitle": "Record and verify daily classroom attendance for your assigned classes.",
+      "markAllPresent": "Mark All Present",
+      "saveAttendance": "Save Attendance",
+      "phaseNotice": "Phase Preview: Basic attendance page layout initialized. Full database submission and biometric synchronization will be activated in the next development phase.",
+      "previewSaved": "Attendance draft updated for preview!",
+      "class": "Class",
+      "section": "Section",
+      "date": "Date",
+      "totalStudents": "Total Students",
+      "present": "Present",
+      "absent": "Absent / Leave"
+    },
+    "salary": {
+      "title": "Salary & Compensation Dashboard",
+      "subtitle": "Review your monthly salary, attendance records, and payslip history.",
+      "phaseNotice": "Phase Preview: Basic salary layout initialized. Live biometric payroll calculation, tax forms, and instant bank disbursement ledger will be enabled in the next phase.",
+      "monthlySalary": "Monthly Salary",
+      "presentDays": "Total Present Days",
+      "leaveDays": "Total Leave Days",
+      "breakdownTitle": "Estimated Salary Structure & Allowances",
+      "recentPayslips": "Recent Monthly Payslips"
+    },
+    "profile": {
+      "title": "Faculty Profile & Account",
+      "subtitle": "Your registered academic credentials, department details, and login identity."
     }
   }
 }

@@ -118,13 +118,19 @@ export function LoginModal() {
         closeLoginModal();
         const authoritativeRole = result.user.role;
 
-        // Navigate to intended path if set, otherwise navigate strictly by database profile role
-        if (intendedPath) {
+        // Navigate to password change if required, otherwise intended or role dashboard
+        if (result.mustChangePassword) {
+          if (authoritativeRole === 'teacher') {
+            navigate('/teacher/change-password');
+          } else {
+            navigate('/student/change-password');
+          }
+        } else if (intendedPath) {
           navigate(intendedPath);
         } else if (authoritativeRole === 'admin') {
           navigate('/admin/teachers');
         } else if (authoritativeRole === 'teacher') {
-          navigate('/teachers');
+          navigate('/teacher/attendance');
         } else {
           // Requirement 3: Keep the student on the existing public website homepage
           navigate('/');
@@ -215,7 +221,7 @@ export function LoginModal() {
             <input
               ref={firstInputRef}
               id="login-identifier"
-              type="text"
+              type={role === 'teacher' ? 'email' : 'text'}
               className="login-modal__input"
               placeholder={t(IDENTIFIER_PLACEHOLDERS[role])}
               value={identifier}
@@ -223,7 +229,7 @@ export function LoginModal() {
                 setIdentifier(e.target.value);
                 setError(null);
               }}
-              autoComplete="username"
+              autoComplete={role === 'teacher' ? 'email' : 'username'}
               disabled={isLoading}
             />
           </div>
@@ -295,6 +301,13 @@ export function LoginModal() {
           {role === 'student' && (
             <p className="login-modal__demo-hint">
               {t('auth.demoHint')}
+            </p>
+          )}
+
+          {/* Teacher Hint */}
+          {role === 'teacher' && (
+            <p className="login-modal__demo-hint">
+              {t('auth.teacherDemoHint', 'Login with your registered Email Address and registered Mobile Number.')}
             </p>
           )}
         </form>

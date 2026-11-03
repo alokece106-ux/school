@@ -422,6 +422,49 @@ export class AdminAccountController {
   }
 
   /**
+   * Resets a teacher's password to their registered mobile number.
+   * POST /api/admin/teachers/:teacherId/reset-password
+   */
+  static async resetTeacherPassword(req: AuthenticatedRequest, res: Response): Promise<void> {
+    try {
+      const teacherId = (req.params.teacherId as string || '').trim();
+
+      if (!teacherId) {
+        res.status(400).json({
+          success: false,
+          message: 'Teacher ID parameter is required.',
+        });
+        return;
+      }
+
+      const result = await AccountService.resetTeacherPassword(teacherId);
+
+      if (!result.success) {
+        const statusCode =
+          result.error?.includes('not found') ? 404 :
+          result.error?.includes('no provisioned') ? 409 :
+          400;
+        res.status(statusCode).json({
+          success: false,
+          message: result.error || 'Failed to reset teacher password.',
+        });
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        message: result.message || 'Teacher password reset successfully.',
+      });
+    } catch (err: any) {
+      console.error('Error in AdminAccountController.resetTeacherPassword:', err);
+      res.status(500).json({
+        success: false,
+        message: 'Internal server error during teacher password reset.',
+      });
+    }
+  }
+
+  /**
    * Returns account status for a single student.
    * GET /api/admin/students/:studentId/account-status
    */

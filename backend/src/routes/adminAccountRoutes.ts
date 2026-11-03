@@ -23,9 +23,10 @@ router.use(requireAdminAuth);
 router.post('/students/:studentId/account', AdminAccountController.createStudentAccount);
 router.post('/students/:studentId/link', AdminAccountController.linkStudent);
 
-// Teacher account provisioning & linking
+// Teacher account provisioning, linking & reset
 router.post('/teachers/:teacherId/account', AdminAccountController.createTeacherAccount);
 router.post('/teachers/:teacherId/link', AdminAccountController.linkTeacher);
+router.post('/teachers/:teacherId/reset-password', AdminAccountController.resetTeacherPassword);
 
 // Privileged admin account creation
 router.post('/account', AdminAccountController.createAdminAccount);

@@ -118,6 +118,7 @@ let localDevTeachers: Teacher[] = [...INITIAL_SAMPLE_TEACHERS];
 function mapRowToTeacher(row: any): Teacher {
   return {
     id: row.id,
+    userId: row.user_id || undefined,
     name: row.name,
     designation: row.designation,
     qualification: row.qualification,
@@ -431,6 +432,84 @@ export async function uploadTeacherPhoto(
   return { success: true, photoUrl };
 }
 
+/**
+ * Provisions a login account for an existing teacher. Admin only.
+ */
+export async function provisionTeacherAccount(
+  teacherId: string
+): Promise<{ success: boolean; user?: any; error?: string }> {
+  try {
+    const res = await authenticatedFetch(`${API_BASE_URL}/admin/teachers/${teacherId}/account`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && json.success) {
+      return { success: true, user: json.data };
+    }
+    return { success: false, error: json.message || 'Failed to create teacher account.' };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Network error provisioning account.' };
+  }
+}
+
+/**
+ * Resets a teacher's password to their registered mobile number. Admin only.
+ */
+export async function resetTeacherPassword(
+  teacherId: string
+): Promise<{ success: boolean; message?: string; error?: string }> {
+  try {
+    const res = await authenticatedFetch(`${API_BASE_URL}/admin/teachers/${teacherId}/reset-password`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && json.success) {
+      return { success: true, message: json.message };
+    }
+    return { success: false, error: json.message || 'Failed to reset password.' };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Network error resetting password.' };
+  }
+}
+
+/**
+ * Retrieves the currently authenticated teacher's profile. Teacher only.
+ */
+export async function getMyTeacherProfile(): Promise<Teacher | null> {
+  try {
+    const res = await authenticatedFetch(`${API_BASE_URL}/auth/teacher-profile`);
+    if (!res.ok) return null;
+    const json = await res.json().catch(() => ({}));
+    if (json.success && json.data) {
+      return {
+        id: json.data.id,
+        userId: json.data.userId,
+        name: json.data.name,
+        designation: json.data.designation,
+        qualification: json.data.qualification,
+        subject: json.data.subject,
+        contactEmail: json.data.contactEmail,
+        contactPhone: json.data.contactPhone,
+        photoUrl: json.data.photoUrl,
+        joinedYear: json.data.joinedYear,
+        bio: json.data.bio,
+        isActive: json.data.isActive ?? true,
+        sortOrder: json.data.sortOrder ?? 0,
+        createdAt: json.data.createdAt,
+        updatedAt: json.data.updatedAt,
+      };
+    }
+    return null;
+  } catch (err) {
+    console.warn('[TeacherService] Error fetching teacher profile:', err);
+    return null;
+  }
+}
+
 export const teacherService = {
   getActiveTeachers,
   getAllTeachersAdmin,
@@ -438,4 +517,7 @@ export const teacherService = {
   updateTeacher,
   deleteTeacher,
   uploadTeacherPhoto,
+  provisionTeacherAccount,
+  resetTeacherPassword,
+  getMyTeacherProfile,
 };

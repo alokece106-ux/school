@@ -21,6 +21,11 @@ import {
   Sparkles,
   RefreshCw,
   Image as ImageIcon,
+  KeyRound,
+  ShieldCheck,
+  UserCheck,
+  AlertCircle,
+  Check,
 } from 'lucide-react';
 import type { Teacher } from '../../types';
 import {
@@ -29,6 +34,8 @@ import {
   updateTeacher,
   deleteTeacher,
   uploadTeacherPhoto,
+  provisionTeacherAccount,
+  resetTeacherPassword,
   type TeacherFormData,
 } from '../../services/teachers/teacherService';
 import { Button } from '../../components/common/ui/Button';
@@ -47,6 +54,8 @@ export function TeacherManagement() {
   const [editingTeacher, setEditingTeacher] = useState<Teacher | null>(null);
   const [deleteConfirmTeacher, setDeleteConfirmTeacher] = useState<Teacher | null>(null);
   const [photoModalTeacher, setPhotoModalTeacher] = useState<Teacher | null>(null);
+  const [resetConfirmTeacher, setResetConfirmTeacher] = useState<Teacher | null>(null);
+  const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   // Form states
   const [formData, setFormData] = useState<TeacherFormData>({
@@ -123,9 +132,48 @@ export function TeacherManagement() {
 
   const handleSaveTeacher = async (e: React.FormEvent) => {
     e.preventDefault();
+    // 1. Mandatory base fields
     if (!formData.name.trim() || !formData.subject.trim() || !formData.qualification.trim()) {
       setFormError(t('admin.teachers.validationError'));
       return;
+    }
+
+    const email = formData.contactEmail?.trim().toLowerCase();
+    const phone = formData.contactPhone?.trim();
+    const phoneDigits = (phone || '').replace(/\D/g, '');
+
+    // 2. Email & mobile validation
+    if (!editingTeacher) {
+      // Mandatory for new teacher registration
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        setFormError('A valid email address is mandatory for creating a new teacher account.');
+        return;
+      }
+      if (!phone || phoneDigits.length < 10) {
+        setFormError('A valid 10-digit mobile number is mandatory (used as initial login password).');
+        return;
+      }
+    } else {
+      // For editing: validate format if provided
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        setFormError('Please enter a valid email address format.');
+        return;
+      }
+      if (phone && phoneDigits.length < 10) {
+        setFormError('Mobile number must be at least 10 digits.');
+        return;
+      }
+    }
+
+    // 3. Email uniqueness validation against other teachers
+    if (email) {
+      const emailConflict = teachers.find(
+        (t) => t.contactEmail?.toLowerCase() === email && (!editingTeacher || t.id !== editingTeacher.id)
+      );
+      if (emailConflict) {
+        setFormError(`A teacher with email "${email}" already exists (${emailConflict.name}).`);
+        return;
+      }
     }
 
     try {
@@ -135,15 +183,76 @@ export function TeacherManagement() {
       if (editingTeacher) {
         const res = await updateTeacher(editingTeacher.id, formData);
         if (!res.success) throw new Error(res.error);
+        setNotification({
+          type: 'success',
+          message: `Teacher record for "${formData.name}" updated successfully.`,
+        });
       } else {
         const res = await createTeacher(formData);
         if (!res.success) throw new Error(res.error);
+        setNotification({
+          type: 'success',
+          message: `Teacher "${formData.name}" added successfully! Portal account created (Login ID: ${email}, Password: ${phone}).`,
+        });
       }
 
       setIsFormModalOpen(false);
       fetchTeachers();
     } catch (err: any) {
       setFormError(err.message || 'Operation failed');
+    } finally {
+      setFormSubmitting(false);
+    }
+  };
+
+  const handleProvisionAccount = async (teacher: Teacher) => {
+    try {
+      setFormSubmitting(true);
+      const res = await provisionTeacherAccount(teacher.id);
+      if (res.success) {
+        setNotification({
+          type: 'success',
+          message: `Login account created for ${teacher.name}! Email ID: ${teacher.contactEmail}, Initial password: ${teacher.contactPhone}`,
+        });
+        fetchTeachers();
+      } else {
+        setNotification({
+          type: 'error',
+          message: res.error || 'Failed to activate teacher login account.',
+        });
+      }
+    } catch (err: any) {
+      setNotification({
+        type: 'error',
+        message: err.message || 'Error creating account.',
+      });
+    } finally {
+      setFormSubmitting(false);
+    }
+  };
+
+  const handleResetPassword = async () => {
+    if (!resetConfirmTeacher) return;
+    try {
+      setFormSubmitting(true);
+      const res = await resetTeacherPassword(resetConfirmTeacher.id);
+      if (res.success) {
+        setNotification({
+          type: 'success',
+          message: res.message || `Password reset to registered mobile (${resetConfirmTeacher.contactPhone}) for ${resetConfirmTeacher.name}.`,
+        });
+        setResetConfirmTeacher(null);
+      } else {
+        setNotification({
+          type: 'error',
+          message: res.error || 'Failed to reset teacher password.',
+        });
+      }
+    } catch (err: any) {
+      setNotification({
+        type: 'error',
+        message: err.message || 'Error resetting password.',
+      });
     } finally {
       setFormSubmitting(false);
     }
@@ -244,6 +353,27 @@ export function TeacherManagement() {
         </div>
       </div>
 
+      {/* Action Notification Banner */}
+      {notification && (
+        <div
+          className={`admin-teachers__notification admin-teachers__notification--${notification.type}`}
+          role="alert"
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {notification.type === 'success' ? <Check size={18} /> : <AlertCircle size={18} />}
+            <span>{notification.message}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setNotification(null)}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit' }}
+            aria-label="Dismiss message"
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
+
       {/* Main Table */}
       {loading ? (
         <div className="admin-teachers__loading">
@@ -326,8 +456,37 @@ export function TeacherManagement() {
                     <td>{teacher.qualification}</td>
                     <td>
                       <div className="admin-teachers__contact-cell">
-                        {teacher.contactEmail && <span>{teacher.contactEmail}</span>}
-                        {teacher.contactPhone && <span>{teacher.contactPhone}</span>}
+                        {teacher.contactEmail ? (
+                          <span className="admin-teachers__contact-email">{teacher.contactEmail}</span>
+                        ) : (
+                          <span className="admin-teachers__contact-missing">No Email</span>
+                        )}
+                        {teacher.contactPhone ? (
+                          <span>{teacher.contactPhone}</span>
+                        ) : (
+                          <span className="admin-teachers__contact-missing">No Mobile</span>
+                        )}
+                        {teacher.userId ? (
+                          <span className="admin-teachers__badge-active" title="Portal login account provisioned and active">
+                            <ShieldCheck size={12} />
+                            <span>Login Active</span>
+                          </span>
+                        ) : teacher.contactEmail && teacher.contactPhone && teacher.contactPhone.replace(/\D/g, '').length >= 10 ? (
+                          <button
+                            type="button"
+                            className="admin-teachers__badge-activate"
+                            onClick={() => handleProvisionAccount(teacher)}
+                            title="Create and link teacher portal login account"
+                            disabled={formSubmitting}
+                          >
+                            <UserCheck size={12} />
+                            <span>Activate Login</span>
+                          </button>
+                        ) : (
+                          <span className="admin-teachers__badge-missing" title="Add email and mobile to enable portal login">
+                            No Login Account
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td>
@@ -354,6 +513,15 @@ export function TeacherManagement() {
                     </td>
                     <td style={{ textAlign: 'right' }}>
                       <div className="admin-teachers__actions">
+                        {teacher.userId && (
+                          <button
+                            className="admin-teachers__action-btn admin-teachers__action-btn--reset"
+                            onClick={() => setResetConfirmTeacher(teacher)}
+                            title="Reset password to registered mobile"
+                          >
+                            <KeyRound size={16} />
+                          </button>
+                        )}
                         <button
                           className="admin-teachers__action-btn admin-teachers__action-btn--edit"
                           onClick={() => handleOpenEditModal(teacher)}
@@ -451,23 +619,35 @@ export function TeacherManagement() {
 
               <div className="admin-form-row">
                 <div className="admin-form-group">
-                  <label>Contact Email</label>
+                  <label>Email Address {!editingTeacher && '*'}</label>
                   <input
                     type="email"
+                    required={!editingTeacher}
                     value={formData.contactEmail}
                     onChange={(e) => setFormData({ ...formData, contactEmail: e.target.value })}
                     placeholder="email@jpidschool.edu.in"
                   />
+                  <span className="admin-form-hint">
+                    {editingTeacher
+                      ? 'Teacher portal Login ID. Enter valid email to enable portal login.'
+                      : 'Mandatory: Used as the portal Login ID. Must be a unique email.'}
+                  </span>
                 </div>
 
                 <div className="admin-form-group">
-                  <label>Contact Phone</label>
+                  <label>Contact Phone / Mobile {!editingTeacher && '*'}</label>
                   <input
                     type="tel"
+                    required={!editingTeacher}
                     value={formData.contactPhone}
                     onChange={(e) => setFormData({ ...formData, contactPhone: e.target.value })}
                     placeholder="9839400000"
                   />
+                  <span className="admin-form-hint">
+                    {editingTeacher
+                      ? 'Registered 10-digit mobile number. Serves as initial password.'
+                      : 'Mandatory: Serves as initial login password (min 10 digits).'}
+                  </span>
                 </div>
               </div>
 
@@ -523,6 +703,43 @@ export function TeacherManagement() {
                 disabled={formSubmitting}
               >
                 {formSubmitting ? 'Deleting...' : 'Confirm Delete'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Reset Password Confirmation */}
+      {resetConfirmTeacher && (
+        <div className="admin-modal-overlay">
+          <div className="admin-modal admin-modal--sm">
+            <div className="admin-modal__header">
+              <h2 style={{ color: '#d97706', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <KeyRound size={20} />
+                Reset Teacher Password
+              </h2>
+              <button className="admin-modal__close" onClick={() => setResetConfirmTeacher(null)}>
+                <X size={20} />
+              </button>
+            </div>
+            <div className="admin-modal__body">
+              <p style={{ marginBottom: '12px' }}>
+                Reset portal login password for <strong>{resetConfirmTeacher.name}</strong>?
+              </p>
+              <p style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)' }}>
+                Their password will be reset to their registered mobile number (<strong>{resetConfirmTeacher.contactPhone || 'N/A'}</strong>). The teacher will be required to choose a new password upon their next login.
+              </p>
+            </div>
+            <div className="admin-modal__actions">
+              <Button variant="outline" onClick={() => setResetConfirmTeacher(null)}>
+                Cancel
+              </Button>
+              <Button
+                variant="accent"
+                onClick={handleResetPassword}
+                disabled={formSubmitting || !resetConfirmTeacher.contactPhone}
+              >
+                {formSubmitting ? 'Resetting...' : 'Confirm Reset Password'}
               </Button>
             </div>
           </div>

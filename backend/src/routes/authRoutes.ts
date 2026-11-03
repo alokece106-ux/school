@@ -203,13 +203,148 @@ router.post('/student-login', async (req: AuthenticatedRequest, res: Response): 
 });
 
 /**
+ * POST /api/auth/teacher-login
+ * Authenticates a teacher using their registered email address and password.
+ * Resolves teacher record in Supabase, validates provisioned Auth account,
+ * verifies password via Supabase Auth, and checks must_change_password flag.
+ */
+router.post('/teacher-login', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const { email, password } = req.body || {};
+    const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    const cleanPwd = typeof password === 'string' ? password.trim() : '';
+
+    if (!cleanEmail || !cleanPwd) {
+      res.status(400).json({
+        success: false,
+        message: 'Registered email address and password are required.',
+      });
+      return;
+    }
+
+    if (!isSupabaseConfigured) {
+      res.status(500).json({
+        success: false,
+        message: 'Authentication service is not configured on the server.',
+      });
+      return;
+    }
+
+    // 1. Resolve teacher record by registered contact_email (case-insensitive)
+    const { data: teacher, error: teacherErr } = await supabase
+      .from('teachers')
+      .select('id, user_id, name, designation, qualification, subject, contact_email, contact_phone, photo_path, joined_year, bio, is_active')
+      .ilike('contact_email', cleanEmail)
+      .maybeSingle();
+
+    if (teacherErr || !teacher) {
+      res.status(401).json({
+        success: false,
+        message: 'Invalid email address or password.',
+      });
+      return;
+    }
+
+    // 2. Check if portal login account is provisioned
+    if (!teacher.user_id) {
+      res.status(403).json({
+        success: false,
+        notProvisioned: true,
+        message: 'Your teacher portal account has not been activated yet. Please contact the school administration.',
+      });
+      return;
+    }
+
+    // 3. Check if teacher account is active
+    if (teacher.is_active === false) {
+      res.status(403).json({
+        success: false,
+        message: 'This teacher account has been deactivated. Please contact the school administration.',
+      });
+      return;
+    }
+
+    // 4. Authenticate securely with Supabase Auth
+    const authClient = createEphemeralAuthClient();
+    const { data: authData, error: authErr } = await authClient.auth.signInWithPassword({
+      email: cleanEmail,
+      password: cleanPwd,
+    });
+
+    if (authErr || !authData.session || !authData.user) {
+      res.status(401).json({
+        success: false,
+        message: 'Invalid email address or password.',
+      });
+      return;
+    }
+
+    // 5. Fetch profile from public.profiles
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('id, user_id, role, display_name, email, phone, is_active')
+      .eq('user_id', authData.user.id)
+      .maybeSingle();
+
+    if (profile && !profile.is_active) {
+      res.status(403).json({
+        success: false,
+        message: 'Your account is currently inactive. Please contact school administration.',
+      });
+      return;
+    }
+
+    const mustChangePassword = authData.user.user_metadata?.must_change_password === true;
+
+    const teacherRecord = {
+      id: teacher.id,
+      name: teacher.name,
+      designation: teacher.designation,
+      qualification: teacher.qualification,
+      subject: teacher.subject,
+      contactEmail: teacher.contact_email,
+      contactPhone: teacher.contact_phone,
+      photoUrl: teacher.photo_path,
+      joinedYear: teacher.joined_year,
+      bio: teacher.bio,
+    };
+
+    const user = {
+      id: profile?.id || teacher.id,
+      userId: authData.user.id,
+      role: 'teacher',
+      name: teacher.name,
+      email: profile?.email || teacher.contact_email || cleanEmail,
+      phone: teacher.contact_phone || undefined,
+      teacherRecord,
+      mustChangePassword,
+    };
+
+    res.status(200).json({
+      success: true,
+      message: 'Teacher authenticated successfully.',
+      user,
+      token: authData.session.access_token,
+      refreshToken: authData.session.refresh_token,
+      mustChangePassword,
+    });
+  } catch (err: any) {
+    console.error('[AUTH] Unexpected error in teacher-login:', err);
+    res.status(500).json({
+      success: false,
+      message: 'Internal server error during teacher login.',
+    });
+  }
+});
+
+/**
  * POST /api/auth/change-password
- * Allows an authenticated student to change their password.
+ * Allows an authenticated student or teacher to change their password.
  * Clears the must_change_password flag in auth user_metadata after success.
  */
 router.post(
   '/change-password',
-  requireRole(['student']),
+  requireRole(['student', 'teacher']),
   async (req: AuthenticatedRequest, res: Response): Promise<void> => {
     try {
       const { newPassword } = req.body || {};
@@ -524,6 +659,82 @@ router.delete(
     } catch (err: any) {
       console.error('[AUTH] Unexpected error removing student photo:', err);
       res.status(500).json({ success: false, message: 'Internal server error removing photo.' });
+    }
+  }
+);
+
+/**
+ * GET /api/auth/teacher-profile
+ * Retrieves the authenticated teacher's profile from database.
+ * Derives teacher identity strictly from the verified session (req.user.id).
+ */
+router.get(
+  '/teacher-profile',
+  requireRole(['teacher']),
+  async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        res.status(401).json({ success: false, message: 'Unauthorized session.' });
+        return;
+      }
+
+      if (!isSupabaseConfigured) {
+        res.status(500).json({ success: false, message: 'Database service not configured.' });
+        return;
+      }
+
+      const { data: teacher, error: teacherErr } = await supabase
+        .from('teachers')
+        .select(`
+          id,
+          user_id,
+          name,
+          designation,
+          qualification,
+          subject,
+          contact_email,
+          contact_phone,
+          photo_path,
+          joined_year,
+          bio,
+          is_active,
+          sort_order,
+          created_at,
+          updated_at
+        `)
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (teacherErr || !teacher) {
+        res.status(404).json({ success: false, message: 'Teacher profile not found.' });
+        return;
+      }
+
+      const teacherData = {
+        id: teacher.id,
+        userId: teacher.user_id,
+        name: teacher.name,
+        designation: teacher.designation,
+        qualification: teacher.qualification,
+        subject: teacher.subject,
+        contactEmail: teacher.contact_email || null,
+        contactPhone: teacher.contact_phone || null,
+        photoUrl: teacher.photo_path || null,
+        joinedYear: teacher.joined_year || null,
+        bio: teacher.bio || null,
+        isActive: teacher.is_active,
+        createdAt: teacher.created_at,
+        updatedAt: teacher.updated_at,
+      };
+
+      res.status(200).json({ success: true, data: teacherData });
+    } catch (err: any) {
+      console.error('[AUTH] Failed to fetch teacher profile:', err);
+      res.status(500).json({
+        success: false,
+        message: 'Internal server error retrieving teacher profile.',
+      });
     }
   }
 );

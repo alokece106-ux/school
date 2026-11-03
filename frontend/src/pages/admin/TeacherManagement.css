@@ -453,3 +453,100 @@
   color: var(--color-text-muted);
   max-width: 480px;
 }
+
+/* Teacher Portal Account Badges & Notifications */
+.admin-teachers__contact-email {
+  font-weight: 600;
+  color: var(--color-text-main);
+  word-break: break-all;
+}
+
+.admin-teachers__contact-missing {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.admin-teachers__badge-active {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #16a34a;
+  background: hsla(142, 71%, 45%, 0.12);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  margin-top: 4px;
+  width: fit-content;
+}
+
+.admin-teachers__badge-activate {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #0284c7;
+  background: hsla(200, 95%, 45%, 0.12);
+  border: 1px solid hsla(200, 95%, 45%, 0.3);
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  margin-top: 4px;
+  cursor: pointer;
+  width: fit-content;
+  transition: all 0.2s ease;
+}
+
+.admin-teachers__badge-activate:hover {
+  background: hsla(200, 95%, 45%, 0.22);
+}
+
+.admin-teachers__badge-missing {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  background: var(--color-surface-alt);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  margin-top: 4px;
+  width: fit-content;
+}
+
+.admin-teachers__action-btn--reset {
+  color: #d97706;
+}
+
+.admin-teachers__action-btn--reset:hover {
+  background: hsla(38, 92%, 50%, 0.15);
+  color: #b45309;
+}
+
+.admin-teachers__notification {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-4);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.admin-teachers__notification--success {
+  background: hsla(142, 71%, 45%, 0.12);
+  border: 1px solid hsla(142, 71%, 45%, 0.3);
+  color: #16a34a;
+}
+
+.admin-teachers__notification--error {
+  background: hsla(0, 84%, 60%, 0.12);
+  border: 1px solid hsla(0, 84%, 60%, 0.3);
+  color: #ef4444;
+}
+
+.admin-form-hint {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  margin-top: 4px;
+  line-height: 1.4;
+}

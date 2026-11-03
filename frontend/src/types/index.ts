@@ -59,12 +59,13 @@ export type GameAccessLevel = 'public' | 'student';
 // ---------- Teacher Record ----------
 export interface Teacher {
   id: string;
+  userId?: string | null;     // Linked auth.users.id when portal login account is provisioned
   name: string;
   designation: string;        // e.g. "Senior Teacher"
   qualification: string;      // e.g. "M.Sc., B.Ed."
   subject: string;            // e.g. "Mathematics"
-  contactEmail?: string;      // optional — admin-controlled visibility
-  contactPhone?: string;      // optional — admin-controlled visibility
+  contactEmail?: string;      // Teacher email address (serves as Portal Login ID)
+  contactPhone?: string;      // Teacher mobile phone (serves as initial temporary password)
   photoUrl: string | null;
   joinedYear?: number;
   bio?: string;
@@ -92,6 +93,7 @@ export interface StudentRecord {
 
 export interface TeacherRecord {
   id: string;
+  userId?: string | null;
   name: string;
   designation: string;
   qualification: string;
@@ -99,6 +101,8 @@ export interface TeacherRecord {
   contactEmail?: string;
   contactPhone?: string;
   photoUrl: string | null;
+  joinedYear?: number;
+  bio?: string;
 }
 
 export interface AuthUser {
