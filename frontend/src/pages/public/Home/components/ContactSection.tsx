@@ -49,7 +49,7 @@ export function ContactSection() {
           <div className="contact-home__actions">
             <Button
               as="a"
-              href="tel:+919839428705"
+              href="tel:+917800760855"
               variant="accent"
               size="sm"
             >
