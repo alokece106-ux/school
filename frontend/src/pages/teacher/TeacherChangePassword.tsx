@@ -20,7 +20,6 @@ import {
   CheckCircle2,
   LogOut,
   AlertCircle,
-  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { changePassword } from '../../services/auth/authService';

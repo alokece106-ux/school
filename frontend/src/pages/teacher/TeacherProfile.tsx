@@ -9,7 +9,6 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  User,
   Mail,
   Phone,
   BookOpen,
@@ -17,10 +16,8 @@ import {
   Calendar,
   ShieldCheck,
   KeyRound,
-  FileText,
   Sparkles,
   CheckCircle2,
-  RefreshCw,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { teacherService } from '../../services/teachers/teacherService';
@@ -33,21 +30,17 @@ export function TeacherProfile() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [profile, setProfile] = useState<Teacher | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
     let mounted = true;
     async function loadProfile() {
       try {
-        setLoading(true);
         const data = await teacherService.getMyTeacherProfile();
         if (mounted && data) {
           setProfile(data);
         }
       } catch (err) {
         console.warn('Could not fetch server profile, using session record:', err);
-      } finally {
-        if (mounted) setLoading(false);
       }
     }
     loadProfile();
