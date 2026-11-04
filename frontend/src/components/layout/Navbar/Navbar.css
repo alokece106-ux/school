@@ -636,17 +636,46 @@
   display: flex !important;
 }
 
-/* Responsive spacing for laptops/tablets (1025px - 1180px) */
-@media (min-width: 1025px) and (max-width: 1180px) {
+/* Responsive spacing for laptops/tablets (1025px - 1280px) */
+@media (min-width: 1025px) and (max-width: 1280px) {
+  .navbar__inner {
+    gap: var(--space-2);
+  }
   .navbar__nav {
-    gap: 2px;
+    gap: 3px;
   }
   .navbar__nav-link {
     padding: 6px 8px;
     font-size: 0.8125rem;
   }
+  .navbar__nav--teacher {
+    gap: 4px;
+    margin-inline: 4px;
+  }
+  .navbar__nav--teacher .navbar__nav-link {
+    padding: 6px 8px;
+    font-size: 0.8rem;
+  }
+  .navbar__nav--teacher .navbar__nav-link svg {
+    width: 14px;
+    height: 14px;
+    margin-right: 4px !important;
+  }
+  .navbar__user-btn {
+    padding: 4px 8px 4px 4px;
+    max-width: 180px;
+  }
+  .navbar__user-details {
+    max-width: 100px;
+  }
+  .navbar__user-name {
+    font-size: 0.78rem;
+  }
+  .navbar__user-sub {
+    font-size: 0.65rem;
+  }
   .navbar__fee-btn {
-    padding: 6px 10px;
+    padding: 6px 8px;
     font-size: 0.8125rem;
     margin-left: 4px;
   }
