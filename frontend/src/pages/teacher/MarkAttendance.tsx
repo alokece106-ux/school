@@ -6,7 +6,7 @@
 // class/section selector, and date picker.
 // ============================================
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CalendarCheck,
@@ -16,32 +16,22 @@ import {
   Save,
   AlertCircle,
   Sparkles,
+  Loader2,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { Button } from '../../components/common/ui/Button';
+import { authenticatedFetch } from '../../services/auth/authService';
 import './TeacherPages.css';
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 interface StudentRosterItem {
   rollNo: number;
   name: string;
-  admissionNo: string;
   gender: string;
   status: 'present' | 'absent' | 'leave';
   remarks?: string;
 }
-
-const SAMPLE_ROSTER: StudentRosterItem[] = [
-  { rollNo: 1, name: 'Aarav Sharma', admissionNo: 'ABHI2168', gender: 'Male', status: 'present' },
-  { rollNo: 2, name: 'Aditi Verma', admissionNo: 'ADIT2169', gender: 'Female', status: 'present' },
-  { rollNo: 3, name: 'Ananya Gupta', admissionNo: 'ANAN2170', gender: 'Female', status: 'present' },
-  { rollNo: 4, name: 'Aryan Singh', admissionNo: 'ARYA2171', gender: 'Male', status: 'absent' },
-  { rollNo: 5, name: 'Devendra Patel', admissionNo: 'DEVE2172', gender: 'Male', status: 'present' },
-  { rollNo: 6, name: 'Diya Mishra', admissionNo: 'DIYA2173', gender: 'Female', status: 'leave' },
-  { rollNo: 7, name: 'Ishaan Pandey', admissionNo: 'ISHA2174', gender: 'Male', status: 'present' },
-  { rollNo: 8, name: 'Kavya Tiwari', admissionNo: 'KAVY2175', gender: 'Female', status: 'present' },
-  { rollNo: 9, name: 'Manish Yadav', admissionNo: 'MANI2176', gender: 'Male', status: 'present' },
-  { rollNo: 10, name: 'Neha Chaurasia', admissionNo: 'NEHA2177', gender: 'Female', status: 'present' },
-];
 
 export function MarkAttendance() {
   const { t } = useTranslation();
@@ -50,8 +40,50 @@ export function MarkAttendance() {
   const [selectedClass, setSelectedClass] = useState('10');
   const [selectedSection, setSelectedSection] = useState('A');
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
-  const [roster, setRoster] = useState<StudentRosterItem[]>(SAMPLE_ROSTER);
+  const [roster, setRoster] = useState<StudentRosterItem[]>([]);
+  const [isFetching, setIsFetching] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [submittedNotice, setSubmittedNotice] = useState(false);
+
+  // Fetch students from backend whenever class or section changes
+  useEffect(() => {
+    let cancelled = false;
+    setIsFetching(true);
+    setFetchError(null);
+
+    authenticatedFetch(
+      `${API_BASE_URL}/auth/teacher/students?class=${encodeURIComponent(selectedClass)}&section=${encodeURIComponent(selectedSection)}`
+    )
+      .then(async (res) => {
+        if (cancelled) return;
+        const json = await res.json();
+        if (res.ok && json.success && Array.isArray(json.data)) {
+          const mapped: StudentRosterItem[] = json.data.map((s: any) => ({
+            rollNo: s.rollNumber ?? s.roll_number ?? 0,
+            name: s.name ?? s.full_name ?? '—',
+            gender: s.gender ?? '—',
+            status: 'present' as const,
+          }));
+          setRoster(mapped);
+        } else {
+          setFetchError(json.message || 'Failed to load students.');
+          setRoster([]);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setFetchError('Could not reach the server. Please check your connection.');
+          setRoster([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsFetching(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedClass, selectedSection]);
 
   const presentCount = roster.filter((r) => r.status === 'present').length;
   const absentCount = roster.filter((r) => r.status === 'absent').length;
@@ -90,11 +122,11 @@ export function MarkAttendance() {
         </div>
 
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          <Button variant="outline" size="sm" onClick={() => handleMarkAll('present')}>
+          <Button variant="outline" size="sm" onClick={() => handleMarkAll('present')} disabled={roster.length === 0}>
             <CheckCircle2 size={16} />
             <span>{t('teacher.attendance.markAllPresent', 'Mark All Present')}</span>
           </Button>
-          <Button variant="accent" size="sm" onClick={handleSave}>
+          <Button variant="accent" size="sm" onClick={handleSave} disabled={roster.length === 0}>
             <Save size={16} />
             <span>{t('teacher.attendance.saveAttendance', 'Save Attendance')}</span>
           </Button>
@@ -184,7 +216,7 @@ export function MarkAttendance() {
           <div className="teacher-metric-card__content">
             <div className="teacher-metric-card__label">{t('teacher.attendance.present', 'Present')}</div>
             <div className="teacher-metric-card__value" style={{ color: '#16a34a' }}>{presentCount}</div>
-            <div className="teacher-metric-card__meta">{((presentCount / roster.length) * 100).toFixed(0)}% Attendance rate</div>
+            <div className="teacher-metric-card__meta">{roster.length > 0 ? ((presentCount / roster.length) * 100).toFixed(0) : 0}% Attendance rate</div>
           </div>
         </div>
 
@@ -212,68 +244,89 @@ export function MarkAttendance() {
           </span>
         </div>
 
-        <div className="teacher-table-wrap">
-          <table className="teacher-table">
-            <thead>
-              <tr>
-                <th>Roll No</th>
-                <th>Admission No</th>
-                <th>Student Name</th>
-                <th>Gender</th>
-                <th style={{ textAlign: 'center' }}>Attendance Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {roster.map((student) => (
-                <tr key={student.rollNo}>
-                  <td>
-                    <strong>#{student.rollNo}</strong>
-                  </td>
-                  <td>
-                    <span style={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
-                      {student.admissionNo}
-                    </span>
-                  </td>
-                  <td>
-                    <strong>{student.name}</strong>
-                  </td>
-                  <td>{student.gender}</td>
-                  <td style={{ textAlign: 'center' }}>
-                    <div className="attendance-pill-group">
-                      <button
-                        type="button"
-                        className={`attendance-pill attendance-pill--present ${
-                          student.status === 'present' ? 'active' : ''
-                        }`}
-                        onClick={() => handleStatusChange(student.rollNo, 'present')}
-                      >
-                        Present
-                      </button>
-                      <button
-                        type="button"
-                        className={`attendance-pill attendance-pill--absent ${
-                          student.status === 'absent' ? 'active' : ''
-                        }`}
-                        onClick={() => handleStatusChange(student.rollNo, 'absent')}
-                      >
-                        Absent
-                      </button>
-                      <button
-                        type="button"
-                        className={`attendance-pill attendance-pill--leave ${
-                          student.status === 'leave' ? 'active' : ''
-                        }`}
-                        onClick={() => handleStatusChange(student.rollNo, 'leave')}
-                      >
-                        Leave
-                      </button>
-                    </div>
-                  </td>
+        {/* Loading state */}
+        {isFetching && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '32px', color: 'var(--color-text-muted)' }}>
+            <Loader2 size={20} style={{ animation: 'spin 1s linear infinite' }} />
+            <span>Loading students for Class {selectedClass}-{selectedSection}…</span>
+          </div>
+        )}
+
+        {/* Error state */}
+        {!isFetching && fetchError && (
+          <div className="teacher-page__notice" style={{ margin: '16px', borderColor: 'hsla(0,84%,60%,0.3)', color: '#ef4444', background: 'hsla(0,84%,60%,0.1)' }}>
+            <AlertCircle size={18} style={{ flexShrink: 0 }} />
+            <span>{fetchError}</span>
+          </div>
+        )}
+
+        {/* Empty state */}
+        {!isFetching && !fetchError && roster.length === 0 && (
+          <div style={{ padding: '32px', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+            <Users size={36} style={{ marginBottom: '8px', opacity: 0.4 }} />
+            <p>No students found for Class {selectedClass}-{selectedSection}.</p>
+          </div>
+        )}
+
+        {/* Table */}
+        {!isFetching && roster.length > 0 && (
+          <div className="teacher-table-wrap">
+            <table className="teacher-table">
+              <thead>
+                <tr>
+                  <th>Roll No</th>
+                  <th>Student Name</th>
+                  <th>Gender</th>
+                  <th style={{ textAlign: 'center' }}>Attendance Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {roster.map((student) => (
+                  <tr key={student.rollNo}>
+                    <td>
+                      <strong>#{student.rollNo}</strong>
+                    </td>
+                    <td>
+                      <strong>{student.name}</strong>
+                    </td>
+                    <td>{student.gender}</td>
+                    <td style={{ textAlign: 'center' }}>
+                      <div className="attendance-pill-group">
+                        <button
+                          type="button"
+                          className={`attendance-pill attendance-pill--present ${
+                            student.status === 'present' ? 'active' : ''
+                          }`}
+                          onClick={() => handleStatusChange(student.rollNo, 'present')}
+                        >
+                          Present
+                        </button>
+                        <button
+                          type="button"
+                          className={`attendance-pill attendance-pill--absent ${
+                            student.status === 'absent' ? 'active' : ''
+                          }`}
+                          onClick={() => handleStatusChange(student.rollNo, 'absent')}
+                        >
+                          Absent
+                        </button>
+                        <button
+                          type="button"
+                          className={`attendance-pill attendance-pill--leave ${
+                            student.status === 'leave' ? 'active' : ''
+                          }`}
+                          onClick={() => handleStatusChange(student.rollNo, 'leave')}
+                        >
+                          Leave
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );

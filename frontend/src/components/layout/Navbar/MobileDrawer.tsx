@@ -307,12 +307,33 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
                   </div>
                 )}
 
-                {/* Teacher Faculty Details & Password Change Shortcut */}
+                {/* Teacher Navigation Links + Faculty Details */}
                 {isTeacher && (
                   <div className="drawer__student-links">
-                    <span style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)', padding: '4px 8px' }}>
-                      {user.teacherRecord?.subject ? `Faculty: ${user.teacherRecord.subject}` : 'Faculty Member'}
-                    </span>
+                    <Link
+                      to="/teacher/attendance"
+                      className="drawer__student-link"
+                      onClick={onClose}
+                    >
+                      <CalendarCheck size={16} />
+                      <span>{t('teacher.nav.markAttendance', 'Mark Attendance')}</span>
+                    </Link>
+                    <Link
+                      to="/teacher/salary"
+                      className="drawer__student-link"
+                      onClick={onClose}
+                    >
+                      <DollarSign size={16} />
+                      <span>{t('teacher.nav.salaryDashboard', 'Salary Dashboard')}</span>
+                    </Link>
+                    <Link
+                      to="/teacher/profile"
+                      className="drawer__student-link"
+                      onClick={onClose}
+                    >
+                      <User size={16} />
+                      <span>{t('teacher.nav.myProfile', 'My Profile')}</span>
+                    </Link>
                     {user?.mustChangePassword && (
                       <Link
                         to="/teacher/change-password"
@@ -375,78 +396,39 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
           )}
         </div>
 
-        {/* Navigation Links */}
+        {/* Navigation Links — always show public nav for ALL users */}
         <div className="drawer__nav">
-          {isTeacher ? (
-            /* Teacher Portal Navigation: Strictly only 3 sections, no separate Dashboard or Home */
-            <>
-              <NavLink
-                to="/teacher/attendance"
-                onClick={onClose}
-                className={({ isActive }) =>
-                  `drawer__nav-link ${isActive ? 'drawer__nav-link--active' : ''}`
-                }
-              >
-                <CalendarCheck size={18} />
-                <span>{t('teacher.nav.markAttendance', 'Mark Attendance')}</span>
-              </NavLink>
+          <>
+            {NAV_LINKS.map((link) => {
+              const IconComponent = NAV_ICONS[link.path];
+              return (
+                <NavLink
+                  key={link.path}
+                  to={link.path}
+                  onClick={onClose}
+                  className={({ isActive }) =>
+                    `drawer__nav-link ${isActive ? 'drawer__nav-link--active' : ''}`
+                  }
+                  end={link.path === '/'}
+                >
+                  {IconComponent && <IconComponent size={18} />}
+                  <span>{t(link.labelKey)}</span>
+                </NavLink>
+              );
+            })}
 
-              <NavLink
-                to="/teacher/salary"
-                onClick={onClose}
-                className={({ isActive }) =>
-                  `drawer__nav-link ${isActive ? 'drawer__nav-link--active' : ''}`
-                }
-              >
-                <DollarSign size={18} />
-                <span>{t('teacher.nav.salaryDashboard', 'Salary Dashboard')}</span>
-              </NavLink>
-
-              <NavLink
-                to="/teacher/profile"
-                onClick={onClose}
-                className={({ isActive }) =>
-                  `drawer__nav-link ${isActive ? 'drawer__nav-link--active' : ''}`
-                }
-              >
-                <User size={18} />
-                <span>{t('teacher.nav.myProfile', 'My Profile')}</span>
-              </NavLink>
-            </>
-          ) : (
-            /* Standard Public / Student / Admin Links */
-            <>
-              {NAV_LINKS.map((link) => {
-                const IconComponent = NAV_ICONS[link.path];
-                return (
-                  <NavLink
-                    key={link.path}
-                    to={link.path}
-                    onClick={onClose}
-                    className={({ isActive }) =>
-                      `drawer__nav-link ${isActive ? 'drawer__nav-link--active' : ''}`
-                    }
-                    end={link.path === '/'}
-                  >
-                    {IconComponent && <IconComponent size={18} />}
-                    <span>{t(link.labelKey)}</span>
-                  </NavLink>
-                );
-              })}
-
-              {/* Complain Link */}
-              <NavLink
-                to="/complaints"
-                onClick={onClose}
-                className={({ isActive }) =>
-                  `drawer__nav-link drawer__nav-link--complaint ${isActive ? 'drawer__nav-link--active' : ''}`
-                }
-              >
-                <MessageSquareWarning size={18} />
-                <span>{t('nav.complain', 'Complain')}</span>
-              </NavLink>
-            </>
-          )}
+            {/* Complain Link — visible to all users */}
+            <NavLink
+              to="/complaints"
+              onClick={onClose}
+              className={({ isActive }) =>
+                `drawer__nav-link drawer__nav-link--complaint ${isActive ? 'drawer__nav-link--active' : ''}`
+              }
+            >
+              <MessageSquareWarning size={18} />
+              <span>{t('nav.complain', 'Complain')}</span>
+            </NavLink>
+          </>
         </div>
 
         <div className="drawer__divider" />
