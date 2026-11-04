@@ -163,9 +163,9 @@
   color: #0284c7;
 }
 
-.teacher-metric-card__icon--leave {
-  background: hsla(38, 92%, 50%, 0.15);
-  color: #d97706;
+.teacher-metric-card__icon--absent {
+  background: hsla(0, 84%, 60%, 0.15);
+  color: #ef4444;
 }
 
 .teacher-metric-card__content {
@@ -264,6 +264,40 @@
   background: hsla(0, 0%, 50%, 0.04);
 }
 
+/* Attendance Table Layout & Columns */
+.teacher-table--attendance {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.teacher-col-roll {
+  width: 14%;
+  white-space: nowrap;
+}
+
+.teacher-col-name {
+  width: 44%;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+.teacher-col-gender {
+  width: 16%;
+  white-space: nowrap;
+}
+
+.teacher-col-status {
+  width: 26%;
+  text-align: center;
+}
+
+.student-name-text {
+  display: block;
+  font-weight: 600;
+  color: var(--color-text-main);
+  line-height: 1.3;
+}
+
 /* Status Pill Buttons for Attendance */
 .attendance-pill-group {
   display: inline-flex;
@@ -295,9 +329,81 @@
   color: #ffffff;
 }
 
-.attendance-pill--leave.active {
-  background: #f59e0b;
-  color: #ffffff;
+/* Mobile Responsive Attendance Table */
+@media (max-width: 640px) {
+  .teacher-page {
+    padding-inline: var(--space-3);
+  }
+
+  .teacher-card {
+    padding: var(--space-4) var(--space-3);
+    border-radius: var(--radius-lg);
+  }
+
+  .teacher-card__header {
+    margin-bottom: var(--space-3);
+    padding-bottom: var(--space-3);
+  }
+
+  .teacher-card__title {
+    font-size: 1rem;
+  }
+
+  .teacher-table-wrap {
+    overflow-x: hidden;
+    border-radius: var(--radius-md);
+  }
+
+  .teacher-table th {
+    padding: 8px 4px;
+    font-size: 0.72rem;
+    letter-spacing: 0;
+  }
+
+  .teacher-table td {
+    padding: 8px 4px;
+    font-size: 0.8125rem;
+  }
+
+  .teacher-col-roll {
+    width: 13%;
+    font-size: 0.78rem;
+    padding-left: 6px !important;
+  }
+
+  .teacher-col-name {
+    width: 45%;
+  }
+
+  .student-name-text {
+    font-size: 0.8rem;
+    line-height: 1.25;
+  }
+
+  .teacher-col-gender {
+    width: 14%;
+    font-size: 0.75rem;
+  }
+
+  .teacher-col-status {
+    width: 28%;
+    padding-right: 6px !important;
+  }
+
+  .attendance-pill-group {
+    padding: 2px;
+    gap: 2px;
+    width: 100%;
+    max-width: 95px;
+    justify-content: center;
+  }
+
+  .attendance-pill {
+    flex: 1;
+    padding: 4px 4px;
+    font-size: 0.68rem;
+    text-align: center;
+  }
 }
 
 /* Profile Layout */

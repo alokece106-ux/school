@@ -29,7 +29,7 @@ interface StudentRosterItem {
   rollNo: number;
   name: string;
   gender: string;
-  status: 'present' | 'absent' | 'leave';
+  status: 'present' | 'absent';
   remarks?: string;
 }
 
@@ -181,9 +181,8 @@ export function MarkAttendance() {
 
   const presentCount = roster.filter((r) => r.status === 'present').length;
   const absentCount = roster.filter((r) => r.status === 'absent').length;
-  const leaveCount = roster.filter((r) => r.status === 'leave').length;
 
-  const handleStatusChange = (rollNo: number, status: 'present' | 'absent' | 'leave') => {
+  const handleStatusChange = (rollNo: number, status: 'present' | 'absent') => {
     setRoster((prev) =>
       prev.map((s) => (s.rollNo === rollNo ? { ...s, status } : s))
     );
@@ -342,13 +341,13 @@ export function MarkAttendance() {
         </div>
 
         <div className="teacher-metric-card">
-          <div className="teacher-metric-card__icon teacher-metric-card__icon--leave">
+          <div className="teacher-metric-card__icon teacher-metric-card__icon--absent">
             <XCircle size={24} />
           </div>
           <div className="teacher-metric-card__content">
-            <div className="teacher-metric-card__label">{t('teacher.attendance.absent', 'Absent / Leave')}</div>
-            <div className="teacher-metric-card__value" style={{ color: '#ef4444' }}>{absentCount + leaveCount}</div>
-            <div className="teacher-metric-card__meta">{absentCount} Absent • {leaveCount} Leave</div>
+            <div className="teacher-metric-card__label">{t('teacher.attendance.absent', 'Absent')}</div>
+            <div className="teacher-metric-card__value" style={{ color: '#ef4444' }}>{absentCount}</div>
+            <div className="teacher-metric-card__meta">{roster.length > 0 ? ((absentCount / roster.length) * 100).toFixed(0) : 0}% Absent rate</div>
           </div>
         </div>
       </div>
@@ -397,26 +396,26 @@ export function MarkAttendance() {
         {/* Table */}
         {!isFetching && roster.length > 0 && (
           <div className="teacher-table-wrap">
-            <table className="teacher-table">
+            <table className="teacher-table teacher-table--attendance">
               <thead>
                 <tr>
-                  <th>Roll No</th>
-                  <th>Student Name</th>
-                  <th>Gender</th>
-                  <th style={{ textAlign: 'center' }}>Attendance Status</th>
+                  <th className="teacher-col-roll">Roll No</th>
+                  <th className="teacher-col-name">Student Name</th>
+                  <th className="teacher-col-gender">Gender</th>
+                  <th className="teacher-col-status" style={{ textAlign: 'center' }}>Attendance Status</th>
                 </tr>
               </thead>
               <tbody>
                 {roster.map((student) => (
                   <tr key={student.rollNo}>
-                    <td>
+                    <td className="teacher-col-roll">
                       <strong>#{student.rollNo}</strong>
                     </td>
-                    <td>
-                      <strong>{student.name}</strong>
+                    <td className="teacher-col-name">
+                      <span className="student-name-text">{student.name}</span>
                     </td>
-                    <td>{student.gender}</td>
-                    <td style={{ textAlign: 'center' }}>
+                    <td className="teacher-col-gender">{student.gender}</td>
+                    <td className="teacher-col-status" style={{ textAlign: 'center' }}>
                       <div className="attendance-pill-group">
                         <button
                           type="button"
@@ -435,15 +434,6 @@ export function MarkAttendance() {
                           onClick={() => handleStatusChange(student.rollNo, 'absent')}
                         >
                           Absent
-                        </button>
-                        <button
-                          type="button"
-                          className={`attendance-pill attendance-pill--leave ${
-                            student.status === 'leave' ? 'active' : ''
-                          }`}
-                          onClick={() => handleStatusChange(student.rollNo, 'leave')}
-                        >
-                          Leave
                         </button>
                       </div>
                     </td>
