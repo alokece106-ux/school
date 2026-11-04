@@ -297,6 +297,14 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
                       <span>{t('admin.fees.title')}</span>
                     </Link>
                     <Link
+                      to="/admin/attendance"
+                      className="drawer__student-link"
+                      onClick={onClose}
+                    >
+                      <CalendarCheck size={18} />
+                      <span>{t('admin.attendance.title', 'Attendance Management')}</span>
+                    </Link>
+                    <Link
                       to="/admin/complaints"
                       className="drawer__student-link"
                       onClick={onClose}

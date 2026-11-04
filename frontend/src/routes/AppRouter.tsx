@@ -178,6 +178,14 @@ const router = createBrowserRouter([
         ),
       },
       {
+        path: '/admin/attendance',
+        element: (
+          <ProtectedRoute allowedRoles={['admin']}>
+            <AdminPortal />
+          </ProtectedRoute>
+        ),
+      },
+      {
         path: '/admin/complaints',
         element: (
           <ProtectedRoute allowedRoles={['admin']}>

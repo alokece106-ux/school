@@ -665,6 +665,10 @@
     "complaints": {
       "title": "Complaints",
       "subtitle": "Review, track, and resolve complaints submitted by students and parents."
+    },
+    "attendance": {
+      "title": "Attendance Management",
+      "subtitle": "Authoritative attendance records, daily classroom submissions, and school-wide verification."
     }
   },
   "feePortal": {

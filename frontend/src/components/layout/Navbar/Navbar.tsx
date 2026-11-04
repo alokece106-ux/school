@@ -317,6 +317,16 @@ export function Navbar() {
                           </Link>
 
                           <Link
+                            to="/admin/attendance"
+                            className="navbar__dropdown-item"
+                            role="menuitem"
+                            onClick={() => setIsUserMenuOpen(false)}
+                          >
+                            <CalendarCheck size={16} />
+                            <span>{t('admin.attendance.title', 'Attendance Management')}</span>
+                          </Link>
+
+                          <Link
                             to="/admin/complaints"
                             className="navbar__dropdown-item"
                             role="menuitem"

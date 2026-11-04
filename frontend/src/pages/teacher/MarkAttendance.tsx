@@ -26,6 +26,8 @@ import './TeacherPages.css';
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 interface StudentRosterItem {
+  id?: string;
+  studentId?: string;
   rollNo: number;
   name: string;
   gender: string;
@@ -48,6 +50,8 @@ export function MarkAttendance() {
   const [roster, setRoster] = useState<StudentRosterItem[]>([]);
   const [isFetching, setIsFetching] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [submittedNotice, setSubmittedNotice] = useState(false);
 
   // 1. Fetch available classes & sections on mount
@@ -128,11 +132,41 @@ export function MarkAttendance() {
         const json = await res.json().catch(() => ({}));
         if (res.ok && json.success && Array.isArray(json.data)) {
           const mapped: StudentRosterItem[] = json.data.map((s: any, idx: number) => ({
+            id: s.id,
+            studentId: s.id,
             rollNo: typeof s.rollNumber === 'number' && s.rollNumber > 0 ? s.rollNumber : idx + 1,
             name: s.name ?? s.full_name ?? '—',
             gender: s.gender ?? '—',
             status: 'present' as const,
           }));
+
+          // Pre-populate if attendance was already recorded for this class & date
+          if (matchedClass?.id) {
+            try {
+              const attRes = await authenticatedFetch(
+                `${API_BASE_URL}/teacher/attendance/class/${matchedClass.id}?date=${selectedDate}`
+              );
+              if (attRes.ok) {
+                const attJson = await attRes.json();
+                if (attJson.success && Array.isArray(attJson.data?.students)) {
+                  const statusMap = new Map<string, 'present' | 'absent'>();
+                  for (const st of attJson.data.students) {
+                    if (st.status) statusMap.set(st.studentId, st.status);
+                  }
+                  if (statusMap.size > 0) {
+                    mapped.forEach((m) => {
+                      if (m.studentId && statusMap.has(m.studentId)) {
+                        m.status = statusMap.get(m.studentId)!;
+                      }
+                    });
+                  }
+                }
+              }
+            } catch {
+              // Silently ignore pre-population error
+            }
+          }
+
           setRoster(mapped);
         } else {
           setFetchError(json.message || 'Failed to load students.');
@@ -152,7 +186,7 @@ export function MarkAttendance() {
     return () => {
       cancelled = true;
     };
-  }, [selectedClass, selectedSection, availableClasses, availableSections]);
+  }, [selectedClass, selectedSection, selectedDate, availableClasses, availableSections]);
 
   // Derived sections for currently selected class
   const currentClassRecord = availableClasses.find(
@@ -192,9 +226,42 @@ export function MarkAttendance() {
     setRoster((prev) => prev.map((s) => ({ ...s, status })));
   };
 
-  const handleSave = () => {
-    setSubmittedNotice(true);
-    setTimeout(() => setSubmittedNotice(false), 5000);
+  const handleSave = async () => {
+    if (!currentClassRecord?.id || roster.length === 0) return;
+    setIsSaving(true);
+    setSaveError(null);
+
+    try {
+      const records = roster.map((r) => ({
+        studentId: r.studentId || r.id || '',
+        status: r.status,
+      }));
+
+      const res = await authenticatedFetch(`${API_BASE_URL}/teacher/attendance/save`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          date: selectedDate,
+          classId: currentClassRecord.id,
+          sectionId: currentClassSections.find((s) => s.name.toLowerCase() === selectedSection.toLowerCase())?.id,
+          records,
+        }),
+      });
+
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.success) {
+        setSubmittedNotice(true);
+        setTimeout(() => setSubmittedNotice(false), 5000);
+      } else {
+        setSaveError(json.message || 'Failed to save attendance.');
+      }
+    } catch (err: any) {
+      setSaveError(err?.message || 'Failed to reach server to save attendance.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -215,32 +282,28 @@ export function MarkAttendance() {
         </div>
 
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          <Button variant="outline" size="sm" onClick={() => handleMarkAll('present')} disabled={roster.length === 0}>
+          <Button variant="outline" size="sm" onClick={() => handleMarkAll('present')} disabled={roster.length === 0 || isSaving}>
             <CheckCircle2 size={16} />
             <span>{t('teacher.attendance.markAllPresent', 'Mark All Present')}</span>
           </Button>
-          <Button variant="accent" size="sm" onClick={handleSave} disabled={roster.length === 0}>
-            <Save size={16} />
-            <span>{t('teacher.attendance.saveAttendance', 'Save Attendance')}</span>
+          <Button variant="accent" size="sm" onClick={handleSave} disabled={roster.length === 0 || isSaving}>
+            {isSaving ? <Loader2 size={16} className="spin" /> : <Save size={16} />}
+            <span>{isSaving ? 'Saving...' : t('teacher.attendance.saveAttendance', 'Save Attendance')}</span>
           </Button>
         </div>
       </div>
 
-      {/* Notice Banner */}
-      <div className="teacher-page__notice" role="status">
-        <AlertCircle size={18} style={{ flexShrink: 0 }} />
-        <span>
-          {t(
-            'teacher.attendance.phaseNotice',
-            'Phase Preview: Basic attendance page layout initialized. Full database submission and biometric synchronization will be activated in the next development phase.'
-          )}
-        </span>
-      </div>
-
       {submittedNotice && (
-        <div className="teacher-page__notice" style={{ background: 'hsla(142, 71%, 45%, 0.15)', color: '#16a34a', borderColor: 'hsla(142, 71%, 45%, 0.3)' }}>
+        <div className="teacher-page__notice" style={{ background: 'hsla(142, 71%, 45%, 0.15)', color: '#16a34a', borderColor: 'hsla(142, 71%, 45%, 0.3)' }} role="status">
           <CheckCircle2 size={18} />
-          <span>{t('teacher.attendance.previewSaved', 'Attendance draft updated for preview!')}</span>
+          <span>{t('teacher.attendance.savedSuccess', 'Attendance records successfully saved to database!')}</span>
+        </div>
+      )}
+
+      {saveError && (
+        <div className="teacher-page__notice" style={{ background: 'hsla(0, 84%, 60%, 0.15)', color: '#ef4444', borderColor: 'hsla(0, 84%, 60%, 0.3)' }} role="alert">
+          <AlertCircle size={18} />
+          <span>{saveError}</span>
         </div>
       )}
 

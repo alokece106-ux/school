@@ -1,0 +1,117 @@
+// ============================================
+// JPID PUBLIC SCHOOL — Frontend Attendance Service
+// ============================================
+// Authoritative API client for Admin & Teacher Attendance Operations
+// ============================================
+
+import { authenticatedFetch } from '../auth/authService';
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+
+export interface SchoolAttendanceSummary {
+  date: string;
+  totalStudents: number;
+  totalPresent: number;
+  totalAbsent: number;
+  attendancePercentage: number;
+  totalClasses: number;
+  submittedClasses: number;
+}
+
+export interface ClassAttendanceSummaryItem {
+  classId: string;
+  className: string;
+  numericOrder: number;
+  totalEnrolled: number;
+  presentCount: number;
+  absentCount: number;
+  attendancePercentage: number | null;
+  isSubmitted: boolean;
+}
+
+export interface StudentAttendanceDetailItem {
+  studentId: string;
+  rollNo: number;
+  name: string;
+  gender: string;
+  status: 'present' | 'absent' | null;
+  admissionNumber: string;
+}
+
+export interface ClassAttendanceDetailsResponse {
+  classInfo: { id: string; name: string };
+  date: string;
+  isSubmitted: boolean;
+  students: StudentAttendanceDetailItem[];
+}
+
+export const AttendanceService = {
+  /**
+   * Fetch overall school summary for a specific date
+   */
+  async getSchoolSummary(date: string): Promise<SchoolAttendanceSummary> {
+    const res = await authenticatedFetch(`${API_BASE_URL}/admin/attendance/summary?date=${encodeURIComponent(date)}`);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Failed to fetch school attendance summary.');
+    }
+    const json = await res.json();
+    return json.data;
+  },
+
+  /**
+   * Fetch class-wise attendance summaries for a specific date
+   */
+  async getClassSummaries(date: string): Promise<ClassAttendanceSummaryItem[]> {
+    const res = await authenticatedFetch(`${API_BASE_URL}/admin/attendance/classes?date=${encodeURIComponent(date)}`);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Failed to fetch class attendance summaries.');
+    }
+    const json = await res.json();
+    return json.data;
+  },
+
+  /**
+   * Fetch detailed roster and recorded attendance for a class on a date
+   */
+  async getClassDetails(classId: string, date: string, sectionId?: string): Promise<ClassAttendanceDetailsResponse> {
+    let url = `${API_BASE_URL}/admin/attendance/class/${encodeURIComponent(classId)}?date=${encodeURIComponent(date)}`;
+    if (sectionId) {
+      url += `&sectionId=${encodeURIComponent(sectionId)}`;
+    }
+    const res = await authenticatedFetch(url);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Failed to fetch class attendance details.');
+    }
+    const json = await res.json();
+    return json.data;
+  },
+
+  /**
+   * Save or update attendance records for a class on a date
+   */
+  async saveAttendance(payload: {
+    date: string;
+    classId: string;
+    sectionId?: string;
+    records: Array<{ studentId: string; status: 'present' | 'absent'; remarks?: string }>;
+  }): Promise<{ success: boolean; message: string; count: number }> {
+    const res = await authenticatedFetch(`${API_BASE_URL}/admin/attendance/save`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Failed to save attendance records.');
+    }
+
+    return await res.json();
+  },
+};
+

@@ -1,14 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Users, FileText, Shield, CreditCard, UserCog, MessageSquareWarning } from 'lucide-react';
+import { Users, FileText, Shield, CreditCard, UserCog, MessageSquareWarning, CalendarCheck } from 'lucide-react';
 import { TeacherManagement } from './TeacherManagement';
 import { AdmissionEnquiries } from './AdmissionEnquiries/AdmissionEnquiries';
 import { FeeManagement } from './FeeManagement/FeeManagement';
 import { StudentAccountManagement } from './StudentAccountManagement/StudentAccountManagement';
 import { ComplaintManagement } from './ComplaintManagement/ComplaintManagement';
+import { AttendanceManagement } from './AttendanceManagement/AttendanceManagement';
 import './AdminPortal.css';
 
-type AdminTab = 'teachers' | 'admissions' | 'fees' | 'student-accounts' | 'complaints';
+type AdminTab = 'teachers' | 'admissions' | 'fees' | 'attendance' | 'student-accounts' | 'complaints';
 
 export function AdminPortal() {
   const location = useLocation();
@@ -16,6 +17,7 @@ export function AdminPortal() {
 
   // Determine active tab from URL path
   const getInitialTab = (): AdminTab => {
+    if (location.pathname.includes('/attendance')) return 'attendance';
     if (location.pathname.includes('/complaints')) return 'complaints';
     if (location.pathname.includes('/fees')) return 'fees';
     if (location.pathname.includes('/admissions')) return 'admissions';
@@ -37,6 +39,8 @@ export function AdminPortal() {
       navigate('/admin/admissions', { replace: true });
     } else if (tab === 'fees') {
       navigate('/admin/fees', { replace: true });
+    } else if (tab === 'attendance') {
+      navigate('/admin/attendance', { replace: true });
     } else if (tab === 'complaints') {
       navigate('/admin/complaints', { replace: true });
     } else {
@@ -96,6 +100,19 @@ export function AdminPortal() {
           <button
             type="button"
             role="tab"
+            aria-selected={activeTab === 'attendance'}
+            className={`admin-portal-tab ${
+              activeTab === 'attendance' ? 'admin-portal-tab--active' : ''
+            }`}
+            onClick={() => handleTabChange('attendance')}
+          >
+            <CalendarCheck size={18} />
+            <span>Attendance Management</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
             aria-selected={activeTab === 'complaints'}
             className={`admin-portal-tab ${
               activeTab === 'complaints' ? 'admin-portal-tab--active' : ''
@@ -129,6 +146,8 @@ export function AdminPortal() {
           <AdmissionEnquiries />
         ) : activeTab === 'fees' ? (
           <FeeManagement />
+        ) : activeTab === 'attendance' ? (
+          <AttendanceManagement />
         ) : activeTab === 'complaints' ? (
           <ComplaintManagement />
         ) : (

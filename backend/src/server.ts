@@ -12,6 +12,7 @@ import feeRoutes from './routes/feeRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import complaintRoutes from './routes/complaintRoutes.js';
 import teacherRoutes from './routes/teacherRoutes.js';
+import attendanceRoutes from './routes/attendanceRoutes.js';
 
 dotenv.config();
 
@@ -71,6 +72,8 @@ app.use('/api/fees', feeRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/complaints', complaintRoutes);
 app.use('/api/teachers', teacherRoutes);
+app.use('/api/admin/attendance', attendanceRoutes);
+app.use('/api/teacher/attendance', attendanceRoutes);
 
 // Global Error Handler
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
