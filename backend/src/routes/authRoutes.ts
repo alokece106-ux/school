@@ -8,6 +8,7 @@
 import { Router } from 'express';
 import { requireRole } from '../middleware/adminAuthMiddleware.js';
 import { supabase, isSupabaseConfigured, createEphemeralAuthClient } from '../lib/supabase.js';
+import { StudentAdminService } from '../services/studentAdminService.js';
 import type { AuthenticatedRequest } from '../middleware/adminAuthMiddleware.js';
 import type { Response } from 'express';
 
@@ -740,89 +741,65 @@ router.get(
 );
 
 /**
+ * GET /api/auth/teacher/academic-master
+ * Retrieves classes, sections, and active session for teacher attendance selector.
+ */
+router.get(
+  '/teacher/academic-master',
+  requireRole(['teacher', 'admin']),
+  async (_req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const result = await StudentAdminService.getAcademicMaster();
+      if (!result.success) {
+        res.status(500).json({ success: false, message: result.error });
+        return;
+      }
+      res.status(200).json({ success: true, data: result.data });
+    } catch (err: any) {
+      console.error('[AUTH] teacher/academic-master error:', err);
+      res.status(500).json({ success: false, message: 'Internal server error retrieving academic master data.' });
+    }
+  }
+);
+
+/**
  * GET /api/auth/teacher/students?class=5&section=A
  * Allows an authenticated teacher to fetch the student roster for a given
  * class and section. Returns roll number, name, and gender for attendance marking.
  */
 router.get(
   '/teacher/students',
-  requireRole(['teacher']),
+  requireRole(['teacher', 'admin']),
   async (req: AuthenticatedRequest, res: Response): Promise<void> => {
     try {
-      const className = typeof req.query.class === 'string' ? req.query.class.trim() : '';
-      const sectionName = typeof req.query.section === 'string' ? req.query.section.trim() : '';
+      const classParam = typeof req.query.classId === 'string' && req.query.classId
+        ? req.query.classId.trim()
+        : typeof req.query.class === 'string'
+        ? req.query.class.trim()
+        : '';
 
-      if (!className || !sectionName) {
-        res.status(400).json({ success: false, message: 'Query parameters "class" and "section" are required.' });
+      const sectionParam = typeof req.query.sectionId === 'string' && req.query.sectionId
+        ? req.query.sectionId.trim()
+        : typeof req.query.section === 'string'
+        ? req.query.section.trim()
+        : '';
+
+      const isClassUuid = /^[0-9a-fA-F-]{36}$/.test(classParam);
+      const isSecUuid = /^[0-9a-fA-F-]{36}$/.test(sectionParam);
+
+      const result = await StudentAdminService.getStudentsByClassAndSection({
+        classId: isClassUuid ? classParam : undefined,
+        className: !isClassUuid && classParam ? classParam : undefined,
+        sectionId: isSecUuid ? sectionParam : undefined,
+        sectionName: !isSecUuid && sectionParam ? sectionParam : undefined,
+      });
+
+      if (!result.success) {
+        res.status(500).json({ success: false, message: result.error });
         return;
       }
 
-      if (!isSupabaseConfigured) {
-        res.status(500).json({ success: false, message: 'Database service not configured.' });
-        return;
-      }
-
-      // Resolve class record by name
-      const { data: classRecord, error: classErr } = await supabase
-        .from('classes')
-        .select('id, name')
-        .ilike('name', className)
-        .maybeSingle();
-
-      if (classErr || !classRecord) {
-        res.status(200).json({ success: true, data: [] });
-        return;
-      }
-
-      // Resolve section record by name
-      const { data: sectionRecord, error: sectionErr } = await supabase
-        .from('sections')
-        .select('id, name')
-        .ilike('name', sectionName)
-        .maybeSingle();
-
-      if (sectionErr || !sectionRecord) {
-        res.status(200).json({ success: true, data: [] });
-        return;
-      }
-
-      // Fetch current active enrollments for class+section, joining student data
-      const { data: enrollments, error: enrollErr } = await supabase
-        .from('student_enrollments')
-        .select(`
-          roll_number,
-          enrollment_status,
-          students (
-            id,
-            full_name,
-            gender,
-            is_active
-          )
-        `)
-        .eq('class_id', classRecord.id)
-        .eq('section_id', sectionRecord.id)
-        .eq('enrollment_status', 'active')
-        .order('roll_number', { ascending: true });
-
-      if (enrollErr) {
-        console.error('[AUTH] teacher/students fetch error:', enrollErr.message);
-        res.status(500).json({ success: false, message: 'Failed to fetch student roster.' });
-        return;
-      }
-
-      const students = (enrollments || [])
-        .map((e: any) => {
-          const student = Array.isArray(e.students) ? e.students[0] : e.students;
-          if (!student || student.is_active === false) return null;
-          return {
-            rollNumber: e.roll_number,
-            name: student.full_name || '—',
-            gender: student.gender || '—',
-          };
-        })
-        .filter(Boolean);
-
-      res.status(200).json({ success: true, data: students });
+      res.status(200).json({ success: true, data: result.data });
     } catch (err: any) {
       console.error('[AUTH] Unexpected error in teacher/students:', err);
       res.status(500).json({ success: false, message: 'Internal server error retrieving student roster.' });

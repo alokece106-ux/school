@@ -156,6 +156,38 @@
   border-radius: var(--radius-full);
 }
 
+/* ---------- Teacher Specific Desktop Navigation ---------- */
+.navbar__nav--teacher {
+  gap: clamp(6px, 1vw, 12px);
+  flex-shrink: 1;
+}
+
+.navbar__nav--teacher .navbar__nav-link {
+  padding: 6px clamp(8px, 1vw, 14px);
+  font-size: 0.84rem;
+  font-weight: 600;
+  background: hsla(0, 0%, 100%, 0.06);
+  border: 1px solid hsla(0, 0%, 100%, 0.12);
+  border-radius: var(--radius-md);
+  transition: all var(--transition-fast);
+}
+
+.navbar__nav--teacher .navbar__nav-link:hover {
+  background: hsla(0, 0%, 100%, 0.14);
+  border-color: hsla(0, 0%, 100%, 0.28);
+  color: #ffffff;
+}
+
+.navbar__nav--teacher .navbar__nav-link--active {
+  background: hsla(42, 78%, 55%, 0.18);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.navbar__nav--teacher .navbar__nav-link--active::after {
+  display: none;
+}
+
 /* ---------- Fee Portal Navigation Button (Desktop) ---------- */
 .navbar__fee-btn {
   display: inline-flex;
@@ -368,6 +400,8 @@
   align-items: flex-start;
   text-align: left;
   line-height: 1.15;
+  max-width: 140px;
+  min-width: 0;
 }
 
 .navbar__user-name {
@@ -375,6 +409,9 @@
   font-weight: 700;
   color: #ffffff;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .navbar__user-sub {
@@ -382,6 +419,9 @@
   color: var(--color-accent);
   white-space: nowrap;
   font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .navbar__chevron {

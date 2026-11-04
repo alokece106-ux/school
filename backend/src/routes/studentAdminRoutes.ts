@@ -9,23 +9,22 @@
 import { Router } from 'express';
 import { StudentAdminController } from '../controllers/studentAdminController.js';
 import { AdminAccountController } from '../controllers/adminAccountController.js';
-import { requireAdminAuth } from '../middleware/adminAuthMiddleware.js';
+import { requireAdminAuth, requireRole } from '../middleware/adminAuthMiddleware.js';
 
 const router = Router();
 
-// Enforce admin-only authorization across all routes in this router
-router.use(requireAdminAuth);
+// Student master data queries — accessible to school administrators and authenticated teachers
+router.get('/academic-master', requireRole(['admin', 'teacher']), StudentAdminController.getAcademicMaster);
+router.get('/', requireRole(['admin', 'teacher']), StudentAdminController.list);
+router.get('/:id', requireRole(['admin', 'teacher']), StudentAdminController.getById);
 
-// Student master data CRUD
-router.get('/academic-master', StudentAdminController.getAcademicMaster);
-router.get('/', StudentAdminController.list);
-router.get('/:id', StudentAdminController.getById);
-router.post('/', StudentAdminController.create);
-router.put('/:id', StudentAdminController.update);
-router.post('/:id/deactivate', StudentAdminController.deactivate);
+// State-altering administrative endpoints — strictly require school administrator role
+router.post('/', requireAdminAuth, StudentAdminController.create);
+router.put('/:id', requireAdminAuth, StudentAdminController.update);
+router.post('/:id/deactivate', requireAdminAuth, StudentAdminController.deactivate);
 
-// Student portal account provisioning & linking
-router.post('/:studentId/account', AdminAccountController.createStudentAccount);
-router.post('/:studentId/link', AdminAccountController.linkStudent);
+// Student portal account provisioning & linking — strictly require school administrator role
+router.post('/:studentId/account', requireAdminAuth, AdminAccountController.createStudentAccount);
+router.post('/:studentId/link', requireAdminAuth, AdminAccountController.linkStudent);
 
 export default router;

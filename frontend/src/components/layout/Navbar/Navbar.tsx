@@ -139,7 +139,10 @@ export function Navbar() {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="navbar__nav" aria-label="Main navigation">
+          <nav
+            className={`navbar__nav ${isTeacher ? 'navbar__nav--teacher' : ''}`}
+            aria-label="Main navigation"
+          >
             {isTeacher ? (
               /* Teacher Portal: STRICTLY only 3 sections, no separate Dashboard or Home */
               <>

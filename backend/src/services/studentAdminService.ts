@@ -336,6 +336,143 @@ export class StudentAdminService {
   }
 
   /**
+   * Retrieves active students enrolled in a specific class and section for attendance or roster.
+   * Can be queried by classId/sectionId or className/sectionName.
+   */
+  static async getStudentsByClassAndSection(options: {
+    classId?: string;
+    className?: string;
+    sectionId?: string;
+    sectionName?: string;
+  }) {
+    if (!isSupabaseConfigured) {
+      return { success: false, error: 'Database is not configured.' };
+    }
+
+    try {
+      // 1. Resolve Class
+      let targetClassId = options.classId;
+      let targetClassName = options.className;
+
+      const { data: allClasses, error: classListErr } = await supabase
+        .from('classes')
+        .select('id, name')
+        .order('name', { ascending: true });
+
+      if (classListErr) {
+        return { success: false, error: classListErr.message };
+      }
+
+      const classes = allClasses || [];
+
+      // Find matching class
+      let matchedClass = null;
+      if (targetClassId) {
+        matchedClass = classes.find((c) => c.id === targetClassId);
+      }
+      if (!matchedClass && targetClassName) {
+        const cleanName = targetClassName.trim().toLowerCase();
+        const stripped = cleanName.replace(/^class\s*[-_]?\s*/i, '').trim();
+
+        matchedClass = classes.find((c) => {
+          const cName = c.name.toLowerCase();
+          const cStripped = cName.replace(/^class\s*[-_]?\s*/i, '').trim();
+          return cName === cleanName || cStripped === stripped || cStripped === cleanName || cName === `class ${stripped}`;
+        });
+      }
+
+      // If no specific class matched, return empty data
+      if (!matchedClass) {
+        return { success: true, data: [] };
+      }
+
+      // 2. Resolve Section for this class
+      let targetSectionId = options.sectionId;
+      let targetSectionName = options.sectionName;
+
+      const { data: classSections, error: secListErr } = await supabase
+        .from('sections')
+        .select('id, name, class_id')
+        .eq('class_id', matchedClass.id);
+
+      if (secListErr) {
+        return { success: false, error: secListErr.message };
+      }
+
+      const sections = classSections || [];
+      let matchedSection = null;
+
+      if (targetSectionId) {
+        matchedSection = sections.find((s) => s.id === targetSectionId);
+      }
+      if (!matchedSection && targetSectionName) {
+        const cleanSec = targetSectionName.trim().toLowerCase();
+        const strippedSec = cleanSec.replace(/^section\s*[-_]?\s*/i, '').trim();
+
+        matchedSection = sections.find((s) => {
+          const sName = s.name.toLowerCase();
+          const sStripped = sName.replace(/^section\s*[-_]?\s*/i, '').trim();
+          return sName === cleanSec || sStripped === strippedSec || sStripped === cleanSec;
+        });
+      }
+
+      // 3. Query student_enrollments
+      let query = supabase
+        .from('student_enrollments')
+        .select(`
+          id,
+          roll_number,
+          enrollment_status,
+          class_id,
+          section_id,
+          classes (id, name),
+          sections (id, name),
+          students (
+            id,
+            admission_number,
+            admission_id,
+            full_name,
+            gender,
+            is_active
+          )
+        `)
+        .eq('class_id', matchedClass.id);
+
+      if (matchedSection) {
+        query = query.eq('section_id', matchedSection.id);
+      }
+
+      const { data: enrollments, error: enrollErr } = await query
+        .order('roll_number', { ascending: true, nullsFirst: false });
+
+      if (enrollErr) {
+        return { success: false, error: enrollErr.message };
+      }
+
+      const roster = (enrollments || [])
+        .map((e: any, index: number) => {
+          const s = Array.isArray(e.students) ? e.students[0] : e.students;
+          if (!s || s.is_active === false) return null;
+          return {
+            id: s.id,
+            rollNumber: typeof e.roll_number === 'number' && e.roll_number > 0 ? e.roll_number : index + 1,
+            name: s.full_name || '—',
+            gender: s.gender || '—',
+            admissionNumber: String(s.admission_number || s.admission_id || '—'),
+            className: e.classes?.name || matchedClass.name,
+            sectionName: e.sections?.name || matchedSection?.name || '—',
+          };
+        })
+        .filter(Boolean);
+
+      return { success: true, data: roster };
+    } catch (err: any) {
+      console.error('[StudentAdminService.getStudentsByClassAndSection]', err);
+      return { success: false, error: err?.message || 'Failed to fetch student roster.' };
+    }
+  }
+
+  /**
    * Creates a new student master record, academic enrollment, fee assignment,
    * and provisions Supabase Auth user. Full transactional compensation on failure.
    */

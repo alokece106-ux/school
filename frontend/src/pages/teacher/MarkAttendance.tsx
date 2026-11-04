@@ -37,7 +37,12 @@ export function MarkAttendance() {
   const { t } = useTranslation();
   const { user } = useAuth();
 
-  const [selectedClass, setSelectedClass] = useState('10');
+  // Academic master metadata
+  const [availableClasses, setAvailableClasses] = useState<Array<{ id: string; name: string }>>([]);
+  const [availableSections, setAvailableSections] = useState<Array<{ id: string; name: string; class_id: string }>>([]);
+  const [isMasterLoading, setIsMasterLoading] = useState(true);
+
+  const [selectedClass, setSelectedClass] = useState('1');
   const [selectedSection, setSelectedSection] = useState('A');
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [roster, setRoster] = useState<StudentRosterItem[]>([]);
@@ -45,21 +50,85 @@ export function MarkAttendance() {
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [submittedNotice, setSubmittedNotice] = useState(false);
 
-  // Fetch students from backend whenever class or section changes
+  // 1. Fetch available classes & sections on mount
   useEffect(() => {
     let cancelled = false;
+    setIsMasterLoading(true);
+
+    async function loadAcademicMaster() {
+      try {
+        let res = await authenticatedFetch(`${API_BASE_URL}/auth/teacher/academic-master`);
+        if (!res.ok) {
+          res = await authenticatedFetch(`${API_BASE_URL}/admin/students/academic-master`);
+        }
+        if (cancelled) return;
+
+        const json = await res.json().catch(() => ({}));
+        if (json.success && json.data) {
+          const classes = json.data.classes || [];
+          const sections = json.data.sections || [];
+
+          setAvailableClasses(classes);
+          setAvailableSections(sections);
+
+          if (classes.length > 0) {
+            const firstClass = classes[0];
+            setSelectedClass(firstClass.name);
+
+            const classSecs = sections.filter((s: any) => s.class_id === firstClass.id);
+            if (classSecs.length > 0) {
+              setSelectedSection(classSecs[0].name);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Failed to load academic master data for attendance:', err);
+      } finally {
+        if (!cancelled) setIsMasterLoading(false);
+      }
+    }
+
+    loadAcademicMaster();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // 2. Fetch students from backend whenever class or section changes
+  useEffect(() => {
+    let cancelled = false;
+    if (!selectedClass) return;
+
     setIsFetching(true);
     setFetchError(null);
 
-    authenticatedFetch(
-      `${API_BASE_URL}/auth/teacher/students?class=${encodeURIComponent(selectedClass)}&section=${encodeURIComponent(selectedSection)}`
-    )
+    // Find class and section IDs if available
+    const matchedClass = availableClasses.find(
+      (c) =>
+        c.name.toLowerCase() === selectedClass.toLowerCase() ||
+        c.name.replace(/^class\s*/i, '').toLowerCase() === selectedClass.replace(/^class\s*/i, '').toLowerCase()
+    );
+    const matchedSec = availableSections.find(
+      (s) =>
+        matchedClass &&
+        s.class_id === matchedClass.id &&
+        (s.name.toLowerCase() === selectedSection.toLowerCase() ||
+          s.name.replace(/^section\s*/i, '').toLowerCase() === selectedSection.replace(/^section\s*/i, '').toLowerCase())
+    );
+
+    const queryParams = new URLSearchParams();
+    queryParams.set('class', selectedClass);
+    queryParams.set('section', selectedSection);
+    if (matchedClass?.id) queryParams.set('classId', matchedClass.id);
+    if (matchedSec?.id) queryParams.set('sectionId', matchedSec.id);
+
+    authenticatedFetch(`${API_BASE_URL}/auth/teacher/students?${queryParams.toString()}`)
       .then(async (res) => {
         if (cancelled) return;
-        const json = await res.json();
+        const json = await res.json().catch(() => ({}));
         if (res.ok && json.success && Array.isArray(json.data)) {
-          const mapped: StudentRosterItem[] = json.data.map((s: any) => ({
-            rollNo: s.rollNumber ?? s.roll_number ?? 0,
+          const mapped: StudentRosterItem[] = json.data.map((s: any, idx: number) => ({
+            rollNo: typeof s.rollNumber === 'number' && s.rollNumber > 0 ? s.rollNumber : idx + 1,
             name: s.name ?? s.full_name ?? '—',
             gender: s.gender ?? '—',
             status: 'present' as const,
@@ -83,7 +152,32 @@ export function MarkAttendance() {
     return () => {
       cancelled = true;
     };
-  }, [selectedClass, selectedSection]);
+  }, [selectedClass, selectedSection, availableClasses, availableSections]);
+
+  // Derived sections for currently selected class
+  const currentClassRecord = availableClasses.find(
+    (c) =>
+      c.name.toLowerCase() === selectedClass.toLowerCase() ||
+      c.name.replace(/^class\s*/i, '').toLowerCase() === selectedClass.replace(/^class\s*/i, '').toLowerCase()
+  );
+  const currentClassSections = availableSections.filter(
+    (s) => currentClassRecord && s.class_id === currentClassRecord.id
+  );
+
+  const handleClassChange = (newClassName: string) => {
+    setSelectedClass(newClassName);
+    const matched = availableClasses.find(
+      (c) =>
+        c.name.toLowerCase() === newClassName.toLowerCase() ||
+        c.name.replace(/^class\s*/i, '').toLowerCase() === newClassName.replace(/^class\s*/i, '').toLowerCase()
+    );
+    if (matched) {
+      const classSecs = availableSections.filter((s) => s.class_id === matched.id);
+      if (classSecs.length > 0) {
+        setSelectedSection(classSecs[0].name);
+      }
+    }
+  };
 
   const presentCount = roster.filter((r) => r.status === 'present').length;
   const absentCount = roster.filter((r) => r.status === 'absent').length;
@@ -159,11 +253,27 @@ export function MarkAttendance() {
             <select
               className="teacher-toolbar__select"
               value={selectedClass}
-              onChange={(e) => setSelectedClass(e.target.value)}
+              onChange={(e) => handleClassChange(e.target.value)}
+              disabled={isMasterLoading}
             >
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((c) => (
-                <option key={c} value={c}>Class {c}</option>
-              ))}
+              {availableClasses.length > 0 ? (
+                availableClasses.map((cls) => {
+                  const label = cls.name.toLowerCase().startsWith('class')
+                    ? cls.name
+                    : `Class ${cls.name}`;
+                  return (
+                    <option key={cls.id} value={cls.name}>
+                      {label}
+                    </option>
+                  );
+                })
+              ) : (
+                [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((c) => (
+                  <option key={c} value={String(c)}>
+                    Class {c}
+                  </option>
+                ))
+              )}
             </select>
           </div>
 
@@ -173,10 +283,21 @@ export function MarkAttendance() {
               className="teacher-toolbar__select"
               value={selectedSection}
               onChange={(e) => setSelectedSection(e.target.value)}
+              disabled={isMasterLoading}
             >
-              <option value="A">Section A</option>
-              <option value="B">Section B</option>
-              <option value="C">Section C</option>
+              {currentClassSections.length > 0 ? (
+                currentClassSections.map((sec) => (
+                  <option key={sec.id} value={sec.name}>
+                    Section {sec.name}
+                  </option>
+                ))
+              ) : (
+                ['A', 'B', 'C'].map((s) => (
+                  <option key={s} value={s}>
+                    Section {s}
+                  </option>
+                ))
+              )}
             </select>
           </div>
 
@@ -262,9 +383,14 @@ export function MarkAttendance() {
 
         {/* Empty state */}
         {!isFetching && !fetchError && roster.length === 0 && (
-          <div style={{ padding: '32px', textAlign: 'center', color: 'var(--color-text-muted)' }}>
-            <Users size={36} style={{ marginBottom: '8px', opacity: 0.4 }} />
-            <p>No students found for Class {selectedClass}-{selectedSection}.</p>
+          <div style={{ padding: '40px 24px', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+            <Users size={38} style={{ margin: '0 auto 10px', opacity: 0.35, display: 'block' }} />
+            <h3 style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--color-text-main)', marginBottom: '4px' }}>
+              No Students Enrolled
+            </h3>
+            <p style={{ fontSize: '0.875rem' }}>
+              No students are currently enrolled in Class {selectedClass} - Section {selectedSection}.
+            </p>
           </div>
         )}
 

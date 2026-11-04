@@ -728,12 +728,15 @@
     "salary": {
       "title": "Salary & Compensation Dashboard",
       "subtitle": "Review your monthly salary, attendance records, and payslip history.",
-      "phaseNotice": "Phase Preview: Basic salary layout initialized. Live biometric payroll calculation, tax forms, and instant bank disbursement ledger will be enabled in the next phase.",
-      "monthlySalary": "Monthly Salary",
-      "presentDays": "Total Present Days",
-      "leaveDays": "Total Leave Days",
-      "breakdownTitle": "Estimated Salary Structure & Allowances",
-      "recentPayslips": "Recent Monthly Payslips"
+      "comingSoonTitle": "Coming Soon",
+      "comingSoonDesc": "The Teacher Salary & Compensation Dashboard is currently under development. Verified monthly payslips, attendance-linked compensation statements, and tax summaries will be activated here in an upcoming release.",
+      "feature1Title": "Official Payslips",
+      "feature1Desc": "Download verified digital payslips with full breakdown of allowances.",
+      "feature2Title": "Attendance Sync",
+      "feature2Desc": "Automated working-day synchronization directly with school records.",
+      "feature3Title": "Direct Ledger",
+      "feature3Desc": "Track bank disbursement records and institutional payment statuses.",
+      "contactNotice": "For any immediate compensation queries, please contact the administrative office."
     },
     "profile": {
       "title": "Faculty Profile & Account",
