@@ -48,6 +48,33 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
   const { isAuthenticated, user, openLoginModal, logout } = useAuth();
   const [isProfileExpanded, setIsProfileExpanded] = useState(false);
 
+  // Role determinations - robust and case-insensitive
+  const isStudent = Boolean(
+    isAuthenticated &&
+      user &&
+      (user.role === 'student' ||
+        (typeof user.role === 'string' && user.role.trim().toLowerCase() === 'student') ||
+        Boolean(user.studentRecord))
+  );
+
+  const isTeacher = Boolean(
+    isAuthenticated &&
+      user &&
+      !isStudent &&
+      (user.role === 'teacher' ||
+        (typeof user.role === 'string' && user.role.trim().toLowerCase() === 'teacher') ||
+        Boolean(user.teacherRecord))
+  );
+
+  const isAdmin = Boolean(
+    isAuthenticated &&
+      user &&
+      !isStudent &&
+      !isTeacher &&
+      (user.role === 'admin' ||
+        (typeof user.role === 'string' && user.role.trim().toLowerCase() === 'admin'))
+  );
+
   const student = user?.studentRecord;
   const initials = user?.name
     ? user.name
@@ -122,9 +149,9 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
 
         {/* Top Items: 1. Login/Profile, 2. Fee Portal Button */}
         <div className="drawer__top-actions">
-          {/* 1. Login / Student Profile */}
+          {/* 1. Login / Student / Teacher / Admin Profile */}
           {isAuthenticated && user ? (
-            user.role === 'student' ? (
+            isStudent ? (
               <div className="drawer__student-profile-wrapper">
                 {/* Replaces Login with Student Profile Card */}
                 <button
@@ -224,16 +251,26 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
               <div className="drawer__user-card-wrapper">
                 <div className="drawer__user-card">
                   <div className="drawer__user-avatar">
-                    <span>{initials}</span>
+                    {isTeacher && user.teacherRecord?.photoUrl ? (
+                      <img src={user.teacherRecord.photoUrl} alt={user.name} />
+                    ) : (
+                      <span>{initials}</span>
+                    )}
                   </div>
                   <div className="drawer__user-details">
                     <span className="drawer__user-name">{user.name}</span>
-                    <span className="drawer__user-sub">{user.role}</span>
+                    <span className="drawer__user-sub">
+                      {isTeacher
+                        ? (user.teacherRecord?.designation || 'Teacher')
+                        : isAdmin
+                        ? t('auth.roles.admin', 'Admin')
+                        : user.role}
+                    </span>
                   </div>
                 </div>
 
                 {/* Admin Shortcuts */}
-                {user.role === 'admin' && (
+                {isAdmin && (
                   <div className="drawer__student-links">
                     <Link
                       to="/admin/teachers"
@@ -270,12 +307,26 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
                   </div>
                 )}
 
-                {/* Teacher Details & Shortcuts */}
-                {user.role === 'teacher' && (
+                {/* Teacher Faculty Details & Password Change Shortcut */}
+                {isTeacher && (
                   <div className="drawer__student-links">
                     <span style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)', padding: '4px 8px' }}>
                       {user.teacherRecord?.subject ? `Faculty: ${user.teacherRecord.subject}` : 'Faculty Member'}
                     </span>
+                    {user?.mustChangePassword && (
+                      <Link
+                        to="/teacher/change-password"
+                        className="drawer__student-link"
+                        onClick={onClose}
+                        style={{ marginTop: '4px' }}
+                      >
+                        <KeyRound size={16} />
+                        <span>{t('auth.changePassword.title', 'Change Password')}</span>
+                        <span className="drawer__badge-required" style={{ marginLeft: 'auto' }}>
+                          Action Required
+                        </span>
+                      </Link>
+                    )}
                   </div>
                 )}
 
@@ -310,9 +361,9 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
           )}
 
           {/* 2. Fee Portal Button — Not shown for teachers */}
-          {user?.role !== 'teacher' && (
+          {!isTeacher && (
             <NavLink
-              to={isAuthenticated && user?.role === 'admin' ? '/admin/fees' : '/fee-portal'}
+              to={isAuthenticated && isAdmin ? '/admin/fees' : '/fee-portal'}
               className={({ isActive }) =>
                 `drawer__fee-btn ${isActive ? 'drawer__fee-btn--active' : ''}`
               }
@@ -326,8 +377,8 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
 
         {/* Navigation Links */}
         <div className="drawer__nav">
-          {isAuthenticated && user?.role === 'teacher' ? (
-            /* Teacher Navigation: ONLY 3 sections, no separate Dashboard or Home */
+          {isTeacher ? (
+            /* Teacher Portal Navigation: Strictly only 3 sections, no separate Dashboard or Home */
             <>
               <NavLink
                 to="/teacher/attendance"
@@ -360,22 +411,6 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
               >
                 <User size={18} />
                 <span>{t('teacher.nav.myProfile', 'My Profile')}</span>
-              </NavLink>
-
-              <NavLink
-                to="/teacher/change-password"
-                onClick={onClose}
-                className={({ isActive }) =>
-                  `drawer__nav-link ${isActive ? 'drawer__nav-link--active' : ''}`
-                }
-              >
-                <KeyRound size={18} />
-                <span>{t('auth.changePassword.title', 'Change Password')}</span>
-                {user.mustChangePassword && (
-                  <span className="drawer__badge-required" style={{ marginLeft: 'auto' }}>
-                    Action Required
-                  </span>
-                )}
               </NavLink>
             </>
           ) : (

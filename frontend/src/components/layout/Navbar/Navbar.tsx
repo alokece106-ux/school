@@ -79,6 +79,33 @@ export function Navbar() {
   const toggleDrawer = () => setIsDrawerOpen((prev) => !prev);
   const closeDrawer = () => setIsDrawerOpen(false);
 
+  // Role determinations - robust and case-insensitive
+  const isStudent = Boolean(
+    isAuthenticated &&
+      user &&
+      (user.role === 'student' ||
+        (typeof user.role === 'string' && user.role.trim().toLowerCase() === 'student') ||
+        Boolean(user.studentRecord))
+  );
+
+  const isTeacher = Boolean(
+    isAuthenticated &&
+      user &&
+      !isStudent &&
+      (user.role === 'teacher' ||
+        (typeof user.role === 'string' && user.role.trim().toLowerCase() === 'teacher') ||
+        Boolean(user.teacherRecord))
+  );
+
+  const isAdmin = Boolean(
+    isAuthenticated &&
+      user &&
+      !isStudent &&
+      !isTeacher &&
+      (user.role === 'admin' ||
+        (typeof user.role === 'string' && user.role.trim().toLowerCase() === 'admin'))
+  );
+
   const student = user?.studentRecord;
   const initials = user?.name
     ? user.name
@@ -113,7 +140,7 @@ export function Navbar() {
 
           {/* Desktop Navigation */}
           <nav className="navbar__nav" aria-label="Main navigation">
-            {isAuthenticated && user?.role === 'teacher' ? (
+            {isTeacher ? (
               /* Teacher Portal: STRICTLY only 3 sections, no separate Dashboard or Home */
               <>
                 <NavLink
@@ -163,21 +190,20 @@ export function Navbar() {
                 ))}
 
                 {/* Authenticated Complain Link (Student, Admin ONLY) */}
-                {isAuthenticated &&
-                  (user?.role === 'student' || user?.role === 'admin') && (
-                    <NavLink
-                      to="/complaints"
-                      className={({ isActive }) =>
-                        `navbar__nav-link ${isActive ? 'navbar__nav-link--active' : ''}`
-                      }
-                    >
-                      {t('nav.complain', 'Complain')}
-                    </NavLink>
-                  )}
+                {(isStudent || isAdmin) && (
+                  <NavLink
+                    to="/complaints"
+                    className={({ isActive }) =>
+                      `navbar__nav-link ${isActive ? 'navbar__nav-link--active' : ''}`
+                    }
+                  >
+                    {t('nav.complain', 'Complain')}
+                  </NavLink>
+                )}
 
                 {/* Fee Portal Button — Absolute last navigation item */}
                 <NavLink
-                  to={isAuthenticated && user?.role === 'admin' ? '/admin/fees' : '/fee-portal'}
+                  to={isAdmin ? '/admin/fees' : '/fee-portal'}
                   className={({ isActive }) =>
                     `navbar__fee-btn ${isActive ? 'navbar__fee-btn--active' : ''}`
                   }
@@ -255,7 +281,7 @@ export function Navbar() {
 
                       <div className="navbar__dropdown-divider" />
 
-                      {user.role === 'admin' && (
+                      {isAdmin && (
                         <>
                           <Link
                             to="/admin/teachers"
@@ -301,7 +327,7 @@ export function Navbar() {
                         </>
                       )}
 
-                      {user.role === 'student' && (
+                      {isStudent && (
                         <>
                           <Link
                             to="/student/dashboard"
@@ -344,7 +370,7 @@ export function Navbar() {
                         </>
                       )}
 
-                      {user.role === 'teacher' && (
+                      {isTeacher && (
                         <>
                           <Link
                             to="/teacher/attendance"
