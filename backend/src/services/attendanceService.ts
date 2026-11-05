@@ -549,6 +549,16 @@ export class AttendanceService {
       statusMap.set(r.student_id, r.status);
     }
 
+    if (enrolledStudents.length === 0 && existingRecords.length > 0) {
+      enrolledStudents = existingRecords.map((r, idx) => ({
+        id: r.student_id,
+        rollNumber: idx + 1,
+        name: `Student #${idx + 1}`,
+        gender: '—',
+        admissionNumber: r.student_id.substring(0, 8),
+      }));
+    }
+
     const isSubmitted = enrolledStudents.some((st) => statusMap.has(st.id)) || existingRecords.length > 0;
 
     const students: StudentAttendanceItem[] = enrolledStudents.map((st) => ({

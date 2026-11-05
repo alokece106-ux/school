@@ -87,11 +87,15 @@ export const AttendanceService = {
    * Fetch detailed roster and recorded attendance for a class on a date
    */
   async getClassDetails(classId: string, date: string, sectionId?: string): Promise<ClassAttendanceDetailsResponse> {
-    let url = `${API_BASE_URL}/admin/attendance/class/${encodeURIComponent(classId)}?date=${encodeURIComponent(date)}`;
-    if (sectionId) {
-      url += `&sectionId=${encodeURIComponent(sectionId)}`;
+    const query = sectionId
+      ? `?date=${encodeURIComponent(date)}&sectionId=${encodeURIComponent(sectionId)}`
+      : `?date=${encodeURIComponent(date)}`;
+
+    // Try authorized teacher attendance endpoint first, then fall back to admin attendance endpoint
+    let res = await authenticatedFetch(`${API_BASE_URL}/teacher/attendance/class/${encodeURIComponent(classId)}${query}`);
+    if (!res.ok) {
+      res = await authenticatedFetch(`${API_BASE_URL}/admin/attendance/class/${encodeURIComponent(classId)}${query}`);
     }
-    const res = await authenticatedFetch(url);
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.message || 'Failed to fetch class attendance details.');
@@ -109,13 +113,24 @@ export const AttendanceService = {
     sectionId?: string;
     records: Array<{ studentId: string; status: 'present' | 'absent'; remarks?: string }>;
   }): Promise<{ success: boolean; message: string; count: number }> {
-    const res = await authenticatedFetch(`${API_BASE_URL}/admin/attendance/save`, {
+    // Try authorized teacher attendance endpoint first, then fall back to admin attendance endpoint
+    let res = await authenticatedFetch(`${API_BASE_URL}/teacher/attendance/save`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(payload),
     });
+
+    if (!res.ok) {
+      res = await authenticatedFetch(`${API_BASE_URL}/admin/attendance/save`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+    }
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));

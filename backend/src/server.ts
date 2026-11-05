@@ -5,6 +5,8 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import admissionRoutes from './routes/admissionRoutes.js';
 import adminAccountRoutes from './routes/adminAccountRoutes.js';
 import studentAdminRoutes from './routes/studentAdminRoutes.js';
@@ -14,7 +16,11 @@ import complaintRoutes from './routes/complaintRoutes.js';
 import teacherRoutes from './routes/teacherRoutes.js';
 import attendanceRoutes from './routes/attendanceRoutes.js';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 dotenv.config();
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -67,13 +73,13 @@ app.get('/api/health', (_req, res) => {
 // API Routes
 app.use('/api/admissions', admissionRoutes);
 app.use('/api/admin/students', studentAdminRoutes);
+app.use('/api/admin/attendance', attendanceRoutes);
+app.use('/api/teacher/attendance', attendanceRoutes);
 app.use('/api/admin', adminAccountRoutes);
 app.use('/api/fees', feeRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/complaints', complaintRoutes);
 app.use('/api/teachers', teacherRoutes);
-app.use('/api/admin/attendance', attendanceRoutes);
-app.use('/api/teacher/attendance', attendanceRoutes);
 
 // Global Error Handler
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
