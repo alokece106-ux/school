@@ -8,6 +8,17 @@ import { authenticatedFetch } from '../auth/authService';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
+/**
+ * Returns current local date in YYYY-MM-DD format (prevents UTC timezone shift)
+ */
+export const getLocalTodayDate = (): string => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 export interface SchoolAttendanceSummary {
   date: string;
   totalStudents: number;

@@ -22,6 +22,7 @@ import {
 import { Button } from '../../../components/common/ui/Button';
 import {
   AttendanceService,
+  getLocalTodayDate,
   type SchoolAttendanceSummary,
   type ClassAttendanceSummaryItem,
   type StudentAttendanceDetailItem,
@@ -32,13 +33,7 @@ export function AttendanceManagement() {
   const { t } = useTranslation();
 
   // Selected date (defaults to current local date YYYY-MM-DD)
-  const [selectedDate, setSelectedDate] = useState<string>(() => {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  });
+  const [selectedDate, setSelectedDate] = useState<string>(getLocalTodayDate);
 
   // Overview Data
   const [schoolSummary, setSchoolSummary] = useState<SchoolAttendanceSummary | null>(null);
@@ -114,11 +109,7 @@ export function AttendanceManagement() {
   };
 
   const handleResetToToday = () => {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    setSelectedDate(`${year}-${month}-${day}`);
+    setSelectedDate(getLocalTodayDate());
   };
 
   // Toggle Single Student Status

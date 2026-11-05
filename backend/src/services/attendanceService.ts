@@ -14,11 +14,33 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { supabase, isSupabaseConfigured } from '../lib/supabase.js';
+import { StudentAdminService } from './studentAdminService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DATA_DIR = path.resolve(__dirname, '../../database/data');
 const ATTENDANCE_FILE = path.join(DATA_DIR, 'attendance.json');
+
+// Canonical Grade Sequence & IDs from Supabase schema
+const CANONICAL_CLASSES = [
+  { id: 'e5d09cca-a536-41df-bf97-bc5c8e5c27f2', name: 'NUR', numeric_order: 1 },
+  { id: '0472b8b7-6a72-48bf-957c-b27d788f36f1', name: 'LKG', numeric_order: 2 },
+  { id: 'f1c2dc98-6b8f-48e5-b2ae-0b2931213b4f', name: 'UKG', numeric_order: 3 },
+  { id: '74e83e48-2514-4685-b9f9-419e83edde44', name: '1', numeric_order: 4 },
+  { id: '09e95a7e-616b-4456-b945-61ee7c4e6fed', name: '2', numeric_order: 5 },
+  { id: 'c5a921eb-dfc4-4f63-902f-bc82666a76b0', name: '3', numeric_order: 6 },
+  { id: 'fbe9764e-a07a-4a43-9aaf-edca77f8de00', name: '4', numeric_order: 7 },
+  { id: '3e2ae1df-f501-47af-b310-cbb796f6f429', name: '5', numeric_order: 8 },
+  { id: '57be0565-47be-4676-a0e5-3c4363e6db5d', name: '6', numeric_order: 9 },
+  { id: '9fe2df7a-4a83-4792-964b-a8193694c1fe', name: '7', numeric_order: 10 },
+  { id: 'e1ff4e62-a335-4f8a-8023-a55d492fab4e', name: '8', numeric_order: 11 },
+  { id: 'e760c682-838c-407a-ba2f-fbd0c46fab8d', name: '9', numeric_order: 12 },
+  { id: '7db1fb9e-a19b-40a5-8de5-6a7c4e4462a3', name: '10', numeric_order: 13 },
+  { id: '7eff4d51-e79e-469f-acd5-a6575593443e', name: '11A', numeric_order: 14 },
+  { id: 'd666f45a-24d2-4a9a-ba72-af57b4189d54', name: '11S', numeric_order: 15 },
+  { id: '94922636-9974-486e-9e32-d57e95c0fe3d', name: '12A', numeric_order: 16 },
+  { id: 'a1785f93-c520-4d8c-8b16-2f2919073f95', name: '12S', numeric_order: 17 },
+];
 
 export interface AttendanceRecord {
   id: string;
@@ -100,6 +122,86 @@ function writeLocalAttendance(records: AttendanceRecord[]): void {
 
 export class AttendanceService {
   /**
+   * Resolves a class parameter (UUID or display name) to canonical database class record
+   */
+  private static async resolveCanonicalClass(classParam: string): Promise<{ id: string; name: string } | null> {
+    if (!classParam) return null;
+    const cleanParam = classParam.trim();
+
+    if (isSupabaseConfigured) {
+      try {
+        const { data: classes } = await supabase.from('classes').select('id, name, numeric_order').order('numeric_order');
+        if (classes && classes.length > 0) {
+          // 1. Direct ID match
+          const byId = classes.find((c) => c.id === cleanParam);
+          if (byId) return { id: byId.id, name: byId.name };
+
+          // 2. Name match (case-insensitive, handles "1", "Class 1", "class-1")
+          const cleanName = cleanParam.toLowerCase().replace(/^class\s*[-_]?\s*/i, '').trim();
+          const byName = classes.find((c) => {
+            const cName = c.name.toLowerCase().replace(/^class\s*[-_]?\s*/i, '').trim();
+            return cName === cleanName || c.name.toLowerCase() === cleanParam.toLowerCase();
+          });
+          if (byName) return { id: byName.id, name: byName.name };
+        }
+      } catch (err) {
+        console.warn('[AttendanceService] Could not resolve class from Supabase:', err);
+      }
+    }
+
+    // 3. Fallback to canonical classes catalog
+    const cleanName = cleanParam.toLowerCase().replace(/^class\s*[-_]?\s*/i, '').trim();
+    const fallbackMatch = CANONICAL_CLASSES.find((c) => {
+      const cName = c.name.toLowerCase().replace(/^class\s*[-_]?\s*/i, '').trim();
+      return (
+        c.id === cleanParam ||
+        cName === cleanName ||
+        c.name.toLowerCase() === cleanParam.toLowerCase() ||
+        `class-${c.name.toLowerCase()}` === cleanParam.toLowerCase()
+      );
+    });
+    if (fallbackMatch) {
+      return { id: fallbackMatch.id, name: fallbackMatch.name };
+    }
+
+    return { id: cleanParam, name: cleanParam };
+  }
+
+  /**
+   * Resolves a section parameter (UUID or name) for a class to section ID
+   */
+  private static async resolveCanonicalSectionId(classId: string, sectionParam?: string): Promise<string | null> {
+    if (!sectionParam) return null;
+    const cleanSec = sectionParam.trim();
+
+    if (/^[0-9a-fA-F-]{36}$/.test(cleanSec)) {
+      return cleanSec;
+    }
+
+    if (isSupabaseConfigured) {
+      try {
+        const { data: sections } = await supabase
+          .from('sections')
+          .select('id, name, class_id')
+          .eq('class_id', classId);
+
+        if (sections && sections.length > 0) {
+          const cleanName = cleanSec.toLowerCase().replace(/^section\s*[-_]?\s*/i, '').trim();
+          const matched = sections.find((s) => {
+            const sName = s.name.toLowerCase().replace(/^section\s*[-_]?\s*/i, '').trim();
+            return sName === cleanName || s.name.toLowerCase() === cleanSec.toLowerCase();
+          });
+          if (matched) return matched.id;
+        }
+      } catch (err) {
+        console.warn('[AttendanceService] Could not resolve section from Supabase:', err);
+      }
+    }
+
+    return null;
+  }
+
+  /**
    * Resolves current active academic session ID
    */
   private static async getActiveSessionId(): Promise<string | null> {
@@ -120,6 +222,12 @@ export class AttendanceService {
    * Fetch attendance records for a specific date from Supabase (or fallback)
    */
   private static async getRecordsForDate(date: string, classId?: string): Promise<AttendanceRecord[]> {
+    let resolvedClassId: string | undefined = undefined;
+    if (classId) {
+      const canonical = await this.resolveCanonicalClass(classId);
+      resolvedClassId = canonical?.id || classId;
+    }
+
     if (isSupabaseConfigured) {
       try {
         let query = supabase
@@ -127,8 +235,8 @@ export class AttendanceService {
           .select('*')
           .eq('attendance_date', date);
 
-        if (classId) {
-          query = query.eq('class_id', classId);
+        if (resolvedClassId) {
+          query = query.eq('class_id', resolvedClassId);
         }
 
         const { data, error } = await query;
@@ -143,7 +251,14 @@ export class AttendanceService {
 
     // Fallback to local store
     const local = readLocalAttendance();
-    return local.filter((r) => r.attendance_date === date && (!classId || r.class_id === classId));
+    return local.filter((r) => {
+      if (r.attendance_date !== date) return false;
+      if (!resolvedClassId) return true;
+      return (
+        r.class_id === resolvedClassId ||
+        (classId && (r.class_id === classId || r.class_id.toLowerCase() === `class-${classId.toLowerCase()}`))
+      );
+    });
   }
 
   /**
@@ -248,12 +363,7 @@ export class AttendanceService {
 
     // Fallback standard classes if DB query fails
     if (classes.length === 0) {
-      const defaultNames = ['NUR', 'LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11A', '11S', '12A', '12S'];
-      classes = defaultNames.map((name, idx) => ({
-        id: `class-${name.toLowerCase()}`,
-        name,
-        numeric_order: idx + 1,
-      }));
+      classes = CANONICAL_CLASSES;
     }
 
     // 2. Query enrolled counts per class
@@ -280,13 +390,25 @@ export class AttendanceService {
     const recordsByClass: Record<string, { present: number; absent: number }> = {};
 
     for (const r of dateRecords) {
-      if (!recordsByClass[r.class_id]) {
-        recordsByClass[r.class_id] = { present: 0, absent: 0 };
+      let targetClassId = r.class_id;
+      const matched = classes.find(
+        (c) =>
+          c.id === r.class_id ||
+          c.name.toLowerCase() === r.class_id.toLowerCase() ||
+          `class-${c.name.toLowerCase()}` === r.class_id.toLowerCase() ||
+          `class ${c.name.toLowerCase()}` === r.class_id.toLowerCase()
+      );
+      if (matched) {
+        targetClassId = matched.id;
+      }
+
+      if (!recordsByClass[targetClassId]) {
+        recordsByClass[targetClassId] = { present: 0, absent: 0 };
       }
       if (r.status === 'present') {
-        recordsByClass[r.class_id].present += 1;
+        recordsByClass[targetClassId].present += 1;
       } else if (r.status === 'absent') {
-        recordsByClass[r.class_id].absent += 1;
+        recordsByClass[targetClassId].absent += 1;
       }
     }
 
@@ -335,21 +457,16 @@ export class AttendanceService {
     students: StudentAttendanceItem[];
   }> {
     // 1. Resolve Class Info
-    let classInfo = { id: classId, name: 'Class' };
-    if (isSupabaseConfigured) {
-      try {
-        const { data: cls } = await supabase
-          .from('classes')
-          .select('id, name')
-          .eq('id', classId)
-          .maybeSingle();
-        if (cls) classInfo = cls;
-      } catch (err) {
-        console.warn('[AttendanceService] Could not fetch class info:', err);
-      }
-    }
+    const canonicalClass = await this.resolveCanonicalClass(classId);
+    const resolvedClassId = canonicalClass?.id || classId;
+    const resolvedClassName = canonicalClass?.name || 'Class';
+    const resolvedSectionId = sectionId
+      ? (await this.resolveCanonicalSectionId(resolvedClassId, sectionId)) || sectionId
+      : undefined;
 
-    // 2. Fetch enrolled active students for this class
+    const classInfo = { id: resolvedClassId, name: resolvedClassName };
+
+    // 2. Fetch enrolled active students for this class using StudentAdminService
     let enrolledStudents: Array<{
       id: string;
       rollNumber: number;
@@ -358,7 +475,26 @@ export class AttendanceService {
       admissionNumber: string;
     }> = [];
 
-    if (isSupabaseConfigured) {
+    try {
+      const studentResult = await StudentAdminService.getStudentsByClassAndSection({
+        classId: resolvedClassId,
+        sectionId: resolvedSectionId,
+      });
+
+      if (studentResult.success && Array.isArray(studentResult.data) && studentResult.data.length > 0) {
+        enrolledStudents = studentResult.data.map((s: any) => ({
+          id: s.id,
+          rollNumber: s.rollNumber,
+          name: s.name,
+          gender: s.gender,
+          admissionNumber: s.admissionNumber,
+        }));
+      }
+    } catch (err) {
+      console.warn('[AttendanceService] StudentAdminService lookup error, falling back to direct query:', err);
+    }
+
+    if (enrolledStudents.length === 0 && isSupabaseConfigured) {
       try {
         let query = supabase
           .from('student_enrollments')
@@ -374,11 +510,11 @@ export class AttendanceService {
               is_active
             )
           `)
-          .eq('class_id', classId)
+          .eq('class_id', resolvedClassId)
           .eq('enrollment_status', 'active');
 
-        if (sectionId) {
-          query = query.eq('section_id', sectionId);
+        if (resolvedSectionId) {
+          query = query.eq('section_id', resolvedSectionId);
         }
 
         const { data: enrollments, error } = await query.order('roll_number', {
@@ -406,14 +542,14 @@ export class AttendanceService {
       }
     }
 
-    // 3. Fetch existing attendance records for (classId, date)
-    const existingRecords = await this.getRecordsForDate(date, classId);
+    // 3. Fetch existing attendance records for (resolvedClassId, date)
+    const existingRecords = await this.getRecordsForDate(date, resolvedClassId);
     const statusMap = new Map<string, 'present' | 'absent'>();
     for (const r of existingRecords) {
       statusMap.set(r.student_id, r.status);
     }
 
-    const isSubmitted = existingRecords.length > 0;
+    const isSubmitted = enrolledStudents.some((st) => statusMap.has(st.id)) || existingRecords.length > 0;
 
     const students: StudentAttendanceItem[] = enrolledStudents.map((st) => ({
       studentId: st.id,
@@ -462,6 +598,12 @@ export class AttendanceService {
       throw new Error('No attendance records provided to save.');
     }
 
+    const canonicalClass = await this.resolveCanonicalClass(classId);
+    const resolvedClassId = canonicalClass?.id || classId;
+    const resolvedSectionId = sectionId
+      ? (await this.resolveCanonicalSectionId(resolvedClassId, sectionId)) || sectionId
+      : null;
+
     const sessionId = await this.getActiveSessionId();
     const now = new Date().toISOString();
 
@@ -469,8 +611,8 @@ export class AttendanceService {
       id: crypto.randomUUID(),
       student_id: r.studentId,
       session_id: sessionId,
-      class_id: classId,
-      section_id: sectionId || null,
+      class_id: resolvedClassId,
+      section_id: resolvedSectionId,
       attendance_date: date,
       status: r.status,
       remarks: r.remarks || null,
@@ -525,6 +667,8 @@ export class AttendanceService {
       if (existing) {
         rowMap.set(key, {
           ...existing,
+          class_id: resolvedClassId,
+          section_id: resolvedSectionId,
           status: r.status,
           remarks: r.remarks,
           marked_by: r.marked_by,
