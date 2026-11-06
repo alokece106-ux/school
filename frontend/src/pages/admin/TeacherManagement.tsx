@@ -466,26 +466,69 @@ export function TeacherManagement() {
                         ) : (
                           <span className="admin-teachers__contact-missing">No Mobile</span>
                         )}
-                        {teacher.userId ? (
+                        {teacher.accountStatus === 'invalid_mapping' || (teacher.userId && teacher.isAccountVerified === false) ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
+                            <span
+                              className="admin-teachers__badge-missing"
+                              style={{
+                                background: 'hsla(0, 84%, 60%, 0.15)',
+                                color: '#ef4444',
+                                border: '1px solid hsla(0, 84%, 60%, 0.3)',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                              }}
+                              title={teacher.accountWarning || 'Account mapping is unverified or invalid. Please re-provision.'}
+                            >
+                              <AlertCircle size={12} />
+                              <span>Invalid Account Link</span>
+                            </span>
+                            <span style={{ fontSize: '0.75rem', color: '#ef4444' }}>
+                              Needs re-provisioning
+                            </span>
+                            {teacher.contactEmail && teacher.contactPhone && teacher.contactPhone.replace(/\D/g, '').length >= 10 && (
+                              <button
+                                type="button"
+                                className="admin-teachers__badge-activate"
+                                onClick={() => handleProvisionAccount(teacher)}
+                                title="Re-provision teacher portal login account"
+                                disabled={formSubmitting}
+                              >
+                                <UserCheck size={12} />
+                                <span>Re-provision</span>
+                              </button>
+                            )}
+                          </div>
+                        ) : teacher.userId && teacher.isAccountVerified !== false ? (
                           <span className="admin-teachers__badge-active" title="Portal login account provisioned and active">
                             <ShieldCheck size={12} />
                             <span>Login Active</span>
                           </span>
                         ) : teacher.contactEmail && teacher.contactPhone && teacher.contactPhone.replace(/\D/g, '').length >= 10 ? (
-                          <button
-                            type="button"
-                            className="admin-teachers__badge-activate"
-                            onClick={() => handleProvisionAccount(teacher)}
-                            title="Create and link teacher portal login account"
-                            disabled={formSubmitting}
-                          >
-                            <UserCheck size={12} />
-                            <span>Activate Login</span>
-                          </button>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
+                            <button
+                              type="button"
+                              className="admin-teachers__badge-activate"
+                              onClick={() => handleProvisionAccount(teacher)}
+                              title="Create and link teacher portal login account"
+                              disabled={formSubmitting}
+                            >
+                              <UserCheck size={12} />
+                              <span>Activate Login</span>
+                            </button>
+                            <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+                              Account needs provisioning
+                            </span>
+                          </div>
                         ) : (
-                          <span className="admin-teachers__badge-missing" title="Add email and mobile to enable portal login">
-                            No Login Account
-                          </span>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', alignItems: 'flex-start' }}>
+                            <span className="admin-teachers__badge-missing" title="Add email and mobile to enable portal login">
+                              No Login Account
+                            </span>
+                            <span style={{ fontSize: '0.75rem', color: '#d97706' }}>
+                              Add email &amp; phone to provision
+                            </span>
+                          </div>
                         )}
                       </div>
                     </td>
@@ -513,7 +556,7 @@ export function TeacherManagement() {
                     </td>
                     <td style={{ textAlign: 'right' }}>
                       <div className="admin-teachers__actions">
-                        {teacher.userId && (
+                        {teacher.userId && teacher.isAccountVerified !== false && teacher.accountStatus !== 'invalid_mapping' && (
                           <button
                             className="admin-teachers__action-btn admin-teachers__action-btn--reset"
                             onClick={() => setResetConfirmTeacher(teacher)}

@@ -135,11 +135,17 @@ export class AccountService {
     // 4. Verify email is not already registered in profiles
     const { data: existingProfile } = await supabase
       .from('profiles')
-      .select('id, email')
+      .select('id, email, role')
       .eq('email', candidateEmail)
       .maybeSingle();
 
     if (existingProfile) {
+      if (existingProfile.role === 'admin') {
+        return {
+          success: false,
+          error: `Security Violation: The email ${candidateEmail} is associated with an administrator account.`,
+        };
+      }
       return {
         success: false,
         error: `The email ${candidateEmail} is already associated with another profile.`,
@@ -327,11 +333,17 @@ export class AccountService {
     // 4. Verify email is not already registered in profiles
     const { data: existingProfile } = await supabase
       .from('profiles')
-      .select('id, email')
+      .select('id, email, role')
       .eq('email', candidateEmail)
       .maybeSingle();
 
     if (existingProfile) {
+      if (existingProfile.role === 'admin') {
+        return {
+          success: false,
+          error: `Security Violation: The email ${candidateEmail} is associated with an administrator account.`,
+        };
+      }
       return {
         success: false,
         error: `The email ${candidateEmail} is already associated with another profile.`,
@@ -681,6 +693,11 @@ export class AccountService {
       return { success: false, error: 'Target auth profile not found.' };
     }
 
+    if (profile.role === 'admin') {
+      console.error(`[SECURITY ALERT] Attempt to link teacher ${teacherId} to administrator user ${authUserId} was blocked.`);
+      return { success: false, error: 'Security Violation: Cannot link a teacher record to an administrator account.' };
+    }
+
     if (profile.role !== 'teacher') {
       return { success: false, error: `Target profile role is '${profile.role}', expected 'teacher'.` };
     }
@@ -1008,12 +1025,43 @@ export class AccountService {
         return { success: false, error: 'Student does not have a provisioned authentication account.' };
       }
 
+      // 2. Validate associated profile to protect administrative accounts
+      const { data: profile, error: profileErr } = await supabase
+        .from('profiles')
+        .select('id, user_id, role, is_active')
+        .eq('user_id', student.user_id)
+        .maybeSingle();
+
+      if (profileErr || !profile) {
+        return {
+          success: false,
+          error: 'Associated authentication profile not found. Please re-provision the student account.',
+        };
+      }
+
+      if (profile.role === 'admin') {
+        console.error(
+          `[SECURITY ALERT] Blocked attempt to reset password for admin-linked student record. Student ID: ${student.id}, User ID: ${student.user_id}`
+        );
+        return {
+          success: false,
+          error: 'Security Violation: Cannot reset credentials for an account associated with an administrator.',
+        };
+      }
+
+      if (profile.role !== 'student') {
+        return {
+          success: false,
+          error: `Invalid account role: Expected 'student', found '${profile.role}'.`,
+        };
+      }
+
       const mobile = (student.contact_phone || '').trim();
       if (!mobile) {
         return { success: false, error: 'Student has no registered mobile number. Cannot reset password.' };
       }
 
-      // 2. Reset Auth password to mobile number + set must_change_password flag
+      // 3. Reset Auth password to mobile number + set must_change_password flag
       const { error: updateErr } = await supabase.auth.admin.updateUserById(student.user_id, {
         password: mobile,
         user_metadata: {
@@ -1068,16 +1116,70 @@ export class AccountService {
         return { success: false, error: 'Teacher does not have a provisioned authentication account.' };
       }
 
+      // 2. Critical Security Validation: Validate target auth profile
+      const { data: profile, error: profileErr } = await supabase
+        .from('profiles')
+        .select('id, user_id, role, email, is_active')
+        .eq('user_id', teacher.user_id)
+        .maybeSingle();
+
+      if (profileErr || !profile) {
+        return {
+          success: false,
+          error: 'Associated authentication profile not found. Please re-provision the teacher account.',
+        };
+      }
+
+      // Explicitly reject if target user is an administrator
+      if (profile.role === 'admin') {
+        console.error(
+          `[SECURITY ALERT] Blocked attempt to reset password for admin-linked teacher record. Teacher ID: ${teacher.id}, Target User ID: ${teacher.user_id}`
+        );
+        return {
+          success: false,
+          error: 'Security Violation: Cannot reset credentials for an account associated with an administrator.',
+        };
+      }
+
+      // Enforce that target user has strictly 'teacher' role
+      if (profile.role !== 'teacher') {
+        return {
+          success: false,
+          error: `Invalid account role: Expected 'teacher', found '${profile.role}'.`,
+        };
+      }
+
+      // 3. Double-check Auth user to ensure no administrator collision
+      const { data: authUser, error: authErr } = await supabase.auth.admin.getUserById(teacher.user_id);
+      if (authErr || !authUser?.user) {
+        return {
+          success: false,
+          error: 'Authentication account not found in identity provider.',
+        };
+      }
+
+      if (authUser.user.user_metadata?.role === 'admin') {
+        console.error(
+          `[SECURITY ALERT] Auth user metadata indicates admin role for target user ${teacher.user_id}. Password reset blocked.`
+        );
+        return {
+          success: false,
+          error: 'Security Violation: Cannot reset credentials for an account with administrator metadata.',
+        };
+      }
+
       const mobile = (teacher.contact_phone || '').trim();
       const cleanDigits = mobile.replace(/\D/g, '');
       if (!mobile || cleanDigits.length < 10) {
         return { success: false, error: 'Teacher has no valid registered mobile number. Cannot reset password.' };
       }
 
-      // 2. Reset Auth password to mobile number + set must_change_password flag
+      // 4. Reset Auth password to mobile number + set must_change_password flag
       const { error: updateErr } = await supabase.auth.admin.updateUserById(teacher.user_id, {
         password: mobile,
         user_metadata: {
+          ...authUser.user.user_metadata,
+          role: 'teacher',
           must_change_password: true,
         },
       });

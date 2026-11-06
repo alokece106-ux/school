@@ -105,7 +105,45 @@ export const TeacherService = {
       throw new Error(`Database error fetching teachers: ${error.message}`);
     }
 
-    return (data as TeacherRow[]) || [];
+    const teachers = (data as TeacherRow[]) || [];
+
+    // Verify account status and profile role for each teacher
+    const userIds = teachers.map((t) => t.user_id).filter(Boolean) as string[];
+    if (userIds.length > 0) {
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('user_id, role, is_active')
+        .in('user_id', userIds);
+
+      const profileMap = new Map((profiles || []).map((p) => [p.user_id, p]));
+
+      for (const t of teachers) {
+        if (t.user_id) {
+          const prof = profileMap.get(t.user_id);
+          if (!prof || prof.role !== 'teacher') {
+            (t as any).is_account_verified = false;
+            (t as any).account_status = 'invalid_mapping';
+            (t as any).account_warning =
+              prof?.role === 'admin'
+                ? 'Security Warning: Linked to an administrator account. Must be re-provisioned.'
+                : 'Warning: Missing or unverified teacher profile. Must be re-provisioned.';
+          } else {
+            (t as any).is_account_verified = true;
+            (t as any).account_status = 'active';
+          }
+        } else {
+          (t as any).is_account_verified = false;
+          (t as any).account_status = 'unprovisioned';
+        }
+      }
+    } else {
+      for (const t of teachers) {
+        (t as any).is_account_verified = false;
+        (t as any).account_status = 'unprovisioned';
+      }
+    }
+
+    return teachers;
   },
 
   /**
@@ -276,6 +314,18 @@ export const TeacherService = {
 
         if (conflictTeacher) {
           throw new Error(`The email "${trimmedEmail}" is already used by another teacher.`);
+        }
+
+        // Validate that email is not an administrator email
+        const { data: adminProfile } = await supabase
+          .from('profiles')
+          .select('id')
+          .ilike('email', trimmedEmail)
+          .eq('role', 'admin')
+          .maybeSingle();
+
+        if (adminProfile) {
+          throw new Error('Security Violation: A teacher cannot be assigned an administrator email address.');
         }
       }
       updatePayload.contact_email = trimmedEmail;

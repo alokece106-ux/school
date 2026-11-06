@@ -60,6 +60,9 @@ export type GameAccessLevel = 'public' | 'student';
 export interface Teacher {
   id: string;
   userId?: string | null;     // Linked auth.users.id when portal login account is provisioned
+  isAccountVerified?: boolean;
+  accountStatus?: 'active' | 'unprovisioned' | 'invalid_mapping';
+  accountWarning?: string;
   name: string;
   designation: string;        // e.g. "Senior Teacher"
   qualification: string;      // e.g. "M.Sc., B.Ed."

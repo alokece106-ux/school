@@ -119,6 +119,9 @@ function mapRowToTeacher(row: any): Teacher {
   return {
     id: row.id,
     userId: row.user_id || undefined,
+    isAccountVerified: row.is_account_verified !== undefined ? Boolean(row.is_account_verified) : Boolean(row.user_id),
+    accountStatus: row.account_status || (row.user_id ? 'active' : 'unprovisioned'),
+    accountWarning: row.account_warning || undefined,
     name: row.name,
     designation: row.designation,
     qualification: row.qualification,
