@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Users, FileText, Shield, CreditCard, UserCog, MessageSquareWarning, CalendarCheck } from 'lucide-react';
 import { TeacherManagement } from './TeacherManagement';
@@ -26,13 +26,30 @@ export function AdminPortal() {
   };
 
   const [activeTab, setActiveTab] = useState<AdminTab>(getInitialTab);
+  const tabRefs = useRef<Record<AdminTab, HTMLButtonElement | null>>({
+    teachers: null,
+    admissions: null,
+    fees: null,
+    attendance: null,
+    complaints: null,
+    'student-accounts': null,
+  });
 
   useEffect(() => {
-    setActiveTab(getInitialTab());
+    const currentTab = getInitialTab();
+    setActiveTab(currentTab);
+    const activeBtn = tabRefs.current[currentTab];
+    if (activeBtn) {
+      activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
   }, [location.pathname]);
 
   const handleTabChange = (tab: AdminTab) => {
     setActiveTab(tab);
+    const activeBtn = tabRefs.current[tab];
+    if (activeBtn) {
+      activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
     if (tab === 'teachers') {
       navigate('/admin/teachers', { replace: true });
     } else if (tab === 'admissions') {
@@ -49,7 +66,7 @@ export function AdminPortal() {
   };
 
   return (
-    <div className="admin-portal-dashboard page-container">
+    <div className="admin-portal-dashboard">
       {/* Top Portal Navigation Tabs */}
       <div className="admin-portal-tabs">
         <div className="admin-portal-tabs__brand">
@@ -57,84 +74,92 @@ export function AdminPortal() {
           <span>Admin Portal</span>
         </div>
 
-        <div className="admin-portal-tabs__nav" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'teachers'}
-            className={`admin-portal-tab ${
-              activeTab === 'teachers' ? 'admin-portal-tab--active' : ''
-            }`}
-            onClick={() => handleTabChange('teachers')}
-          >
-            <Users size={18} />
-            <span>Teacher Management</span>
-          </button>
+        <div className="admin-portal-tabs__nav-wrap">
+          <div className="admin-portal-tabs__nav" role="tablist">
+            <button
+              ref={(el) => { tabRefs.current['teachers'] = el; }}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'teachers'}
+              className={`admin-portal-tab ${
+                activeTab === 'teachers' ? 'admin-portal-tab--active' : ''
+              }`}
+              onClick={() => handleTabChange('teachers')}
+            >
+              <Users size={18} />
+              <span>Teacher Management</span>
+            </button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'admissions'}
-            className={`admin-portal-tab ${
-              activeTab === 'admissions' ? 'admin-portal-tab--active' : ''
-            }`}
-            onClick={() => handleTabChange('admissions')}
-          >
-            <FileText size={18} />
-            <span>Admission Enquiries</span>
-          </button>
+            <button
+              ref={(el) => { tabRefs.current['admissions'] = el; }}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'admissions'}
+              className={`admin-portal-tab ${
+                activeTab === 'admissions' ? 'admin-portal-tab--active' : ''
+              }`}
+              onClick={() => handleTabChange('admissions')}
+            >
+              <FileText size={18} />
+              <span>Admission Enquiries</span>
+            </button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'fees'}
-            className={`admin-portal-tab ${
-              activeTab === 'fees' ? 'admin-portal-tab--active' : ''
-            }`}
-            onClick={() => handleTabChange('fees')}
-          >
-            <CreditCard size={18} />
-            <span>Fee Management</span>
-          </button>
+            <button
+              ref={(el) => { tabRefs.current['fees'] = el; }}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'fees'}
+              className={`admin-portal-tab ${
+                activeTab === 'fees' ? 'admin-portal-tab--active' : ''
+              }`}
+              onClick={() => handleTabChange('fees')}
+            >
+              <CreditCard size={18} />
+              <span>Fee Management</span>
+            </button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'attendance'}
-            className={`admin-portal-tab ${
-              activeTab === 'attendance' ? 'admin-portal-tab--active' : ''
-            }`}
-            onClick={() => handleTabChange('attendance')}
-          >
-            <CalendarCheck size={18} />
-            <span>Attendance Management</span>
-          </button>
+            <button
+              ref={(el) => { tabRefs.current['attendance'] = el; }}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'attendance'}
+              className={`admin-portal-tab ${
+                activeTab === 'attendance' ? 'admin-portal-tab--active' : ''
+              }`}
+              onClick={() => handleTabChange('attendance')}
+            >
+              <CalendarCheck size={18} />
+              <span>Attendance Management</span>
+            </button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'complaints'}
-            className={`admin-portal-tab ${
-              activeTab === 'complaints' ? 'admin-portal-tab--active' : ''
-            }`}
-            onClick={() => handleTabChange('complaints')}
-          >
-            <MessageSquareWarning size={18} />
-            <span>Complaints</span>
-          </button>
+            <button
+              ref={(el) => { tabRefs.current['complaints'] = el; }}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'complaints'}
+              className={`admin-portal-tab ${
+                activeTab === 'complaints' ? 'admin-portal-tab--active' : ''
+              }`}
+              onClick={() => handleTabChange('complaints')}
+            >
+              <MessageSquareWarning size={18} />
+              <span>Complaints</span>
+            </button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'student-accounts'}
-            className={`admin-portal-tab ${
-              activeTab === 'student-accounts' ? 'admin-portal-tab--active' : ''
-            }`}
-            onClick={() => handleTabChange('student-accounts')}
-          >
-            <UserCog size={18} />
-            <span>Student Accounts</span>
-          </button>
+            <button
+              ref={(el) => { tabRefs.current['student-accounts'] = el; }}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'student-accounts'}
+              className={`admin-portal-tab ${
+                activeTab === 'student-accounts' ? 'admin-portal-tab--active' : ''
+              }`}
+              onClick={() => handleTabChange('student-accounts')}
+            >
+              <UserCog size={18} />
+              <span>Student Accounts</span>
+            </button>
+          </div>
         </div>
       </div>
 

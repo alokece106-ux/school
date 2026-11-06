@@ -742,8 +742,59 @@
 
 /* Responsive */
 @media (max-width: 768px) {
+  .admin-complaints-dashboard {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    gap: 1rem;
+  }
+
+  .admin-complaints-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  .admin-complaints-title {
+    font-size: 1.4rem;
+  }
+
   .admin-complaints-metrics {
     grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+  }
+
+  .admin-metric-card {
+    padding: 0.85rem 1rem;
+  }
+
+  .admin-metric-card__value {
+    font-size: 1.4rem;
+  }
+
+  .admin-metric-card__label {
+    font-size: 0.72rem;
+  }
+
+  .admin-complaints-controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  .admin-complaints-search {
+    width: 100%;
+  }
+
+  .admin-complaints-filter {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
   .admin-cmp-grid {

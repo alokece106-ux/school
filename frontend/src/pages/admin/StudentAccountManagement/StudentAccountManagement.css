@@ -753,7 +753,40 @@
 }
 
 /* Mobile responsiveness */
-@media (max-width: 640px) {
+@media (max-width: 768px) {
+  .sam-root {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+  .sam-header {
+    gap: 0.25rem;
+    margin-bottom: 1rem;
+  }
+  .sam-header__title {
+    font-size: 1.25rem;
+  }
+  .sam-stats {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+  .sam-stat {
+    padding: 0.75rem;
+  }
+  .sam-stat__value {
+    font-size: 1.3rem;
+  }
+  .sam-bulk-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+    padding: 0.85rem;
+  }
+  .sam-bulk-btn {
+    width: 100%;
+    justify-content: center;
+  }
   .sam-modal {
     max-height: 95vh;
   }
@@ -776,6 +809,10 @@
   .sam-btn--add-student {
     width: 100%;
     justify-content: center;
+  }
+  .sam-table-wrap {
+    width: 100%;
+    -webkit-overflow-scrolling: touch;
   }
 }
 

@@ -318,7 +318,7 @@ export function TeacherManagement() {
   );
 
   return (
-    <div className="admin-teachers page-container">
+    <div className="admin-teachers">
       {/* Header */}
       <div className="admin-teachers__header">
         <div>
@@ -402,137 +402,241 @@ export function TeacherManagement() {
           )}
         </div>
       ) : (
-        <div className="admin-teachers__table-wrap">
-          <table className="admin-teachers__table">
-            <thead>
-              <tr>
-                <th>Photo</th>
-                <th>Name</th>
-                <th>Designation</th>
-                <th>Subject</th>
-                <th>Qualification</th>
-                <th>Contact</th>
-                <th>Status</th>
-                <th style={{ textAlign: 'right' }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredTeachers.map((teacher) => {
-                const initials = teacher.name
-                  .split(' ')
-                  .map((n) => n[0])
-                  .join('')
-                  .substring(0, 2);
+        <>
+          <div className="admin-teachers__table-wrap">
+            <table className="admin-teachers__table">
+              <thead>
+                <tr>
+                  <th>Photo</th>
+                  <th>Name</th>
+                  <th>Designation</th>
+                  <th>Subject</th>
+                  <th>Qualification</th>
+                  <th>Contact</th>
+                  <th>Status</th>
+                  <th style={{ textAlign: 'right' }}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredTeachers.map((teacher) => {
+                  const initials = teacher.name
+                    .split(' ')
+                    .map((n) => n[0])
+                    .join('')
+                    .substring(0, 2);
 
-                return (
-                  <tr key={teacher.id} className={!teacher.isActive ? 'tr--inactive' : ''}>
-                    <td>
-                      <div className="admin-teachers__avatar-cell">
-                        {teacher.photoUrl ? (
-                          <img src={teacher.photoUrl} alt={teacher.name} className="admin-teachers__avatar" />
-                        ) : (
-                          <div className="admin-teachers__initials">{initials}</div>
-                        )}
-                        <button
-                          className="admin-teachers__photo-btn"
-                          title="Upload / Change Photo"
-                          onClick={() => {
-                            setPhotoModalTeacher(teacher);
-                            setSelectedFile(null);
-                            setFilePreview(null);
-                          }}
-                        >
-                          <Upload size={12} />
-                        </button>
-                      </div>
-                    </td>
-                    <td>
-                      <strong className="admin-teachers__name">{teacher.name}</strong>
-                    </td>
-                    <td>{teacher.designation}</td>
-                    <td>
-                      <span className="admin-teachers__subject-pill">{teacher.subject}</span>
-                    </td>
-                    <td>{teacher.qualification}</td>
-                    <td>
-                      <div className="admin-teachers__contact-cell">
-                        {teacher.contactEmail ? (
-                          <span className="admin-teachers__contact-email">{teacher.contactEmail}</span>
-                        ) : (
-                          <span className="admin-teachers__contact-missing">No Email</span>
-                        )}
-                        {teacher.contactPhone ? (
-                          <span>{teacher.contactPhone}</span>
-                        ) : (
-                          <span className="admin-teachers__contact-missing">No Mobile</span>
-                        )}
-                        {teacher.accountStatus === 'invalid_mapping' || (teacher.userId && teacher.isAccountVerified === false) ? (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
-                            <span
-                              className="admin-teachers__badge-missing"
-                              style={{
-                                background: 'hsla(0, 84%, 60%, 0.15)',
-                                color: '#ef4444',
-                                border: '1px solid hsla(0, 84%, 60%, 0.3)',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                              }}
-                              title={teacher.accountWarning || 'Account mapping is unverified or invalid. Please re-provision.'}
-                            >
-                              <AlertCircle size={12} />
-                              <span>Invalid Account Link</span>
+                  return (
+                    <tr key={teacher.id} className={!teacher.isActive ? 'tr--inactive' : ''}>
+                      <td>
+                        <div className="admin-teachers__avatar-cell">
+                          {teacher.photoUrl ? (
+                            <img src={teacher.photoUrl} alt={teacher.name} className="admin-teachers__avatar" />
+                          ) : (
+                            <div className="admin-teachers__initials">{initials}</div>
+                          )}
+                          <button
+                            className="admin-teachers__photo-btn"
+                            title="Upload / Change Photo"
+                            onClick={() => {
+                              setPhotoModalTeacher(teacher);
+                              setSelectedFile(null);
+                              setFilePreview(null);
+                            }}
+                          >
+                            <Upload size={12} />
+                          </button>
+                        </div>
+                      </td>
+                      <td>
+                        <strong className="admin-teachers__name">{teacher.name}</strong>
+                      </td>
+                      <td>{teacher.designation}</td>
+                      <td>
+                        <span className="admin-teachers__subject-pill">{teacher.subject}</span>
+                      </td>
+                      <td>{teacher.qualification}</td>
+                      <td>
+                        <div className="admin-teachers__contact-cell">
+                          {teacher.contactEmail ? (
+                            <span className="admin-teachers__contact-email">{teacher.contactEmail}</span>
+                          ) : (
+                            <span className="admin-teachers__contact-missing">No Email</span>
+                          )}
+                          {teacher.contactPhone ? (
+                            <span>{teacher.contactPhone}</span>
+                          ) : (
+                            <span className="admin-teachers__contact-missing">No Mobile</span>
+                          )}
+                          {teacher.accountStatus === 'invalid_mapping' || (teacher.userId && teacher.isAccountVerified === false) ? (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
+                              <span
+                                className="admin-teachers__badge-missing"
+                                style={{
+                                  background: 'hsla(0, 84%, 60%, 0.15)',
+                                  color: '#ef4444',
+                                  border: '1px solid hsla(0, 84%, 60%, 0.3)',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                }}
+                                title={teacher.accountWarning || 'Account mapping is unverified or invalid. Please re-provision.'}
+                              >
+                                <AlertCircle size={12} />
+                                <span>Invalid Account Link</span>
+                              </span>
+                              <span style={{ fontSize: '0.75rem', color: '#ef4444' }}>
+                                Needs re-provisioning
+                              </span>
+                              {teacher.contactEmail && teacher.contactPhone && teacher.contactPhone.replace(/\D/g, '').length >= 10 && (
+                                <button
+                                  type="button"
+                                  className="admin-teachers__badge-activate"
+                                  onClick={() => handleProvisionAccount(teacher)}
+                                  title="Re-provision teacher portal login account"
+                                  disabled={formSubmitting}
+                                >
+                                  <UserCheck size={12} />
+                                  <span>Re-provision</span>
+                                </button>
+                              )}
+                            </div>
+                          ) : teacher.userId && teacher.isAccountVerified !== false ? (
+                            <span className="admin-teachers__badge-active" title="Portal login account provisioned and active">
+                              <ShieldCheck size={12} />
+                              <span>Login Active</span>
                             </span>
-                            <span style={{ fontSize: '0.75rem', color: '#ef4444' }}>
-                              Needs re-provisioning
-                            </span>
-                            {teacher.contactEmail && teacher.contactPhone && teacher.contactPhone.replace(/\D/g, '').length >= 10 && (
+                          ) : teacher.contactEmail && teacher.contactPhone && teacher.contactPhone.replace(/\D/g, '').length >= 10 ? (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
                               <button
                                 type="button"
                                 className="admin-teachers__badge-activate"
                                 onClick={() => handleProvisionAccount(teacher)}
-                                title="Re-provision teacher portal login account"
+                                title="Create and link teacher portal login account"
                                 disabled={formSubmitting}
                               >
                                 <UserCheck size={12} />
-                                <span>Re-provision</span>
+                                <span>Activate Login</span>
                               </button>
-                            )}
-                          </div>
-                        ) : teacher.userId && teacher.isAccountVerified !== false ? (
-                          <span className="admin-teachers__badge-active" title="Portal login account provisioned and active">
-                            <ShieldCheck size={12} />
-                            <span>Login Active</span>
-                          </span>
-                        ) : teacher.contactEmail && teacher.contactPhone && teacher.contactPhone.replace(/\D/g, '').length >= 10 ? (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
+                              <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+                                Account needs provisioning
+                              </span>
+                            </div>
+                          ) : (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', alignItems: 'flex-start' }}>
+                              <span className="admin-teachers__badge-missing" title="Add email and mobile to enable portal login">
+                                No Login Account
+                              </span>
+                              <span style={{ fontSize: '0.75rem', color: '#d97706' }}>
+                                Add email &amp; phone to provision
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className={`admin-teachers__status-btn ${
+                            teacher.isActive
+                              ? 'admin-teachers__status-btn--active'
+                              : 'admin-teachers__status-btn--inactive'
+                          }`}
+                          onClick={() => handleToggleStatus(teacher)}
+                          title="Click to toggle active status"
+                        >
+                          {teacher.isActive ? (
+                            <>
+                              <CheckCircle size={14} /> Active
+                            </>
+                          ) : (
+                            <>
+                              <XCircle size={14} /> Inactive
+                            </>
+                          )}
+                        </button>
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <div className="admin-teachers__actions">
+                          {teacher.userId && teacher.isAccountVerified !== false && teacher.accountStatus !== 'invalid_mapping' && (
                             <button
-                              type="button"
-                              className="admin-teachers__badge-activate"
-                              onClick={() => handleProvisionAccount(teacher)}
-                              title="Create and link teacher portal login account"
-                              disabled={formSubmitting}
+                              className="admin-teachers__action-btn admin-teachers__action-btn--reset"
+                              onClick={() => setResetConfirmTeacher(teacher)}
+                              title="Reset password to registered mobile"
                             >
-                              <UserCheck size={12} />
-                              <span>Activate Login</span>
+                              <KeyRound size={16} />
                             </button>
-                            <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
-                              Account needs provisioning
-                            </span>
-                          </div>
-                        ) : (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', alignItems: 'flex-start' }}>
-                            <span className="admin-teachers__badge-missing" title="Add email and mobile to enable portal login">
-                              No Login Account
-                            </span>
-                            <span style={{ fontSize: '0.75rem', color: '#d97706' }}>
-                              Add email &amp; phone to provision
-                            </span>
-                          </div>
+                          )}
+                          <button
+                            className="admin-teachers__action-btn admin-teachers__action-btn--edit"
+                            onClick={() => handleOpenEditModal(teacher)}
+                            title="Edit details"
+                          >
+                            <Edit2 size={16} />
+                          </button>
+                          <button
+                            className="admin-teachers__action-btn admin-teachers__action-btn--delete"
+                            onClick={() => setDeleteConfirmTeacher(teacher)}
+                            title="Delete teacher"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile Card View (<= 768px) */}
+          <div className="admin-teachers__mobile-list">
+            {filteredTeachers.map((teacher) => {
+              const initials = teacher.name
+                .split(' ')
+                .map((n) => n[0])
+                .join('')
+                .substring(0, 2);
+
+              return (
+                <div
+                  key={teacher.id}
+                  className={`admin-teacher-card ${!teacher.isActive ? 'admin-teacher-card--inactive' : ''}`}
+                >
+                  <div className="admin-teacher-card__header">
+                    <div className="admin-teachers__avatar-cell">
+                      {teacher.photoUrl ? (
+                        <img src={teacher.photoUrl} alt={teacher.name} className="admin-teachers__avatar" />
+                      ) : (
+                        <div className="admin-teachers__initials">{initials}</div>
+                      )}
+                      <button
+                        className="admin-teachers__photo-btn"
+                        title="Upload / Change Photo"
+                        onClick={() => {
+                          setPhotoModalTeacher(teacher);
+                          setSelectedFile(null);
+                          setFilePreview(null);
+                        }}
+                      >
+                        <Upload size={12} />
+                      </button>
+                    </div>
+
+                    <div className="admin-teacher-card__identity">
+                      <strong className="admin-teacher-card__name">{teacher.name}</strong>
+                      <div className="admin-teacher-card__designation-line">
+                        <span>{teacher.designation}</span>
+                        {teacher.qualification && (
+                          <span className="admin-teacher-card__qualification"> • {teacher.qualification}</span>
                         )}
                       </div>
-                    </td>
-                    <td>
+                      <div style={{ marginTop: '4px' }}>
+                        <span className="admin-teachers__subject-pill">{teacher.subject}</span>
+                      </div>
+                    </div>
+
+                    <div className="admin-teacher-card__status-btn-wrap">
                       <button
                         type="button"
                         className={`admin-teachers__status-btn ${
@@ -545,48 +649,135 @@ export function TeacherManagement() {
                       >
                         {teacher.isActive ? (
                           <>
-                            <CheckCircle size={14} /> Active
+                            <CheckCircle size={13} /> Active
                           </>
                         ) : (
                           <>
-                            <XCircle size={14} /> Inactive
+                            <XCircle size={13} /> Inactive
                           </>
                         )}
                       </button>
-                    </td>
-                    <td style={{ textAlign: 'right' }}>
-                      <div className="admin-teachers__actions">
-                        {teacher.userId && teacher.isAccountVerified !== false && teacher.accountStatus !== 'invalid_mapping' && (
-                          <button
-                            className="admin-teachers__action-btn admin-teachers__action-btn--reset"
-                            onClick={() => setResetConfirmTeacher(teacher)}
-                            title="Reset password to registered mobile"
+                    </div>
+                  </div>
+
+                  <div className="admin-teacher-card__details">
+                    <div className="admin-teacher-card__detail-row">
+                      <span className="admin-teacher-card__detail-label">Email</span>
+                      {teacher.contactEmail ? (
+                        <span className="admin-teachers__contact-email">{teacher.contactEmail}</span>
+                      ) : (
+                        <span className="admin-teachers__contact-missing">No Email</span>
+                      )}
+                    </div>
+                    <div className="admin-teacher-card__detail-row">
+                      <span className="admin-teacher-card__detail-label">Phone</span>
+                      {teacher.contactPhone ? (
+                        <span className="admin-teacher-card__contact-phone">{teacher.contactPhone}</span>
+                      ) : (
+                        <span className="admin-teachers__contact-missing">No Mobile</span>
+                      )}
+                    </div>
+                    <div className="admin-teacher-card__account-section">
+                      {teacher.accountStatus === 'invalid_mapping' || (teacher.userId && teacher.isAccountVerified === false) ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
+                          <span
+                            className="admin-teachers__badge-missing"
+                            style={{
+                              background: 'hsla(0, 84%, 60%, 0.15)',
+                              color: '#ef4444',
+                              border: '1px solid hsla(0, 84%, 60%, 0.3)',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                            }}
+                            title={teacher.accountWarning || 'Account mapping is unverified or invalid. Please re-provision.'}
                           >
-                            <KeyRound size={16} />
+                            <AlertCircle size={12} />
+                            <span>Invalid Account Link</span>
+                          </span>
+                          <span style={{ fontSize: '0.75rem', color: '#ef4444' }}>
+                            Needs re-provisioning
+                          </span>
+                          {teacher.contactEmail && teacher.contactPhone && teacher.contactPhone.replace(/\D/g, '').length >= 10 && (
+                            <button
+                              type="button"
+                              className="admin-teachers__badge-activate"
+                              onClick={() => handleProvisionAccount(teacher)}
+                              title="Re-provision teacher portal login account"
+                              disabled={formSubmitting}
+                            >
+                              <UserCheck size={12} />
+                              <span>Re-provision</span>
+                            </button>
+                          )}
+                        </div>
+                      ) : teacher.userId && teacher.isAccountVerified !== false ? (
+                        <span className="admin-teachers__badge-active" title="Portal login account provisioned and active">
+                          <ShieldCheck size={12} />
+                          <span>Login Active</span>
+                        </span>
+                      ) : teacher.contactEmail && teacher.contactPhone && teacher.contactPhone.replace(/\D/g, '').length >= 10 ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
+                          <button
+                            type="button"
+                            className="admin-teachers__badge-activate"
+                            onClick={() => handleProvisionAccount(teacher)}
+                            title="Create and link teacher portal login account"
+                            disabled={formSubmitting}
+                          >
+                            <UserCheck size={12} />
+                            <span>Activate Login</span>
                           </button>
-                        )}
-                        <button
-                          className="admin-teachers__action-btn admin-teachers__action-btn--edit"
-                          onClick={() => handleOpenEditModal(teacher)}
-                          title="Edit details"
-                        >
-                          <Edit2 size={16} />
-                        </button>
-                        <button
-                          className="admin-teachers__action-btn admin-teachers__action-btn--delete"
-                          onClick={() => setDeleteConfirmTeacher(teacher)}
-                          title="Delete teacher"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+                            Account needs provisioning
+                          </span>
+                        </div>
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', alignItems: 'flex-start' }}>
+                          <span className="admin-teachers__badge-missing" title="Add email and mobile to enable portal login">
+                            No Login Account
+                          </span>
+                          <span style={{ fontSize: '0.75rem', color: '#d97706' }}>
+                            Add email &amp; phone to provision
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="admin-teacher-card__actions">
+                    {teacher.userId && teacher.isAccountVerified !== false && teacher.accountStatus !== 'invalid_mapping' && (
+                      <button
+                        className="admin-teachers__action-btn admin-teachers__action-btn--reset"
+                        onClick={() => setResetConfirmTeacher(teacher)}
+                        title="Reset password to registered mobile"
+                      >
+                        <KeyRound size={15} />
+                        <span>Reset Password</span>
+                      </button>
+                    )}
+                    <button
+                      className="admin-teachers__action-btn admin-teachers__action-btn--edit"
+                      onClick={() => handleOpenEditModal(teacher)}
+                      title="Edit details"
+                    >
+                      <Edit2 size={15} />
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      className="admin-teachers__action-btn admin-teachers__action-btn--delete"
+                      onClick={() => setDeleteConfirmTeacher(teacher)}
+                      title="Delete teacher"
+                    >
+                      <Trash2 size={15} />
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </>
       )}
 
       {/* Modal: Add / Edit Teacher */}
