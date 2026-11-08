@@ -8,7 +8,7 @@ export const SCHOOL_INFO: SchoolInfo = {
   name: 'JPID PUBLIC SCHOOL',
   tagline: 'Learning today, making a better tomorrow.',
   coreValues: ['Knowledge', 'Wisdom', 'Excellence'],
-  established: 2000,
+  established: 2002,
   address: {
     line1: 'Metukaha Chauraha, Tarapur Khurd',
     line2: '',

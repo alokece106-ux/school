@@ -1,25 +1,16 @@
 // ============================================
 // JPID PUBLIC SCHOOL — Attendance Service
 // ============================================
-// Provides core attendance management capabilities:
+// Authoritative single-source attendance management capabilities:
 // - Daily overall school attendance summary
 // - Class-wise attendance overview with 'Not Submitted' detection
 // - Detailed class roster with current attendance statuses
-// - Single-source upsert persistence (one record per student per date)
-// - Supabase-backed persistence with resilient local cache fallback
+// - Single-source upsert persistence (strictly one record per student per date)
+// - Exclusively Supabase-backed persistence (no local file fallback)
 // ============================================
 
-import fs from 'node:fs';
-import path from 'node:path';
-import crypto from 'node:crypto';
-import { fileURLToPath } from 'node:url';
 import { supabase, isSupabaseConfigured } from '../lib/supabase.js';
 import { StudentAdminService } from './studentAdminService.js';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const DATA_DIR = path.resolve(__dirname, '../../database/data');
-const ATTENDANCE_FILE = path.join(DATA_DIR, 'attendance.json');
 
 // Canonical Grade Sequence & IDs from Supabase schema
 const CANONICAL_CLASSES = [
@@ -84,40 +75,6 @@ export interface SchoolAttendanceSummary {
   attendancePercentage: number;
   totalClasses: number;
   submittedClasses: number;
-}
-
-// ----------------------------------------------------------------------------
-// Local Persistence Helpers (Fallback & In-Sync Store)
-// ----------------------------------------------------------------------------
-function ensureDataFile(): void {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-  if (!fs.existsSync(ATTENDANCE_FILE)) {
-    fs.writeFileSync(ATTENDANCE_FILE, JSON.stringify([], null, 2), 'utf-8');
-  }
-}
-
-function readLocalAttendance(): AttendanceRecord[] {
-  try {
-    ensureDataFile();
-    const raw = fs.readFileSync(ATTENDANCE_FILE, 'utf-8');
-    return JSON.parse(raw) as AttendanceRecord[];
-  } catch (err) {
-    console.error('[AttendanceService] Failed to read local attendance store:', err);
-    return [];
-  }
-}
-
-function writeLocalAttendance(records: AttendanceRecord[]): void {
-  try {
-    ensureDataFile();
-    const tempFile = `${ATTENDANCE_FILE}.tmp.${Date.now()}`;
-    fs.writeFileSync(tempFile, JSON.stringify(records, null, 2), 'utf-8');
-    fs.renameSync(tempFile, ATTENDANCE_FILE);
-  } catch (err) {
-    console.error('[AttendanceService] Failed to write local attendance store:', err);
-  }
 }
 
 export class AttendanceService {
@@ -219,46 +176,38 @@ export class AttendanceService {
   }
 
   /**
-   * Fetch attendance records for a specific date from Supabase (or fallback)
+   * Fetch attendance records for a specific date from Supabase.
+   *
+   * Note: Supabase is the single authoritative source of truth.
+   * If database query fails, an explicit error is thrown. No local JSON fallback.
    */
   private static async getRecordsForDate(date: string, classId?: string): Promise<AttendanceRecord[]> {
+    if (!isSupabaseConfigured) {
+      throw new Error('[AttendanceService] Supabase credentials are not configured in backend/.env.');
+    }
+
     let resolvedClassId: string | undefined = undefined;
     if (classId) {
       const canonical = await this.resolveCanonicalClass(classId);
       resolvedClassId = canonical?.id || classId;
     }
 
-    if (isSupabaseConfigured) {
-      try {
-        let query = supabase
-          .from('student_attendance')
-          .select('*')
-          .eq('attendance_date', date);
+    let query = supabase
+      .from('student_attendance')
+      .select('*')
+      .eq('attendance_date', date);
 
-        if (resolvedClassId) {
-          query = query.eq('class_id', resolvedClassId);
-        }
-
-        const { data, error } = await query;
-        if (!error && Array.isArray(data)) {
-          return data as AttendanceRecord[];
-        }
-        // If table doesn't exist yet (PGRST205), fall back to local store
-      } catch (err) {
-        console.warn('[AttendanceService] Could not read from Supabase student_attendance:', err);
-      }
+    if (resolvedClassId) {
+      query = query.eq('class_id', resolvedClassId);
     }
 
-    // Fallback to local store
-    const local = readLocalAttendance();
-    return local.filter((r) => {
-      if (r.attendance_date !== date) return false;
-      if (!resolvedClassId) return true;
-      return (
-        r.class_id === resolvedClassId ||
-        (classId && (r.class_id === classId || r.class_id.toLowerCase() === `class-${classId.toLowerCase()}`))
-      );
-    });
+    const { data, error } = await query;
+    if (error) {
+      console.error('[AttendanceService.getRecordsForDate] Supabase read failed:', error.message);
+      throw new Error(`Database error reading attendance: ${error.message}`);
+    }
+
+    return (data || []) as AttendanceRecord[];
   }
 
   /**
@@ -267,7 +216,7 @@ export class AttendanceService {
    * Invariants:
    * - Total enrolled students: All active enrolled students.
    * - Total Present & Total Absent: ONLY counts students who have a recorded
-   *   'present' or 'absent' status for that date.
+   *   'present' or 'absent' status for that date in Supabase.
    * - Students with NO attendance record are NEVER counted as Present or Absent.
    * - Percentage: (totalPresent / (totalPresent + totalAbsent)) * 100.
    */
@@ -293,7 +242,7 @@ export class AttendanceService {
       }
     }
 
-    // Fallback counts if Supabase unreachable
+    // Fallback counts if Supabase counts could not be retrieved
     if (totalStudents === 0) {
       totalStudents = 286;
     }
@@ -301,7 +250,7 @@ export class AttendanceService {
       classesCount = 17;
     }
 
-    // 2. Fetch recorded attendance for this date
+    // 2. Fetch recorded attendance for this date directly from Supabase
     const records = await this.getRecordsForDate(date);
 
     let totalPresent = 0;
@@ -385,7 +334,7 @@ export class AttendanceService {
       }
     }
 
-    // 3. Query all attendance records for this date
+    // 3. Query all attendance records for this date from Supabase
     const dateRecords = await this.getRecordsForDate(date);
     const recordsByClass: Record<string, { present: number; absent: number }> = {};
 
@@ -542,7 +491,7 @@ export class AttendanceService {
       }
     }
 
-    // 3. Fetch existing attendance records for (resolvedClassId, date)
+    // 3. Fetch existing attendance records from Supabase for (resolvedClassId, date)
     const existingRecords = await this.getRecordsForDate(date, resolvedClassId);
     const statusMap = new Map<string, 'present' | 'absent'>();
     for (const r of existingRecords) {
@@ -583,9 +532,10 @@ export class AttendanceService {
    *
    * Invariants:
    * - Guarantees strictly ONE record per student per date.
-   * - Upserts matching records by (student_id, attendance_date).
-   * - Preserves teacher-submitted or admin-edited records in the same table/schema.
+   * - Upserts matching records in Supabase by (student_id, attendance_date).
+   * - Preserves teacher-submitted or admin-edited records in the authoritative table.
    * - Updates updated_at timestamp.
+   * - Throws explicit database error if write fails. Zero silent fallback to local files.
    */
   static async saveAttendance(params: {
     date: string;
@@ -608,6 +558,10 @@ export class AttendanceService {
       throw new Error('No attendance records provided to save.');
     }
 
+    if (!isSupabaseConfigured) {
+      throw new Error('[AttendanceService] Supabase database credentials are not configured in backend/.env.');
+    }
+
     const canonicalClass = await this.resolveCanonicalClass(classId);
     const resolvedClassId = canonicalClass?.id || classId;
     const resolvedSectionId = sectionId
@@ -617,8 +571,13 @@ export class AttendanceService {
     const sessionId = await this.getActiveSessionId();
     const now = new Date().toISOString();
 
-    const preparedRows = records.map((r) => ({
-      id: crypto.randomUUID(),
+    // Ensure markedByUserId is a valid UUID before inserting into marked_by foreign key
+    const UUID_REGEX = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+    const safeMarkedBy = (markedByUserId && UUID_REGEX.test(markedByUserId.trim()))
+      ? markedByUserId.trim()
+      : null;
+
+    const rowsToUpsert = records.map((r) => ({
       student_id: r.studentId,
       session_id: sessionId,
       class_id: resolvedClassId,
@@ -626,70 +585,21 @@ export class AttendanceService {
       attendance_date: date,
       status: r.status,
       remarks: r.remarks || null,
-      marked_by: markedByUserId || null,
-      created_at: now,
+      marked_by: safeMarkedBy,
       updated_at: now,
     }));
 
-    // 1. Attempt Supabase Upsert
-    let supabaseSuccess = false;
-    if (isSupabaseConfigured) {
-      try {
-        const { error } = await supabase
-          .from('student_attendance')
-          .upsert(
-            preparedRows.map((r) => ({
-              student_id: r.student_id,
-              session_id: r.session_id,
-              class_id: r.class_id,
-              section_id: r.section_id,
-              attendance_date: r.attendance_date,
-              status: r.status,
-              remarks: r.remarks,
-              marked_by: r.marked_by,
-              updated_at: now,
-            })),
-            { onConflict: 'student_id,attendance_date' }
-          );
+    // Authoritative Supabase Upsert
+    const { error } = await supabase
+      .from('student_attendance')
+      .upsert(rowsToUpsert, {
+        onConflict: 'student_id,attendance_date',
+      });
 
-        if (!error) {
-          supabaseSuccess = true;
-        } else {
-          console.warn('[AttendanceService] Supabase upsert returned error (falling back to sync store):', error.message);
-        }
-      } catch (err) {
-        console.warn('[AttendanceService] Supabase upsert threw error:', err);
-      }
+    if (error) {
+      console.error('[AttendanceService.saveAttendance] Supabase upsert error:', error.message);
+      throw new Error(`Database error saving attendance: ${error.message}`);
     }
-
-    // 2. Synchronize Local Store (Handles fallback & persistent cache)
-    const existingLocal = readLocalAttendance();
-    const rowMap = new Map<string, AttendanceRecord>();
-
-    for (const item of existingLocal) {
-      const key = `${item.student_id}_${item.attendance_date}`;
-      rowMap.set(key, item);
-    }
-
-    for (const r of preparedRows) {
-      const key = `${r.student_id}_${r.attendance_date}`;
-      const existing = rowMap.get(key);
-      if (existing) {
-        rowMap.set(key, {
-          ...existing,
-          class_id: resolvedClassId,
-          section_id: resolvedSectionId,
-          status: r.status,
-          remarks: r.remarks,
-          marked_by: r.marked_by,
-          updated_at: now,
-        });
-      } else {
-        rowMap.set(key, r as AttendanceRecord);
-      }
-    }
-
-    writeLocalAttendance(Array.from(rowMap.values()));
 
     return {
       success: true,
@@ -698,4 +608,3 @@ export class AttendanceService {
     };
   }
 }
-

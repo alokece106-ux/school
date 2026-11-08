@@ -6,6 +6,18 @@ import type { Response } from 'express';
 import type { AuthenticatedRequest } from '../middleware/adminAuthMiddleware.js';
 import { AttendanceService } from '../services/attendanceService.js';
 
+/**
+ * Resolves current date in Indian Standard Time (Asia/Kolkata) as YYYY-MM-DD
+ */
+function getIndiaTodayDate(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
 export class AttendanceController {
   /**
    * GET /api/admin/attendance/summary?date=YYYY-MM-DD
@@ -13,7 +25,7 @@ export class AttendanceController {
    */
   static async getSummary(req: AuthenticatedRequest, res: Response): Promise<void> {
     try {
-      const today = new Date().toISOString().split('T')[0];
+      const today = getIndiaTodayDate();
       const date = (req.query.date as string) || today;
 
       const summary = await AttendanceService.getSchoolSummary(date);
@@ -36,7 +48,7 @@ export class AttendanceController {
    */
   static async getClassSummaries(req: AuthenticatedRequest, res: Response): Promise<void> {
     try {
-      const today = new Date().toISOString().split('T')[0];
+      const today = getIndiaTodayDate();
       const date = (req.query.date as string) || today;
 
       const summaries = await AttendanceService.getClassSummaries(date);
@@ -60,7 +72,7 @@ export class AttendanceController {
   static async getClassDetails(req: AuthenticatedRequest, res: Response): Promise<void> {
     try {
       const classId = String(req.params.classId);
-      const today = new Date().toISOString().split('T')[0];
+      const today = getIndiaTodayDate();
       const date = (req.query.date as string) || today;
       const sectionId = req.query.sectionId as string | undefined;
 

@@ -1,10 +1,11 @@
 -- ============================================================================
--- JPID PUBLIC SCHOOL — MIGRATION 012: STUDENT ATTENDANCE SCHEMA
+-- JPID PUBLIC SCHOOL — MIGRATION 012: STUDENT ATTENDANCE SCHEMA & RLS POLICIES
 -- ============================================================================
 -- Description: Establishes the authoritative student attendance tracking table.
 --              Enforces single record per student per date, strict status
---              ('present' | 'absent'), audit timestamps, and relational links
---              to students, classes, sections, sessions, and marking profiles.
+--              ('present' | 'absent'), audit timestamps, relational links
+--              to students, classes, sections, sessions, and marking profiles,
+--              and least-privilege Row-Level Security (RLS) policies.
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS public.student_attendance (
@@ -35,7 +36,47 @@ CREATE TRIGGER trg_student_attendance_updated_at
     FOR EACH ROW
     EXECUTE FUNCTION update_updated_at_column();
 
+-- Documentation comments
 COMMENT ON TABLE public.student_attendance IS 'Daily student attendance records marked by teachers or school administrators.';
 COMMENT ON COLUMN public.student_attendance.status IS 'Student attendance status: present or absent only.';
 COMMENT ON CONSTRAINT uq_student_attendance_date ON public.student_attendance IS 'Guarantees strictly one attendance record per student per date.';
 
+-- ============================================================================
+-- ROW LEVEL SECURITY (RLS) POLICIES & TABLE PERMISSIONS
+-- ============================================================================
+
+ALTER TABLE public.student_attendance ENABLE ROW LEVEL SECURITY;
+
+-- 1. Full CRUD for administrators
+DROP POLICY IF EXISTS student_attendance_admin_full_access ON public.student_attendance;
+CREATE POLICY student_attendance_admin_full_access
+    ON public.student_attendance
+    FOR ALL
+    TO authenticated
+    USING (public.is_admin())
+    WITH CHECK (public.is_admin());
+
+-- 2. Teachers can view and mark/update attendance
+DROP POLICY IF EXISTS student_attendance_teacher_access ON public.student_attendance;
+CREATE POLICY student_attendance_teacher_access
+    ON public.student_attendance
+    FOR ALL
+    TO authenticated
+    USING (public.is_teacher())
+    WITH CHECK (public.is_teacher());
+
+-- 3. Students can view their own attendance records (Read-Only)
+DROP POLICY IF EXISTS student_attendance_student_read_own ON public.student_attendance;
+CREATE POLICY student_attendance_student_read_own
+    ON public.student_attendance
+    FOR SELECT
+    TO authenticated
+    USING (
+        public.is_student() AND
+        student_id = public.get_current_student_id()
+    );
+
+-- Table Grants
+REVOKE ALL ON TABLE public.student_attendance FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.student_attendance TO authenticated;
+GRANT ALL ON TABLE public.student_attendance TO service_role;

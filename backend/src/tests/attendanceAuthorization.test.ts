@@ -16,6 +16,7 @@ function request(appInstance: any, options: {
   return new Promise((resolve) => {
     const req: any = new EventEmitter();
     req.method = options.method.toUpperCase();
+    const parsedUrl = new URL(options.url, 'http://localhost');
     req.url = options.url;
     req.headers = {
       host: 'localhost',
@@ -24,7 +25,7 @@ function request(appInstance: any, options: {
         Object.entries(options.headers || {}).map(([k, v]) => [k.toLowerCase(), v])
       ),
     };
-    req.query = {};
+    req.query = Object.fromEntries(parsedUrl.searchParams.entries());
     req.body = options.body;
     req.connection = { remoteAddress: '127.0.0.1' };
     req.socket = req.connection;

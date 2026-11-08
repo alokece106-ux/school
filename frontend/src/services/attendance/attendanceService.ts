@@ -9,14 +9,16 @@ import { authenticatedFetch } from '../auth/authService';
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 /**
- * Returns current local date in YYYY-MM-DD format (prevents UTC timezone shift)
+ * Returns current date in Indian Standard Time (Asia/Kolkata) in YYYY-MM-DD format
+ * (prevents UTC timezone shift and ensures teacher and admin dashboards are in sync).
  */
 export const getLocalTodayDate = (): string => {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
 };
 
 export interface SchoolAttendanceSummary {
