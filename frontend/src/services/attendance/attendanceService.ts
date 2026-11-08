@@ -58,6 +58,27 @@ export interface ClassAttendanceDetailsResponse {
   students: StudentAttendanceDetailItem[];
 }
 
+export interface StudentAttendanceSummary {
+  totalClasses: number;
+  present: number;
+  absent: number;
+  percentage: number;
+}
+
+export interface StudentAttendanceRecordItem {
+  id: string;
+  date: string; // YYYY-MM-DD
+  dayOfWeek: string;
+  dayIndex: number;
+  status: 'present' | 'absent';
+  remarks: string | null;
+}
+
+export interface StudentAttendanceRecordsResponse {
+  summary: StudentAttendanceSummary;
+  records: StudentAttendanceRecordItem[];
+}
+
 export const AttendanceService = {
   /**
    * Fetch overall school summary for a specific date
@@ -140,6 +161,37 @@ export const AttendanceService = {
     }
 
     return await res.json();
+  },
+
+  /**
+   * Fetch attendance summary for the authenticated student
+   */
+  async getMyAttendanceSummary(): Promise<StudentAttendanceSummary> {
+    const res = await authenticatedFetch(`${API_BASE_URL}/student/attendance/summary`);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Failed to fetch student attendance summary.');
+    }
+    const json = await res.json();
+    return json.data;
+  },
+
+  /**
+   * Fetch attendance history records for the authenticated student (optionally filtered by month & year)
+   */
+  async getMyAttendanceRecords(filters?: { month?: number; year?: number }): Promise<StudentAttendanceRecordsResponse> {
+    const params = new URLSearchParams();
+    if (filters?.month) params.append('month', String(filters.month));
+    if (filters?.year) params.append('year', String(filters.year));
+    const query = params.toString() ? `?${params.toString()}` : '';
+
+    const res = await authenticatedFetch(`${API_BASE_URL}/student/attendance/records${query}`);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Failed to fetch student attendance records.');
+    }
+    const json = await res.json();
+    return json.data;
   },
 };
 

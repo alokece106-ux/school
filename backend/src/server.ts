@@ -15,6 +15,7 @@ import authRoutes from './routes/authRoutes.js';
 import complaintRoutes from './routes/complaintRoutes.js';
 import teacherRoutes from './routes/teacherRoutes.js';
 import attendanceRoutes from './routes/attendanceRoutes.js';
+import studentAttendanceRoutes from './routes/studentAttendanceRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -75,6 +76,7 @@ app.use('/api/admissions', admissionRoutes);
 app.use('/api/admin/students', studentAdminRoutes);
 app.use('/api/admin/attendance', attendanceRoutes);
 app.use('/api/teacher/attendance', attendanceRoutes);
+app.use('/api/student/attendance', studentAttendanceRoutes);
 app.use('/api/admin', adminAccountRoutes);
 app.use('/api/fees', feeRoutes);
 app.use('/api/auth', authRoutes);

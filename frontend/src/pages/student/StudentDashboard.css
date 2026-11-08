@@ -605,6 +605,23 @@
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4), 0 0 24px hsla(42, 78%, 55%, 0.15);
 }
 
+/* Clickable Card Variant */
+.student-corner-card--clickable {
+  cursor: pointer;
+  text-align: left;
+}
+
+.student-corner-card--clickable:hover {
+  transform: translateY(-4px);
+  border-color: hsla(42, 78%, 55%, 0.65);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42), 0 0 24px hsla(42, 78%, 55%, 0.2);
+}
+
+.student-corner-card--clickable:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
 /* Card 4: Fee Portal Card (Rich Green Gradient, Border & Glow) */
 .student-corner-card--fee {
   background: linear-gradient(135deg, hsl(164, 82%, 13%) 0%, hsl(166, 85%, 7%) 100%);
@@ -700,6 +717,61 @@
   line-height: 1.45;
   margin: 0 0 8px 0;
   max-width: 250px;
+}
+
+/* Card 1: Attendance Statistics Grid (Strictly 4 stats: Total, Present, Absent, %) */
+.student-corner-card__stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
+  margin-top: 4px;
+  width: 100%;
+  max-width: 260px;
+}
+
+.student-corner-card__stat-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: hsla(220, 50%, 8%, 0.65);
+  border: 1px solid hsla(220, 30%, 65%, 0.2);
+  border-radius: var(--radius-md);
+  padding: 5px 8px;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.student-corner-card:hover .student-corner-card__stat-item {
+  border-color: hsla(220, 30%, 65%, 0.35);
+  background: hsla(220, 50%, 7%, 0.8);
+}
+
+.student-corner-card__stat-label {
+  font-size: 0.64rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: hsla(220, 20%, 85%, 0.75);
+  line-height: 1.2;
+}
+
+.student-corner-card__stat-value {
+  font-family: var(--font-heading);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+.student-corner-card__stat-item--present .student-corner-card__stat-value {
+  color: #34d399; /* Emerald Green */
+}
+
+.student-corner-card__stat-item--absent .student-corner-card__stat-value {
+  color: #f87171; /* Coral Red */
+}
+
+.student-corner-card__stat-item--percent .student-corner-card__stat-value {
+  color: #fbbf24; /* Warm Gold */
 }
 
 /* Status Badge ("COMING SOON") */
@@ -1101,6 +1173,23 @@
     font-size: 0.74rem;
   }
 
+  .student-corner-card__stats-grid {
+    gap: 4px 6px;
+    max-width: 100%;
+  }
+
+  .student-corner-card__stat-item {
+    padding: 3px 6px;
+  }
+
+  .student-corner-card__stat-label {
+    font-size: 0.58rem;
+  }
+
+  .student-corner-card__stat-value {
+    font-size: 0.88rem;
+  }
+
   .student-corner-illu {
     width: 95px;
     height: 85px;
@@ -1132,6 +1221,14 @@
 
   .student-corner-card__title {
     font-size: 1.05rem;
+  }
+
+  .student-corner-card__stat-label {
+    font-size: 0.54rem;
+  }
+
+  .student-corner-card__stat-value {
+    font-size: 0.82rem;
   }
 
   .student-corner-illu {

@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { studentService } from '../../services/students/studentService';
+import { AttendanceService, type StudentAttendanceSummary } from '../../services/attendance/attendanceService';
 import { Button } from '../../components/common/ui/Button';
 import type { StudentRecord } from '../../types';
 import {
@@ -94,6 +95,32 @@ export function StudentDashboard() {
       isMounted = false;
     };
   }, [user?.studentRecord?.profilePhotoUrl, updateStudentRecord]);
+
+  // Attendance summary for Student Corner card
+  const [attendanceSummary, setAttendanceSummary] = useState<StudentAttendanceSummary | null>(null);
+  const [isLoadingAttendance, setIsLoadingAttendance] = useState<boolean>(true);
+
+  useEffect(() => {
+    let isMounted = true;
+    AttendanceService.getMyAttendanceSummary()
+      .then((summary) => {
+        if (isMounted) {
+          setAttendanceSummary(summary);
+        }
+      })
+      .catch((err) => {
+        console.warn('[StudentDashboard] Error loading attendance summary:', err);
+      })
+      .finally(() => {
+        if (isMounted) {
+          setIsLoadingAttendance(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Priority to live fetched data, falling back to session-cached auth record
   const student = profile || user?.studentRecord;
@@ -551,7 +578,20 @@ export function StudentDashboard() {
 
         <div className="student-corner-section__grid">
           {/* Card 1 — Attendance */}
-          <div className="student-corner-card" id="student-corner-card-attendance">
+          <div
+            className="student-corner-card student-corner-card--clickable"
+            id="student-corner-card-attendance"
+            role="button"
+            tabIndex={0}
+            onClick={() => navigate('/student/attendance')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                navigate('/student/attendance');
+              }
+            }}
+            aria-label={`${t('student.corner.attendance.title', 'Attendance')} - ${t('student.attendance.viewDetails', 'View attendance details')}`}
+          >
             <CardDotPattern />
             <div className="student-corner-card__content-row">
               <div className="student-corner-card__icon-container" aria-hidden="true">
@@ -567,9 +607,41 @@ export function StudentDashboard() {
                     'Track attendance and monthly summaries.'
                   )}
                 </p>
-                <div className="student-corner-card__badge-pill">
-                  <Clock size={13} className="student-corner-card__badge-icon" />
-                  <span>{t('student.corner.comingSoon', 'COMING SOON')}</span>
+
+                {/* 4 Attendance Statistics strictly: Total Classes, Present, Absent, % Attendance */}
+                <div className="student-corner-card__stats-grid">
+                  <div className="student-corner-card__stat-item">
+                    <span className="student-corner-card__stat-label">
+                      {t('student.attendance.totalClasses', 'Total Classes')}
+                    </span>
+                    <span className="student-corner-card__stat-value">
+                      {isLoadingAttendance ? '—' : (attendanceSummary?.totalClasses ?? 0)}
+                    </span>
+                  </div>
+                  <div className="student-corner-card__stat-item student-corner-card__stat-item--present">
+                    <span className="student-corner-card__stat-label">
+                      {t('student.attendance.present', 'Present')}
+                    </span>
+                    <span className="student-corner-card__stat-value">
+                      {isLoadingAttendance ? '—' : (attendanceSummary?.present ?? 0)}
+                    </span>
+                  </div>
+                  <div className="student-corner-card__stat-item student-corner-card__stat-item--absent">
+                    <span className="student-corner-card__stat-label">
+                      {t('student.attendance.absent', 'Absent')}
+                    </span>
+                    <span className="student-corner-card__stat-value">
+                      {isLoadingAttendance ? '—' : (attendanceSummary?.absent ?? 0)}
+                    </span>
+                  </div>
+                  <div className="student-corner-card__stat-item student-corner-card__stat-item--percent">
+                    <span className="student-corner-card__stat-label">
+                      {t('student.attendance.percentage', '% Attendance')}
+                    </span>
+                    <span className="student-corner-card__stat-value">
+                      {isLoadingAttendance ? '—' : `${attendanceSummary?.percentage ?? 0}%`}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>

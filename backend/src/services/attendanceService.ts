@@ -77,6 +77,22 @@ export interface SchoolAttendanceSummary {
   submittedClasses: number;
 }
 
+export interface StudentAttendanceSummary {
+  totalClasses: number;
+  present: number;
+  absent: number;
+  percentage: number;
+}
+
+export interface StudentAttendanceRecordItem {
+  id: string;
+  date: string;
+  dayOfWeek: string;
+  dayIndex: number;
+  status: 'present' | 'absent';
+  remarks?: string | null;
+}
+
 export class AttendanceService {
   /**
    * Resolves a class parameter (UUID or display name) to canonical database class record
@@ -605,6 +621,197 @@ export class AttendanceService {
       success: true,
       count: records.length,
       message: `Successfully saved ${records.length} attendance records for ${date}.`,
+    };
+  }
+
+  /**
+   * 5. Resolves a student's domain record from their authenticated profile user_id
+   */
+  static async resolveStudentIdFromUserId(userId: string): Promise<{ id: string; name: string } | null> {
+    if (!userId) return null;
+
+    if (!isSupabaseConfigured) {
+      throw new Error('[AttendanceService] Supabase database credentials are not configured in backend/.env.');
+    }
+
+    // Development fallback for 'dev-student' token
+    if (process.env.NODE_ENV !== 'production' && userId === 'dev-student') {
+      const { data: devStudent } = await supabase
+        .from('students')
+        .select('id, full_name')
+        .limit(1)
+        .maybeSingle();
+      if (devStudent) {
+        return { id: devStudent.id, name: devStudent.full_name };
+      }
+    }
+
+    // 1. Direct user_id lookup in public.students
+    const { data: student, error } = await supabase
+      .from('students')
+      .select('id, full_name')
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (!error && student) {
+      return { id: student.id, name: student.full_name };
+    }
+
+    // 2. Secondary fallback: check if userId directly matches students.id
+    const { data: byId } = await supabase
+      .from('students')
+      .select('id, full_name')
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (byId) {
+      return { id: byId.id, name: byId.full_name };
+    }
+
+    return null;
+  }
+
+  /**
+   * 6. Student Attendance Summary
+   *
+   * Invariants:
+   * - Total Classes = Total actual attendance records belonging to that student.
+   * - Present = Number of records with status 'present'.
+   * - Absent = Number of records with status 'absent'.
+   * - Percentage = (Present / (Present + Absent)) * 100.
+   * - If no attendance records exist, show 0% and handle empty state gracefully.
+   * - NEVER treat a missing attendance record as Absent.
+   * - NEVER calculate attendance using calendar days, school working days, or dates on which attendance was not submitted.
+   * - Only actual saved student attendance records contribute.
+   */
+  static async getStudentAttendanceSummary(studentId: string): Promise<StudentAttendanceSummary> {
+    if (!studentId) {
+      throw new Error('Student ID is required.');
+    }
+
+    if (!isSupabaseConfigured) {
+      throw new Error('[AttendanceService] Supabase database credentials are not configured in backend/.env.');
+    }
+
+    const { data: records, error } = await supabase
+      .from('student_attendance')
+      .select('status')
+      .eq('student_id', studentId);
+
+    if (error) {
+      console.error('[AttendanceService.getStudentAttendanceSummary] Supabase read failed:', error.message);
+      throw new Error(`Database error retrieving student attendance: ${error.message}`);
+    }
+
+    const list = records || [];
+    let present = 0;
+    let absent = 0;
+
+    for (const r of list) {
+      if (r.status === 'present') {
+        present += 1;
+      } else if (r.status === 'absent') {
+        absent += 1;
+      }
+    }
+
+    const totalClasses = present + absent;
+    const percentage = totalClasses > 0 ? Math.round((present / totalClasses) * 100) : 0;
+
+    return {
+      totalClasses,
+      present,
+      absent,
+      percentage,
+    };
+  }
+
+  /**
+   * 7. Detailed Student Attendance Records (Newest First)
+   *
+   * Optionally filtered by month (1-12) and year (e.g. 2026).
+   * Dates with no saved attendance records are never synthesized or marked absent.
+   */
+  static async getStudentAttendanceRecords(params: {
+    studentId: string;
+    month?: number;
+    year?: number;
+  }): Promise<{
+    summary: StudentAttendanceSummary;
+    records: StudentAttendanceRecordItem[];
+  }> {
+    const { studentId, month, year } = params;
+
+    if (!studentId) {
+      throw new Error('Student ID is required.');
+    }
+
+    if (!isSupabaseConfigured) {
+      throw new Error('[AttendanceService] Supabase database credentials are not configured in backend/.env.');
+    }
+
+    let query = supabase
+      .from('student_attendance')
+      .select('id, attendance_date, status, remarks')
+      .eq('student_id', studentId);
+
+    // Apply month/year filter if provided
+    if (year && month && month >= 1 && month <= 12) {
+      const monthStr = String(month).padStart(2, '0');
+      const startDate = `${year}-${monthStr}-01`;
+      const lastDay = new Date(year, month, 0).getDate();
+      const endDate = `${year}-${monthStr}-${String(lastDay).padStart(2, '0')}`;
+      query = query.gte('attendance_date', startDate).lte('attendance_date', endDate);
+    } else if (year && (!month || month < 1 || month > 12)) {
+      const startDate = `${year}-01-01`;
+      const endDate = `${year}-12-31`;
+      query = query.gte('attendance_date', startDate).lte('attendance_date', endDate);
+    }
+
+    const { data: rows, error } = await query.order('attendance_date', { ascending: false });
+
+    if (error) {
+      console.error('[AttendanceService.getStudentAttendanceRecords] Supabase read failed:', error.message);
+      throw new Error(`Database error retrieving student attendance records: ${error.message}`);
+    }
+
+    const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+    const rawRows = rows || [];
+    let present = 0;
+    let absent = 0;
+
+    const records: StudentAttendanceRecordItem[] = rawRows.map((r: any) => {
+      if (r.status === 'present') present += 1;
+      else if (r.status === 'absent') absent += 1;
+
+      const dateParts = r.attendance_date.split('-');
+      const y = parseInt(dateParts[0], 10);
+      const m = parseInt(dateParts[1], 10) - 1;
+      const d = parseInt(dateParts[2], 10);
+      const dayIndex = new Date(y, m, d).getDay();
+
+      return {
+        id: r.id,
+        date: r.attendance_date,
+        dayOfWeek: DAY_NAMES[dayIndex] || '',
+        dayIndex,
+        status: r.status as 'present' | 'absent',
+        remarks: r.remarks || null,
+      };
+    });
+
+    const totalClasses = present + absent;
+    const percentage = totalClasses > 0 ? Math.round((present / totalClasses) * 100) : 0;
+
+    return {
+      summary: {
+        totalClasses,
+        present,
+        absent,
+        percentage,
+      },
+      records,
     };
   }
 }

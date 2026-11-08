@@ -24,6 +24,7 @@ import { Teachers } from '../pages/student/Teachers';
 
 // Protected Student & Teacher Pages
 import { StudentDashboard } from '../pages/student/StudentDashboard';
+import { StudentAttendance } from '../pages/student/StudentAttendance';
 import { ChangePassword } from '../pages/student/ChangePassword';
 import { AdminPortal } from '../pages/admin/AdminPortal';
 import { ComplaintPage } from '../pages/public/Complaint/ComplaintPage';
@@ -82,6 +83,14 @@ const router = createBrowserRouter([
         element: (
           <ProtectedRoute allowedRoles={['student']}>
             <StudentDashboard />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/student/attendance',
+        element: (
+          <ProtectedRoute allowedRoles={['student']}>
+            <StudentAttendance />
           </ProtectedRoute>
         ),
       },

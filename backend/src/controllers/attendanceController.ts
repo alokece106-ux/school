@@ -145,4 +145,90 @@ export class AttendanceController {
       });
     }
   }
+
+  /**
+   * GET /api/student/attendance/summary
+   * Fetches overall attendance statistics for the currently authenticated student.
+   * Student identity is resolved strictly server-side from req.user.id.
+   */
+  static async getMyAttendanceSummary(req: AuthenticatedRequest, res: Response): Promise<void> {
+    try {
+      const userId = req.user?.id || req.profile?.user_id;
+      if (!userId) {
+        res.status(401).json({
+          success: false,
+          message: 'Unauthorized. Authenticated session token is required.',
+        });
+        return;
+      }
+
+      const student = await AttendanceService.resolveStudentIdFromUserId(userId);
+      if (!student) {
+        res.status(404).json({
+          success: false,
+          message: 'No student profile is currently linked to your account.',
+        });
+        return;
+      }
+
+      const summary = await AttendanceService.getStudentAttendanceSummary(student.id);
+      res.status(200).json({
+        success: true,
+        data: summary,
+      });
+    } catch (err: any) {
+      console.error('[AttendanceController.getMyAttendanceSummary]', err);
+      res.status(500).json({
+        success: false,
+        message: err?.message || 'Failed to retrieve attendance summary.',
+      });
+    }
+  }
+
+  /**
+   * GET /api/student/attendance/records?month=&year=
+   * Fetches date-wise attendance history for the currently authenticated student.
+   * Strictly order by date desc (newest first).
+   */
+  static async getMyAttendanceRecords(req: AuthenticatedRequest, res: Response): Promise<void> {
+    try {
+      const userId = req.user?.id || req.profile?.user_id;
+      if (!userId) {
+        res.status(401).json({
+          success: false,
+          message: 'Unauthorized. Authenticated session token is required.',
+        });
+        return;
+      }
+
+      const student = await AttendanceService.resolveStudentIdFromUserId(userId);
+      if (!student) {
+        res.status(404).json({
+          success: false,
+          message: 'No student profile is currently linked to your account.',
+        });
+        return;
+      }
+
+      const month = req.query.month ? parseInt(String(req.query.month), 10) : undefined;
+      const year = req.query.year ? parseInt(String(req.query.year), 10) : undefined;
+
+      const result = await AttendanceService.getStudentAttendanceRecords({
+        studentId: student.id,
+        month: isNaN(month as number) ? undefined : month,
+        year: isNaN(year as number) ? undefined : year,
+      });
+
+      res.status(200).json({
+        success: true,
+        data: result,
+      });
+    } catch (err: any) {
+      console.error('[AttendanceController.getMyAttendanceRecords]', err);
+      res.status(500).json({
+        success: false,
+        message: err?.message || 'Failed to retrieve attendance records.',
+      });
+    }
+  }
 }

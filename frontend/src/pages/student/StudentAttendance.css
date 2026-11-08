@@ -1,0 +1,919 @@
+/* ============================================
+   JPID PUBLIC SCHOOL — Student Attendance Page Styles
+   Deep Navy Blue, Warm Gold & Crisp Mobile-First Layout
+   ============================================ */
+
+.student-att-page {
+  padding-top: calc(var(--navbar-height) + var(--space-6));
+  padding-bottom: var(--space-16);
+  padding-inline: var(--space-6);
+  max-width: 900px;
+  margin-inline: auto;
+  min-height: 80vh;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+/* ============================================
+   1. Top Navigation & Back Button
+   ============================================ */
+
+.student-att-page__top-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.student-att-page__back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="dark"] .student-att-page__back-btn {
+  background: hsla(220, 45%, 15%, 0.7);
+  border-color: hsla(0, 0%, 100%, 0.12);
+  color: #ffffff;
+}
+
+.student-att-page__back-btn:hover {
+  background: hsla(42, 78%, 55%, 0.12);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  transform: translateX(-2px);
+}
+
+.student-att-page__back-icon {
+  flex-shrink: 0;
+  transition: transform var(--transition-fast);
+}
+
+.student-att-page__back-btn:hover .student-att-page__back-icon {
+  transform: translateX(-2px);
+}
+
+.student-att-page__class-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-full);
+  background: hsla(42, 78%, 55%, 0.12);
+  border: 1px solid hsla(42, 78%, 55%, 0.35);
+  color: var(--color-accent);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ============================================
+   2. Page Header
+   ============================================ */
+
+.student-att-page__header {
+  margin-bottom: var(--space-8);
+}
+
+.student-att-page__header-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  background: hsla(42, 78%, 55%, 0.14);
+  border: 1px solid hsla(42, 78%, 55%, 0.35);
+  color: var(--color-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-bottom: var(--space-2);
+}
+
+.student-att-page__badge-icon {
+  color: var(--color-accent);
+}
+
+.student-att-page__title {
+  font-family: var(--font-heading);
+  font-size: clamp(1.6rem, 3.2vw, 2.2rem);
+  font-weight: 800;
+  color: var(--color-text);
+  line-height: 1.2;
+  margin-bottom: 6px;
+  letter-spacing: -0.01em;
+}
+
+[data-theme="dark"] .student-att-page__title {
+  color: #ffffff;
+}
+
+.student-att-page__subtitle {
+  color: var(--color-text-secondary);
+  font-size: clamp(0.85rem, 1.4vw, 0.95rem);
+  line-height: 1.5;
+  margin: 0;
+  max-width: 640px;
+}
+
+/* ============================================
+   3. Top Summary Card (4 Stats: Total, Present, Absent, %)
+   ============================================ */
+
+.student-att-summary-card {
+  position: relative;
+  background: linear-gradient(135deg, hsl(222, 45%, 13%) 0%, hsl(222, 53%, 8%) 100%);
+  border: 1px solid hsla(220, 30%, 45%, 0.3);
+  border-radius: 20px;
+  padding: 24px;
+  color: #ffffff;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.28);
+  margin-bottom: var(--space-8);
+  overflow: hidden;
+}
+
+[data-theme="light"] .student-att-summary-card {
+  background: linear-gradient(135deg, hsl(222, 48%, 15%) 0%, hsl(222, 54%, 10%) 100%);
+  border-color: hsla(220, 30%, 50%, 0.3);
+}
+
+.student-att-summary-card__dots {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  color: var(--color-accent);
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+.student-att-summary-card__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+  position: relative;
+  z-index: 2;
+}
+
+.student-att-summary-card__icon-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: hsla(42, 78%, 55%, 0.15);
+  border: 1px solid hsla(42, 78%, 55%, 0.4);
+  color: var(--color-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.student-att-summary-card__title {
+  font-family: var(--font-heading);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0;
+  line-height: 1.25;
+}
+
+.student-att-summary-card__period {
+  font-size: 0.78rem;
+  color: hsla(220, 20%, 85%, 0.8);
+  display: inline-block;
+  margin-top: 2px;
+}
+
+/* 4-Stat Responsive Grid */
+.student-att-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-3);
+  position: relative;
+  z-index: 2;
+}
+
+.student-att-stat-box {
+  background: hsla(220, 50%, 7%, 0.65);
+  border: 1px solid hsla(220, 30%, 65%, 0.2);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform var(--transition-fast), border-color var(--transition-fast);
+}
+
+.student-att-stat-box:hover {
+  transform: translateY(-2px);
+  border-color: hsla(220, 30%, 65%, 0.4);
+}
+
+.student-att-stat-box__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.student-att-stat-box__label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: hsla(220, 20%, 85%, 0.8);
+  line-height: 1.2;
+}
+
+.student-att-stat-box__icon {
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.student-att-stat-box__value {
+  font-family: var(--font-heading);
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1;
+}
+
+/* Variant Accents */
+.student-att-stat-box--total .student-att-stat-box__icon {
+  color: #93c5fd;
+}
+.student-att-stat-box--total .student-att-stat-box__value {
+  color: #ffffff;
+}
+
+.student-att-stat-box--present {
+  border-color: hsla(152, 65%, 45%, 0.35);
+  background: linear-gradient(135deg, hsla(164, 82%, 12%, 0.5) 0%, hsla(220, 50%, 7%, 0.65) 100%);
+}
+.student-att-stat-box--present .student-att-stat-box__icon,
+.student-att-stat-box--present .student-att-stat-box__value {
+  color: #34d399;
+}
+
+.student-att-stat-box--absent {
+  border-color: hsla(0, 72%, 55%, 0.3);
+  background: linear-gradient(135deg, hsla(0, 65%, 15%, 0.45) 0%, hsla(220, 50%, 7%, 0.65) 100%);
+}
+.student-att-stat-box--absent .student-att-stat-box__icon,
+.student-att-stat-box--absent .student-att-stat-box__value {
+  color: #f87171;
+}
+
+.student-att-stat-box--percent {
+  border-color: hsla(42, 78%, 55%, 0.35);
+  background: linear-gradient(135deg, hsla(42, 78%, 20%, 0.35) 0%, hsla(220, 50%, 7%, 0.65) 100%);
+}
+.student-att-stat-box--percent .student-att-stat-box__icon,
+.student-att-stat-box--percent .student-att-stat-box__value {
+  color: #fbbf24;
+}
+
+/* ============================================
+   4. Filter Section (Compact Month & Year)
+   ============================================ */
+
+.student-att-filter-section {
+  margin-bottom: var(--space-6);
+}
+
+.student-att-filter-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 12px 18px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  flex-wrap: wrap;
+}
+
+[data-theme="dark"] .student-att-filter-container {
+  background: hsla(220, 45%, 14%, 0.65);
+  border-color: hsla(0, 0%, 100%, 0.1);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+.student-att-filter-label-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.student-att-filter-icon {
+  color: var(--color-accent);
+  flex-shrink: 0;
+}
+
+.student-att-filter-heading {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.student-att-filter-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.student-att-select-wrapper {
+  position: relative;
+}
+
+.student-att-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 6px 30px 6px 12px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23d97706' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+
+[data-theme="dark"] .student-att-select {
+  background-color: hsla(220, 45%, 11%, 0.9);
+  border-color: hsla(0, 0%, 100%, 0.15);
+  color: #ffffff;
+}
+
+.student-att-select:hover {
+  border-color: var(--color-accent);
+}
+
+.student-att-select:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.student-att-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  background: hsla(42, 78%, 55%, 0.12);
+  border: 1px solid hsla(42, 78%, 55%, 0.35);
+  color: var(--color-accent);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.student-att-reset-btn:hover {
+  background: var(--color-accent);
+  color: #0f172a;
+}
+
+/* ============================================
+   5. Date-wise Attendance Records List
+   ============================================ */
+
+.student-att-history-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.student-att-history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-inline: 4px;
+}
+
+.student-att-history-title {
+  font-family: var(--font-heading);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.student-att-history-count {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-accent);
+  background: hsla(42, 78%, 55%, 0.12);
+  border: 1px solid hsla(42, 78%, 55%, 0.25);
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+}
+
+/* Records List Container */
+.student-att-records-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Single Record Card */
+.student-att-record-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 14px 18px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+[data-theme="dark"] .student-att-record-card {
+  background: hsla(220, 45%, 14%, 0.6);
+  border-color: hsla(0, 0%, 100%, 0.08);
+}
+
+.student-att-record-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="dark"] .student-att-record-card:hover {
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+}
+
+.student-att-record-card--present:hover {
+  border-color: hsla(152, 65%, 45%, 0.5);
+}
+
+.student-att-record-card--absent:hover {
+  border-color: hsla(0, 72%, 55%, 0.45);
+}
+
+.student-att-record-card__left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  flex: 1;
+}
+
+.student-att-record-card__indicator {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.student-att-record-card__indicator--present {
+  background: hsla(152, 65%, 45%, 0.15);
+  border: 1px solid hsla(152, 65%, 45%, 0.35);
+  color: #10b981;
+}
+
+.student-att-record-card__indicator--absent {
+  background: hsla(0, 72%, 55%, 0.15);
+  border: 1px solid hsla(0, 72%, 55%, 0.35);
+  color: #ef4444;
+}
+
+.student-att-record-card__date-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.student-att-record-card__date {
+  font-family: var(--font-heading);
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--color-text);
+  line-height: 1.25;
+}
+
+.student-att-record-card__day {
+  font-size: 0.76rem;
+  color: var(--color-text-secondary);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.student-att-record-card__right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* Status Badges */
+.student-att-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.student-att-status-badge--present {
+  background: hsla(152, 65%, 45%, 0.15);
+  border: 1px solid hsla(152, 65%, 45%, 0.4);
+  color: #10b981;
+}
+
+[data-theme="dark"] .student-att-status-badge--present {
+  background: hsla(152, 65%, 45%, 0.2);
+  color: #34d399;
+}
+
+.student-att-status-badge--absent {
+  background: hsla(0, 72%, 55%, 0.15);
+  border: 1px solid hsla(0, 72%, 55%, 0.4);
+  color: #ef4444;
+}
+
+[data-theme="dark"] .student-att-status-badge--absent {
+  background: hsla(0, 72%, 55%, 0.2);
+  color: #f87171;
+}
+
+.student-att-status-badge__icon {
+  flex-shrink: 0;
+}
+
+/* Remarks Badge/Text */
+.student-att-record-card__remarks {
+  font-size: 0.72rem;
+  font-style: italic;
+  color: var(--color-text-secondary);
+  background: var(--color-surface-alt);
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ============================================
+   6. Loading, Error & Empty States
+   ============================================ */
+
+.student-att-loading-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-xl);
+  color: var(--color-text-secondary);
+  gap: var(--space-3);
+  font-size: 0.9rem;
+}
+
+.student-att-spin {
+  animation: spin 1s linear infinite;
+  color: var(--color-accent);
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.student-att-error-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 16px 20px;
+  background: hsla(0, 72%, 55%, 0.1);
+  border: 1px solid hsla(0, 72%, 55%, 0.35);
+  border-radius: var(--radius-lg);
+  color: #ef4444;
+}
+
+.student-att-error-icon {
+  flex-shrink: 0;
+}
+
+.student-att-error-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.student-att-error-title {
+  font-weight: 700;
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.student-att-error-desc {
+  font-size: 0.8rem;
+  margin: 2px 0 0 0;
+  color: var(--color-text-secondary);
+}
+
+.student-att-retry-btn {
+  padding: 6px 14px;
+  border-radius: var(--radius-full);
+  background: #ef4444;
+  color: #ffffff;
+  border: none;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.student-att-empty-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 48px 24px;
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-xl);
+}
+
+[data-theme="dark"] .student-att-empty-card {
+  background: hsla(220, 45%, 13%, 0.5);
+  border-color: hsla(0, 0%, 100%, 0.12);
+}
+
+.student-att-empty-icon-box {
+  width: 60px;
+  height: 60px;
+  border-radius: 18px;
+  background: hsla(42, 78%, 55%, 0.12);
+  border: 1px solid hsla(42, 78%, 55%, 0.3);
+  color: var(--color-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--space-4);
+}
+
+.student-att-empty-title {
+  font-family: var(--font-heading);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 0 0 6px 0;
+}
+
+.student-att-empty-subtitle {
+  font-size: 0.86rem;
+  color: var(--color-text-secondary);
+  max-width: 420px;
+  margin: 0 0 16px 0;
+  line-height: 1.45;
+}
+
+.student-att-empty-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 18px;
+  border-radius: var(--radius-full);
+  background: hsla(42, 78%, 55%, 0.15);
+  border: 1px solid var(--color-accent);
+  color: var(--color-accent);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.student-att-empty-reset-btn:hover {
+  background: var(--color-accent);
+  color: #0f172a;
+}
+
+/* ============================================
+   7. Mobile Responsiveness Breakpoints
+   ============================================ */
+
+/* Tablet & Smaller Screens (<= 768px) */
+@media (max-width: 768px) {
+  .student-att-page {
+    padding-top: calc(var(--navbar-height) + var(--space-4));
+    padding-inline: var(--space-4);
+  }
+
+  .student-att-summary-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-3);
+  }
+
+  .student-att-summary-card {
+    padding: 18px 20px;
+  }
+}
+
+/* Mobile Screens (<= 540px) */
+@media (max-width: 540px) {
+  .student-att-page {
+    padding-inline: 12px;
+  }
+
+  .student-att-page__top-nav {
+    margin-bottom: var(--space-4);
+  }
+
+  .student-att-page__back-btn {
+    padding: 6px 12px;
+    font-size: 0.78rem;
+  }
+
+  .student-att-page__title {
+    font-size: 1.45rem;
+  }
+
+  .student-att-summary-card {
+    padding: 16px 14px;
+    border-radius: 16px;
+  }
+
+  .student-att-summary-card__header {
+    margin-bottom: 14px;
+  }
+
+  .student-att-summary-card__icon-box {
+    width: 38px;
+    height: 38px;
+  }
+
+  .student-att-summary-card__title {
+    font-size: 1.05rem;
+  }
+
+  .student-att-summary-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .student-att-stat-box {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+
+  .student-att-stat-box__label {
+    font-size: 0.62rem;
+  }
+
+  .student-att-stat-box__value {
+    font-size: 1.35rem;
+  }
+
+  .student-att-filter-container {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  .student-att-filter-controls {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 6px;
+  }
+
+  .student-att-select {
+    width: 100%;
+    padding: 6px 24px 6px 8px;
+    font-size: 0.78rem;
+  }
+
+  .student-att-record-card {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .student-att-record-card__indicator {
+    width: 32px;
+    height: 32px;
+  }
+
+  .student-att-record-card__date {
+    font-size: 0.88rem;
+  }
+
+  .student-att-record-card__day {
+    font-size: 0.72rem;
+  }
+
+  .student-att-status-badge {
+    padding: 3px 9px;
+    font-size: 0.7rem;
+    gap: 4px;
+  }
+
+  .student-att-record-card__remarks {
+    display: none; /* Hide overflow remarks on small mobile */
+  }
+}
+
+/* Extra Small Mobile Screens (<= 390px, down to 320px) */
+@media (max-width: 390px) {
+  .student-att-page {
+    padding-inline: 8px;
+  }
+
+  .student-att-summary-card {
+    padding: 14px 10px;
+  }
+
+  .student-att-summary-grid {
+    gap: 6px;
+  }
+
+  .student-att-stat-box {
+    padding: 8px 10px;
+  }
+
+  .student-att-stat-box__label {
+    font-size: 0.58rem;
+  }
+
+  .student-att-stat-box__value {
+    font-size: 1.2rem;
+  }
+
+  .student-att-filter-controls {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .student-att-reset-btn {
+    grid-column: span 2;
+    justify-content: center;
+  }
+
+  .student-att-record-card {
+    padding: 10px 10px;
+  }
+
+  .student-att-record-card__left {
+    gap: 10px;
+  }
+
+  .student-att-record-card__indicator {
+    width: 28px;
+    height: 28px;
+  }
+
+  .student-att-record-card__date {
+    font-size: 0.84rem;
+  }
+
+  .student-att-record-card__day {
+    font-size: 0.68rem;
+  }
+
+  .student-att-status-badge {
+    padding: 2px 7px;
+    font-size: 0.66rem;
+  }
+}
+
