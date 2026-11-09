@@ -114,11 +114,11 @@ const router = createBrowserRouter([
       // Simple 3-section navbar navigation: Mark Attendance, Salary Dashboard, My Profile
       {
         path: '/teacher',
-        element: <Navigate to="/teacher/attendance" replace />,
+        element: <Navigate to="/teacher/profile" replace />,
       },
       {
         path: '/teacher/dashboard',
-        element: <Navigate to="/teacher/attendance" replace />,
+        element: <Navigate to="/teacher/profile" replace />,
       },
       {
         path: '/teacher/attendance',

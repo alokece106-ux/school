@@ -118,19 +118,27 @@ export function LoginModal() {
         closeLoginModal();
         const authoritativeRole = result.user.role;
 
-        // Navigate to password change if required, otherwise intended or role dashboard
-        if (result.mustChangePassword) {
-          if (authoritativeRole === 'teacher') {
-            navigate('/teacher/change-password');
+        // Post-login redirect logic:
+        // Requirement: Teacher lands directly on My Profile page (/teacher/profile),
+        // without being automatically redirected to Change Password.
+        if (authoritativeRole === 'teacher') {
+          if (
+            intendedPath &&
+            intendedPath !== '/teacher/change-password' &&
+            intendedPath !== '/login' &&
+            intendedPath !== '/teacher' &&
+            intendedPath !== '/teacher/dashboard'
+          ) {
+            navigate(intendedPath);
           } else {
-            navigate('/student/change-password');
+            navigate('/teacher/profile');
           }
+        } else if (result.mustChangePassword) {
+          navigate('/student/change-password');
         } else if (intendedPath) {
           navigate(intendedPath);
         } else if (authoritativeRole === 'admin') {
           navigate('/admin/teachers');
-        } else if (authoritativeRole === 'teacher') {
-          navigate('/teacher/attendance');
         } else {
           // Requirement 3: Keep the student on the existing public website homepage
           navigate('/');
