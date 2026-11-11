@@ -182,6 +182,7 @@ export function StudentAccountManagement() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<'add' | 'edit'>('add');
   const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
+  const [originalDateOfBirth, setOriginalDateOfBirth] = useState<string>('');
   const [formSubmitting, setFormSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
@@ -338,11 +339,13 @@ export function StudentAccountManagement() {
       const currentClassId = currentEnrollment?.classes?.id || '';
       const currentSectionId = currentEnrollment?.sections?.id || '';
 
+      const existingDob = s.date_of_birth ? s.date_of_birth.split('T')[0] : '';
       setModalMode('edit');
       setEditingStudentId(s.id);
+      setOriginalDateOfBirth(existingDob);
       setFormData({
         fullName: s.full_name || '',
-        dateOfBirth: s.date_of_birth ? s.date_of_birth.split('T')[0] : '',
+        dateOfBirth: existingDob,
         gender: (s.gender as any) || 'Male',
         religion: s.religion || '',
         caste: s.caste || '',
@@ -386,15 +389,19 @@ export function StudentAccountManagement() {
       setFormError('Student Full Name is required.');
       return;
     }
-    if (!formData.dateOfBirth) {
-      setFormError('Date of Birth is required.');
-      return;
+    const dobTrimmed = formData.dateOfBirth.trim();
+    if (dobTrimmed) {
+      const todayIST = new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().split('T')[0];
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dobTrimmed) || dobTrimmed > todayIST) {
+        setFormError('Please enter a valid Date of Birth (not in the future).');
+        return;
+      }
     }
     if (!formData.gender) {
       setFormError('Gender is required.');
       return;
     }
-    if (!formData.religion.trim()) {
+    if (modalMode === 'add' && !formData.religion.trim()) {
       setFormError('Religion is required.');
       return;
     }
@@ -406,8 +413,14 @@ export function StudentAccountManagement() {
       setFormError('Section selection is required.');
       return;
     }
-    const parsedRoll = parseInt(formData.rollNumber, 10);
-    if (isNaN(parsedRoll) || parsedRoll <= 0) {
+    let parsedRoll: number | undefined;
+    if (formData.rollNumber.trim() !== '') {
+      parsedRoll = parseInt(formData.rollNumber, 10);
+      if (isNaN(parsedRoll) || parsedRoll <= 0) {
+        setFormError('A valid positive roll number is required.');
+        return;
+      }
+    } else if (modalMode === 'add') {
       setFormError('A valid positive roll number is required.');
       return;
     }
@@ -431,13 +444,13 @@ export function StudentAccountManagement() {
       if (modalMode === 'add') {
         const payload = {
           fullName: formData.fullName.trim(),
-          dateOfBirth: formData.dateOfBirth,
+          dateOfBirth: dobTrimmed || null,
           gender: formData.gender,
           religion: formData.religion.trim(),
           caste: formData.caste.trim() || undefined,
           classId: formData.classId,
           sectionId: formData.sectionId,
-          rollNumber: parsedRoll,
+          rollNumber: parsedRoll!,
           fatherGuardianName: formData.fatherGuardianName.trim(),
           contactPhone: cleanPhone,
           address: formData.address.trim(),
@@ -454,11 +467,10 @@ export function StudentAccountManagement() {
           fetchStudents();
         }, 1200);
       } else if (modalMode === 'edit' && editingStudentId) {
-        const payload = {
+        const payload: Record<string, any> = {
           fullName: formData.fullName.trim(),
-          dateOfBirth: formData.dateOfBirth,
           gender: formData.gender,
-          religion: formData.religion.trim(),
+          religion: formData.religion.trim() || undefined,
           caste: formData.caste.trim() || undefined,
           classId: formData.classId,
           sectionId: formData.sectionId,
@@ -467,6 +479,9 @@ export function StudentAccountManagement() {
           contactPhone: cleanPhone,
           address: formData.address.trim(),
         };
+        if (dobTrimmed !== originalDateOfBirth) {
+          payload.dateOfBirth = dobTrimmed || null;
+        }
 
         const result = await apiPut(`/admin/students/${editingStudentId}`, payload);
         if (!result.success) {
@@ -1055,15 +1070,21 @@ export function StudentAccountManagement() {
                 <div className="sam-form-row sam-form-row--3col">
                   <div className="sam-form-group">
                     <label htmlFor="student-dob">
-                      Date of Birth <span className="sam-req">*</span>
+                      Date of Birth <span className="sam-opt">(Optional)</span>
                     </label>
                     <input
                       id="student-dob"
                       type="date"
-                      required
+                      max={new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().split('T')[0]}
+                      placeholder="Not provided"
                       value={formData.dateOfBirth}
                       onChange={(e) => setFormData({ ...formData, dateOfBirth: e.target.value })}
                     />
+                    {!formData.dateOfBirth && (
+                      <span className="sam-field-hint">
+                        Not provided — leave empty if unavailable.
+                      </span>
+                    )}
                   </div>
 
                   <div className="sam-form-group">
@@ -1084,13 +1105,22 @@ export function StudentAccountManagement() {
 
                   <div className="sam-form-group">
                     <label htmlFor="student-religion">
-                      Religion <span className="sam-req">*</span>
+                      Religion{' '}
+                      {modalMode === 'add' ? (
+                        <span className="sam-req">*</span>
+                      ) : (
+                        <span className="sam-opt">(Optional)</span>
+                      )}
                     </label>
                     <input
                       id="student-religion"
                       type="text"
-                      required
-                      placeholder="e.g. Hindu / Muslim / Sikh"
+                      required={modalMode === 'add'}
+                      placeholder={
+                        modalMode === 'edit' && !formData.religion
+                          ? 'Not provided'
+                          : 'e.g. Hindu / Muslim / Sikh'
+                      }
                       value={formData.religion}
                       onChange={(e) => setFormData({ ...formData, religion: e.target.value })}
                     />
@@ -1161,14 +1191,19 @@ export function StudentAccountManagement() {
 
                   <div className="sam-form-group">
                     <label htmlFor="student-roll">
-                      Roll Number <span className="sam-req">*</span>
+                      Roll Number{' '}
+                      {modalMode === 'add' ? (
+                        <span className="sam-req">*</span>
+                      ) : (
+                        <span className="sam-opt">(Optional if unassigned)</span>
+                      )}
                     </label>
                     <input
                       id="student-roll"
                       type="number"
-                      required
+                      required={modalMode === 'add'}
                       min={1}
-                      placeholder="e.g. 1"
+                      placeholder={modalMode === 'edit' && !formData.rollNumber ? 'Not assigned' : 'e.g. 1'}
                       value={formData.rollNumber}
                       onChange={(e) => setFormData({ ...formData, rollNumber: e.target.value })}
                     />

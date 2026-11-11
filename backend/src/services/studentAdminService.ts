@@ -30,9 +30,61 @@ export interface StudentDirectoryStats {
   noMobile: number;
 }
 
+/**
+ * Validates and normalizes an optional date string (e.g. Date of Birth).
+ * - `undefined` -> `undefined` (field omitted; callers should preserve existing DB value on update)
+ * - `null` or `""` -> `null` (explicitly absent / cleared)
+ * - non-empty string -> validated `YYYY-MM-DD` calendar date not in the future
+ */
+export function normalizeOptionalDate(
+  val: unknown
+): { valid: true; value: string | null | undefined } | { valid: false; error: string } {
+  if (val === undefined) {
+    return { valid: true, value: undefined };
+  }
+  if (val === null) {
+    return { valid: true, value: null };
+  }
+  if (typeof val !== 'string') {
+    return { valid: false, error: 'Date of birth must be a valid date string (YYYY-MM-DD).' };
+  }
+
+  const trimmed = val.trim();
+  if (!trimmed) {
+    return { valid: true, value: null };
+  }
+
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/.exec(trimmed);
+  if (!isoMatch) {
+    return { valid: false, error: 'Date of birth must be a valid date in YYYY-MM-DD format.' };
+  }
+
+  const year = Number(isoMatch[1]);
+  const month = Number(isoMatch[2]);
+  const day = Number(isoMatch[3]);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+
+  if (
+    Number.isNaN(parsed.getTime()) ||
+    parsed.getUTCFullYear() !== year ||
+    parsed.getUTCMonth() !== month - 1 ||
+    parsed.getUTCDate() !== day
+  ) {
+    return { valid: false, error: 'Date of birth is not a valid calendar date.' };
+  }
+
+  const normalized = `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+  const todayIST = new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().split('T')[0];
+  if (normalized > todayIST) {
+    return { valid: false, error: 'Date of birth cannot be in the future.' };
+  }
+
+  return { valid: true, value: normalized };
+}
+
 export interface CreateStudentInput {
   fullName: string;
-  dateOfBirth: string;
+  dateOfBirth?: string | null;
   gender: 'Male' | 'Female' | 'Other';
   religion: string;
   caste?: string;
@@ -47,9 +99,9 @@ export interface CreateStudentInput {
 
 export interface UpdateStudentInput {
   fullName?: string;
-  dateOfBirth?: string;
+  dateOfBirth?: string | null;
   gender?: 'Male' | 'Female' | 'Other';
-  religion?: string;
+  religion?: string | null;
   caste?: string;
   classId?: string;
   sectionId?: string;
@@ -57,7 +109,7 @@ export interface UpdateStudentInput {
   fatherGuardianName?: string;
   motherName?: string;
   contactPhone?: string;
-  address?: string;
+  address?: string | null;
   isActive?: boolean;
 }
 
@@ -500,8 +552,9 @@ export class StudentAdminService {
     if (!fullName || !fullName.trim()) {
       return { success: false, error: 'Student full name is required.' };
     }
-    if (!dateOfBirth) {
-      return { success: false, error: 'Date of birth is required.' };
+    const dobCheck = normalizeOptionalDate(dateOfBirth);
+    if (!dobCheck.valid) {
+      return { success: false, error: dobCheck.error };
     }
     if (!gender || !['Male', 'Female', 'Other'].includes(gender)) {
       return { success: false, error: 'Valid gender (Male, Female, or Other) is required.' };
@@ -670,7 +723,7 @@ export class StudentAdminService {
           admission_number: admissionNumber,
           admission_id: admissionNumber,
           full_name: fullName.trim(),
-          date_of_birth: dateOfBirth,
+          date_of_birth: dobCheck.value ?? null,
           gender: gender,
           religion: religion.trim(),
           caste: caste ? caste.trim() : null,
@@ -824,17 +877,26 @@ export class StudentAdminService {
         updated_at: new Date().toISOString(),
       };
 
+      const dobCheck = normalizeOptionalDate(updates.dateOfBirth);
+      if (!dobCheck.valid) {
+        return { success: false, error: dobCheck.error };
+      }
+
       if (updates.fullName !== undefined) payload.full_name = updates.fullName.trim();
-      if (updates.dateOfBirth !== undefined) payload.date_of_birth = updates.dateOfBirth;
+      if (dobCheck.value !== undefined) payload.date_of_birth = dobCheck.value;
       if (updates.gender !== undefined) payload.gender = updates.gender;
-      if (updates.religion !== undefined) payload.religion = updates.religion.trim();
+      if (updates.religion !== undefined) {
+        payload.religion = updates.religion && updates.religion.trim() ? updates.religion.trim() : null;
+      }
       if (updates.caste !== undefined) payload.caste = updates.caste ? updates.caste.trim() : null;
       if (updates.fatherGuardianName !== undefined) payload.father_guardian_name = updates.fatherGuardianName.trim();
       if (updates.motherName !== undefined) payload.mother_name = updates.motherName.trim();
       if (updates.contactPhone !== undefined) {
         payload.contact_phone = updates.contactPhone.replace(/\D/g, '');
       }
-      if (updates.address !== undefined) payload.address = updates.address.trim();
+      if (updates.address !== undefined) {
+        payload.address = updates.address && updates.address.trim() ? updates.address.trim() : null;
+      }
       if (updates.isActive !== undefined) payload.is_active = updates.isActive;
 
       // Note: admission_number and admission_id are NOT in payload (strictly immutable)

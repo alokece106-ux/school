@@ -7,7 +7,7 @@
 
 import type { Response } from 'express';
 import type { AuthenticatedRequest } from '../middleware/adminAuthMiddleware.js';
-import { StudentAdminService } from '../services/studentAdminService.js';
+import { StudentAdminService, normalizeOptionalDate } from '../services/studentAdminService.js';
 
 export class StudentAdminController {
   /**
@@ -119,10 +119,9 @@ export class StudentAdminController {
         dateOfAdmission,
       } = req.body || {};
 
-      // Required fields validation
+      // Required fields validation (Date of Birth is optional)
       if (
         !fullName ||
-        !dateOfBirth ||
         !gender ||
         !religion ||
         !classId ||
@@ -135,7 +134,16 @@ export class StudentAdminController {
       ) {
         res.status(400).json({
           success: false,
-          message: 'All required fields (Full Name, Date of Birth, Gender, Religion, Class, Section, Roll Number, Guardian Name, Mobile Number, Full Address) must be filled.',
+          message: 'All required fields (Full Name, Gender, Religion, Class, Section, Roll Number, Guardian Name, Mobile Number, Full Address) must be filled.',
+        });
+        return;
+      }
+
+      const dobCheck = normalizeOptionalDate(dateOfBirth);
+      if (!dobCheck.valid) {
+        res.status(400).json({
+          success: false,
+          message: dobCheck.error,
         });
         return;
       }
@@ -160,7 +168,7 @@ export class StudentAdminController {
 
       const result = await StudentAdminService.createStudent({
         fullName: String(fullName),
-        dateOfBirth: String(dateOfBirth),
+        dateOfBirth: dobCheck.value ?? null,
         gender: gender,
         religion: String(religion),
         caste: caste ? String(caste) : undefined,
@@ -237,18 +245,31 @@ export class StudentAdminController {
         }
       }
 
+      const dobCheck = normalizeOptionalDate(dateOfBirth);
+      if (!dobCheck.valid) {
+        res.status(400).json({
+          success: false,
+          message: dobCheck.error,
+        });
+        return;
+      }
+
       const result = await StudentAdminService.updateStudent(id, {
         fullName: fullName ? String(fullName) : undefined,
-        dateOfBirth: dateOfBirth ? String(dateOfBirth) : undefined,
+        dateOfBirth: dobCheck.value,
         gender: gender,
-        religion: religion ? String(religion) : undefined,
+        religion: religion !== undefined
+          ? (religion === null || String(religion).trim() === '' ? null : String(religion).trim())
+          : undefined,
         caste: caste !== undefined ? String(caste) : undefined,
         classId: classId ? String(classId) : undefined,
         sectionId: sectionId ? String(sectionId) : undefined,
         rollNumber: parsedRoll,
         fatherGuardianName: fatherGuardianName ? String(fatherGuardianName) : undefined,
         contactPhone: cleanPhone,
-        address: address ? String(address) : undefined,
+        address: address !== undefined
+          ? (address === null || String(address).trim() === '' ? null : String(address).trim())
+          : undefined,
         isActive: typeof isActive === 'boolean' ? isActive : undefined,
       });
 
