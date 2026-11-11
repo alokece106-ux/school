@@ -29,8 +29,31 @@ export class StudentAdminController {
   }
 
   /**
+   * Parses single or repeated query parameters into trimmed non-empty strings.
+   * Commas are only split for simple tokens (e.g. gender/classId), never for free-text addresses.
+   */
+  private static parseMultiQueryParam(raw: unknown, splitCommas: boolean): string[] {
+    if (raw === undefined || raw === null) return [];
+    const items = Array.isArray(raw) ? raw : [raw];
+    const result: string[] = [];
+    for (const item of items) {
+      if (typeof item !== 'string') continue;
+      if (splitCommas) {
+        for (const part of item.split(',')) {
+          const trimmed = part.trim();
+          if (trimmed) result.push(trimmed);
+        }
+      } else {
+        const trimmed = item.trim();
+        if (trimmed) result.push(trimmed);
+      }
+    }
+    return result;
+  }
+
+  /**
    * GET /api/admin/students
-   * Lists students with pagination, search, and active filtering.
+   * Lists students with pagination, search, status, and multi-facet filtering.
    */
   static async list(req: AuthenticatedRequest, res: Response): Promise<void> {
     try {
@@ -45,12 +68,33 @@ export class StudentAdminController {
           ? false
           : undefined;
 
+      const genders = [
+        ...StudentAdminController.parseMultiQueryParam(req.query.gender, true),
+        ...StudentAdminController.parseMultiQueryParam(req.query.genders, true),
+      ];
+      const addresses = [
+        ...StudentAdminController.parseMultiQueryParam(req.query.address, false),
+        ...StudentAdminController.parseMultiQueryParam(req.query.addresses, false),
+      ];
+      const classIds = [
+        ...StudentAdminController.parseMultiQueryParam(req.query.classId, true),
+        ...StudentAdminController.parseMultiQueryParam(req.query.classIds, true),
+      ];
+      const classNames = [
+        ...StudentAdminController.parseMultiQueryParam(req.query.class, true),
+        ...StudentAdminController.parseMultiQueryParam(req.query.className, true),
+      ];
+
       const result = await StudentAdminService.listStudents({
         page,
         limit,
         search,
         isActive,
         accountStatus,
+        genders,
+        addresses,
+        classIds,
+        classNames,
       });
 
       if (!result.success) {
@@ -63,6 +107,7 @@ export class StudentAdminController {
         data: result.data,
         pagination: result.pagination,
         stats: result.stats,
+        filterOptions: result.filterOptions,
       });
     } catch (err: any) {
       console.error('Error in StudentAdminController.list:', err);

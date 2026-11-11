@@ -20,6 +20,9 @@ import {
   AlertTriangle,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  SlidersHorizontal,
+  RotateCcw,
   Zap,
   Edit2,
   X,
@@ -40,6 +43,24 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
 
 type AccountStatus = 'no_account' | 'active' | 'inactive' | 'no_mobile';
 
+interface FilterFacetOption {
+  value: string;
+  label: string;
+  count: number;
+}
+
+interface ClassFilterOption {
+  id: string;
+  name: string;
+  count: number;
+}
+
+interface StudentFilterOptions {
+  genders: FilterFacetOption[];
+  addresses: FilterFacetOption[];
+  classes: ClassFilterOption[];
+}
+
 interface StudentAccountRow {
   id: string;
   admissionNumber: string;
@@ -47,6 +68,7 @@ interface StudentAccountRow {
   contactPhone: string | null;
   className: string;
   section: string;
+  gender: string | null;
   userId: string | null;
   isActive: boolean | null;
   address: string | null;
@@ -104,9 +126,22 @@ function computeAdmissionNumberPreview(fullName: string, mobile: string): string
   return `${prefix}${suffix}`;
 }
 
+function formatClassOptionLabel(className: string): string {
+  const clean = (className || '').trim();
+  if (!clean) return 'Unknown';
+  return /^\d/.test(clean) ? `Class ${clean}` : clean;
+}
+
 // ---- API helpers ----
 
-async function apiGet(path: string): Promise<{ success: boolean; data?: any; pagination?: any; stats?: any; message?: string }> {
+async function apiGet(path: string): Promise<{
+  success: boolean;
+  data?: any;
+  pagination?: any;
+  stats?: any;
+  filterOptions?: StudentFilterOptions;
+  message?: string;
+}> {
   const res = await authenticatedFetch(`${API_BASE_URL}${path}`, { method: 'GET' });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -163,6 +198,24 @@ export function StudentAccountManagement() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'no_account' | 'active' | 'inactive' | 'no_mobile'>('all');
+
+  // ---- Advanced E-Commerce Facet Filters ----
+  const [filterOptions, setFilterOptions] = useState<StudentFilterOptions>({
+    genders: [
+      { value: 'Male', label: 'Male', count: 0 },
+      { value: 'Female', label: 'Female', count: 0 },
+      { value: 'Other', label: 'Other', count: 0 },
+    ],
+    addresses: [],
+    classes: [],
+  });
+  const [selectedGenders, setSelectedGenders] = useState<string[]>([]);
+  const [selectedAddresses, setSelectedAddresses] = useState<string[]>([]);
+  const [selectedClassIds, setSelectedClassIds] = useState<string[]>([]);
+  const [openFacet, setOpenFacet] = useState<'gender' | 'address' | 'class' | null>(null);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [addressFilterQuery, setAddressFilterQuery] = useState('');
+  const filterPanelRef = useRef<HTMLDivElement | null>(null);
 
   const [busyId, setBusyId] = useState<string | null>(null);
   const [bulkRunning, setBulkRunning] = useState(false);
@@ -239,6 +292,10 @@ export function StudentAccountManagement() {
         params.set('accountStatus', statusFilter);
       }
 
+      selectedGenders.forEach((g) => params.append('gender', g));
+      selectedAddresses.forEach((addr) => params.append('address', addr));
+      selectedClassIds.forEach((cid) => params.append('classId', cid));
+
       const result = await apiGet(`/admin/students?${params.toString()}`);
 
       if (!result.success) {
@@ -259,6 +316,7 @@ export function StudentAccountManagement() {
           contactPhone: s.contact_phone || null,
           className: currentEnrollment?.classes?.name ?? '—',
           section: currentEnrollment?.sections?.name ?? '—',
+          gender: s.gender ? String(s.gender) : null,
           userId: s.user_id || null,
           isActive: s.is_active,
           address: s.address && String(s.address).trim() ? String(s.address).trim() : null,
@@ -267,6 +325,10 @@ export function StudentAccountManagement() {
 
       setStudents(rows);
       setTotalCount(result.pagination?.total || 0);
+
+      if (result.filterOptions) {
+        setFilterOptions(result.filterOptions);
+      }
 
       if (result.stats) {
         setStats({
@@ -283,11 +345,40 @@ export function StudentAccountManagement() {
     } finally {
       setLoading(false);
     }
-  }, [page, search, statusFilter]);
+  }, [page, search, statusFilter, selectedGenders, selectedAddresses, selectedClassIds]);
 
   useEffect(() => {
     fetchStudents();
   }, [fetchStudents]);
+
+  // Close desktop filter dropdown on outside click or Escape
+  useEffect(() => {
+    if (!openFacet) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (filterPanelRef.current && !filterPanelRef.current.contains(e.target as Node)) {
+        setOpenFacet(null);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenFacet(null);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [openFacet]);
+
+  const toggleFilterItem = (
+    setter: React.Dispatch<React.SetStateAction<string[]>>,
+    value: string
+  ) => {
+    setter((prev) =>
+      prev.includes(value) ? prev.filter((item) => item !== value) : [...prev, value]
+    );
+    setPage(1);
+  };
 
   // ---- Open Add Student Modal ----
   const handleOpenAddModal = async () => {
@@ -601,12 +692,47 @@ export function StudentAccountManagement() {
   // ---- Search debounce ----
   const [rawSearch, setRawSearch] = useState('');
   useEffect(() => {
+    if (rawSearch === search) return;
     const t = setTimeout(() => {
       setSearch(rawSearch);
       setPage(1);
     }, 350);
     return () => clearTimeout(t);
-  }, [rawSearch]);
+  }, [rawSearch, search]);
+
+  // ---- Filter derived helpers ----
+  const activeFacetCount =
+    selectedGenders.length + selectedAddresses.length + selectedClassIds.length;
+  const hasAnyActiveFilter =
+    activeFacetCount > 0 || statusFilter !== 'all' || search.trim() !== '';
+
+  const classById = new Map(filterOptions.classes.map((c) => [c.id, c]));
+
+  const visibleAddresses = addressFilterQuery.trim()
+    ? filterOptions.addresses.filter((opt) =>
+        opt.label.toLowerCase().includes(addressFilterQuery.trim().toLowerCase())
+      )
+    : filterOptions.addresses;
+
+  const handleResetFilters = () => {
+    setSelectedGenders([]);
+    setSelectedAddresses([]);
+    setSelectedClassIds([]);
+    setStatusFilter('all');
+    setRawSearch('');
+    setSearch('');
+    setAddressFilterQuery('');
+    setOpenFacet(null);
+    setPage(1);
+  };
+
+  const statusLabelMap: Record<typeof statusFilter, string> = {
+    all: 'All Students',
+    active: 'Active Accounts',
+    no_account: 'No Account',
+    inactive: 'Disabled',
+    no_mobile: 'No Mobile',
+  };
 
   // ---- Status badge ----
   function StatusBadge({ status }: { status: AccountStatus }) {
@@ -620,7 +746,7 @@ export function StudentAccountManagement() {
   const modalSections = masterData?.sections.filter((s) => s.class_id === formData.classId) || [];
 
   return (
-    <div>
+    <div className="sam-root">
       {/* Header */}
       <div className="sam-header">
         <h2 className="sam-header__title">
@@ -737,7 +863,22 @@ export function StudentAccountManagement() {
             value={rawSearch}
             onChange={(e) => setRawSearch(e.target.value)}
           />
+          {rawSearch && (
+            <button
+              type="button"
+              className="sam-search-clear"
+              aria-label="Clear search"
+              onClick={() => {
+                setRawSearch('');
+                setSearch('');
+                setPage(1);
+              }}
+            >
+              <X size={13} />
+            </button>
+          )}
         </div>
+
         <select
           className="sam-filter"
           id="sam-status-filter"
@@ -750,6 +891,21 @@ export function StudentAccountManagement() {
           <option value="inactive">Disabled</option>
           <option value="no_mobile">No Mobile</option>
         </select>
+
+        <button
+          type="button"
+          className={`sam-btn sam-btn--filters-toggle ${mobileFiltersOpen ? 'sam-btn--filters-toggle-open' : ''}`}
+          id="btn-toggle-mobile-filters"
+          onClick={() => setMobileFiltersOpen((prev) => !prev)}
+          aria-expanded={mobileFiltersOpen}
+        >
+          <SlidersHorizontal size={14} />
+          Filters
+          {activeFacetCount > 0 && (
+            <span className="sam-facet-badge">{activeFacetCount}</span>
+          )}
+        </button>
+
         <button
           type="button"
           className="sam-btn sam-btn--reset"
@@ -760,6 +916,315 @@ export function StudentAccountManagement() {
           Refresh
         </button>
       </div>
+
+      {/* E-Commerce Multi-Facet Filter Bar (Gender, Address, Class) */}
+      <div
+        ref={filterPanelRef}
+        className={`sam-filter-panel ${mobileFiltersOpen ? 'sam-filter-panel--mobile-open' : ''}`}
+      >
+        <div className="sam-filter-panel__group">
+          <span className="sam-filter-panel__label">
+            <SlidersHorizontal size={13} />
+            Filters
+          </span>
+
+          {/* Facet A: Gender */}
+          <div className="sam-facet">
+            <button
+              type="button"
+              id="filter-trigger-gender"
+              className={`sam-facet__trigger ${openFacet === 'gender' ? 'sam-facet__trigger--open' : ''} ${selectedGenders.length > 0 ? 'sam-facet__trigger--active' : ''}`}
+              onClick={() => setOpenFacet((prev) => (prev === 'gender' ? null : 'gender'))}
+              aria-expanded={openFacet === 'gender'}
+            >
+              <User size={14} />
+              <span>Gender</span>
+              {selectedGenders.length > 0 && (
+                <span className="sam-facet-badge">{selectedGenders.length}</span>
+              )}
+              <ChevronDown size={14} className="sam-facet__chev" />
+            </button>
+
+            {openFacet === 'gender' && (
+              <div className="sam-facet-dropdown" id="filter-panel-gender" role="region" aria-label="Gender filter options">
+                <div className="sam-facet-dropdown__header">
+                  <span>Filter by Gender</span>
+                  {selectedGenders.length > 0 && (
+                    <button
+                      type="button"
+                      className="sam-facet-clear"
+                      onClick={() => { setSelectedGenders([]); setPage(1); }}
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+                <div className="sam-facet-list">
+                  {filterOptions.genders.map((opt) => {
+                    const checked = selectedGenders.includes(opt.value);
+                    return (
+                      <label
+                        key={opt.value}
+                        className={`sam-facet-option ${checked ? 'sam-facet-option--checked' : ''}`}
+                      >
+                        <span className="sam-facet-option__left">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleFilterItem(setSelectedGenders, opt.value)}
+                          />
+                          <span>{opt.label}</span>
+                        </span>
+                        <span className="sam-facet-option__count">{opt.count}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Facet B: Address */}
+          <div className="sam-facet">
+            <button
+              type="button"
+              id="filter-trigger-address"
+              className={`sam-facet__trigger ${openFacet === 'address' ? 'sam-facet__trigger--open' : ''} ${selectedAddresses.length > 0 ? 'sam-facet__trigger--active' : ''}`}
+              onClick={() => setOpenFacet((prev) => (prev === 'address' ? null : 'address'))}
+              aria-expanded={openFacet === 'address'}
+            >
+              <MapPin size={14} />
+              <span>Address</span>
+              {selectedAddresses.length > 0 && (
+                <span className="sam-facet-badge">{selectedAddresses.length}</span>
+              )}
+              <ChevronDown size={14} className="sam-facet__chev" />
+            </button>
+
+            {openFacet === 'address' && (
+              <div className="sam-facet-dropdown sam-facet-dropdown--wide" id="filter-panel-address" role="region" aria-label="Address filter options">
+                <div className="sam-facet-dropdown__header">
+                  <span>Filter by Address ({filterOptions.addresses.length})</span>
+                  {selectedAddresses.length > 0 && (
+                    <button
+                      type="button"
+                      className="sam-facet-clear"
+                      onClick={() => { setSelectedAddresses([]); setPage(1); }}
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+
+                {filterOptions.addresses.length > 4 && (
+                  <div className="sam-facet-search-box">
+                    <Search size={13} />
+                    <input
+                      type="text"
+                      placeholder="Filter addresses..."
+                      value={addressFilterQuery}
+                      onChange={(e) => setAddressFilterQuery(e.target.value)}
+                    />
+                  </div>
+                )}
+
+                <div className="sam-facet-list sam-facet-list--scroll">
+                  {visibleAddresses.length === 0 ? (
+                    <div className="sam-facet-empty">
+                      {filterOptions.addresses.length === 0
+                        ? 'No saved student addresses yet.'
+                        : 'No matching address option.'}
+                    </div>
+                  ) : (
+                    visibleAddresses.map((opt) => {
+                      const checked = selectedAddresses.includes(opt.value);
+                      return (
+                        <label
+                          key={opt.value}
+                          className={`sam-facet-option ${checked ? 'sam-facet-option--checked' : ''}`}
+                        >
+                          <span className="sam-facet-option__left">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleFilterItem(setSelectedAddresses, opt.value)}
+                            />
+                            <span className="sam-facet-option__text" title={opt.label}>
+                              {opt.label}
+                            </span>
+                          </span>
+                          <span className="sam-facet-option__count">{opt.count}</span>
+                        </label>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Facet C: Class */}
+          <div className="sam-facet">
+            <button
+              type="button"
+              id="filter-trigger-class"
+              className={`sam-facet__trigger ${openFacet === 'class' ? 'sam-facet__trigger--open' : ''} ${selectedClassIds.length > 0 ? 'sam-facet__trigger--active' : ''}`}
+              onClick={() => setOpenFacet((prev) => (prev === 'class' ? null : 'class'))}
+              aria-expanded={openFacet === 'class'}
+            >
+              <BookOpen size={14} />
+              <span>Class</span>
+              {selectedClassIds.length > 0 && (
+                <span className="sam-facet-badge">{selectedClassIds.length}</span>
+              )}
+              <ChevronDown size={14} className="sam-facet__chev" />
+            </button>
+
+            {openFacet === 'class' && (
+              <div className="sam-facet-dropdown sam-facet-dropdown--wide" id="filter-panel-class" role="region" aria-label="Class filter options">
+                <div className="sam-facet-dropdown__header">
+                  <span>Filter by Class ({filterOptions.classes.length})</span>
+                  {selectedClassIds.length > 0 && (
+                    <button
+                      type="button"
+                      className="sam-facet-clear"
+                      onClick={() => { setSelectedClassIds([]); setPage(1); }}
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+                <div className="sam-facet-list sam-facet-list--grid sam-facet-list--scroll">
+                  {filterOptions.classes.length === 0 ? (
+                    <div className="sam-facet-empty">No enrolled student classes found.</div>
+                  ) : (
+                    filterOptions.classes.map((cls) => {
+                      const checked = selectedClassIds.includes(cls.id);
+                      return (
+                        <label
+                          key={cls.id}
+                          className={`sam-facet-option ${checked ? 'sam-facet-option--checked' : ''}`}
+                        >
+                          <span className="sam-facet-option__left">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleFilterItem(setSelectedClassIds, cls.id)}
+                            />
+                            <span>{formatClassOptionLabel(cls.name)}</span>
+                          </span>
+                          <span className="sam-facet-option__count">{cls.count}</span>
+                        </label>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="sam-filter-panel__meta">
+          <span className="sam-results-count" id="sam-matching-count">
+            {loading
+              ? 'Loading...'
+              : `${totalCount} matching student${totalCount === 1 ? '' : 's'}`}
+          </span>
+          {hasAnyActiveFilter && (
+            <button
+              type="button"
+              className="sam-btn sam-btn--clear-filters"
+              id="btn-reset-filters"
+              onClick={handleResetFilters}
+            >
+              <RotateCcw size={13} />
+              Reset Filters
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Removable Active Filter Chips */}
+      {hasAnyActiveFilter && (
+        <div className="sam-active-chips" aria-label="Active filters">
+          {selectedGenders.map((g) => (
+            <span key={`gender-${g}`} className="sam-chip">
+              <span>Gender: <strong>{g}</strong></span>
+              <button
+                type="button"
+                aria-label={`Remove Gender filter ${g}`}
+                onClick={() => toggleFilterItem(setSelectedGenders, g)}
+              >
+                <X size={12} />
+              </button>
+            </span>
+          ))}
+
+          {selectedAddresses.map((addr) => (
+            <span key={`addr-${addr}`} className="sam-chip">
+              <span>Address: <strong>{addr}</strong></span>
+              <button
+                type="button"
+                aria-label={`Remove Address filter ${addr}`}
+                onClick={() => toggleFilterItem(setSelectedAddresses, addr)}
+              >
+                <X size={12} />
+              </button>
+            </span>
+          ))}
+
+          {selectedClassIds.map((cid) => {
+            const cls = classById.get(cid);
+            const label = cls ? formatClassOptionLabel(cls.name) : cid;
+            return (
+              <span key={`cls-${cid}`} className="sam-chip">
+                <span>Class: <strong>{label}</strong></span>
+                <button
+                  type="button"
+                  aria-label={`Remove Class filter ${label}`}
+                  onClick={() => toggleFilterItem(setSelectedClassIds, cid)}
+                >
+                  <X size={12} />
+                </button>
+              </span>
+            );
+          })}
+
+          {statusFilter !== 'all' && (
+            <span className="sam-chip">
+              <span>Status: <strong>{statusLabelMap[statusFilter]}</strong></span>
+              <button
+                type="button"
+                aria-label="Remove account status filter"
+                onClick={() => { setStatusFilter('all'); setPage(1); }}
+              >
+                <X size={12} />
+              </button>
+            </span>
+          )}
+
+          {search.trim() !== '' && (
+            <span className="sam-chip">
+              <span>Search: <strong>&ldquo;{search.trim()}&rdquo;</strong></span>
+              <button
+                type="button"
+                aria-label="Clear search query"
+                onClick={() => { setRawSearch(''); setSearch(''); setPage(1); }}
+              >
+                <X size={12} />
+              </button>
+            </span>
+          )}
+
+          <button
+            type="button"
+            className="sam-chips-clear-all"
+            onClick={handleResetFilters}
+          >
+            Clear all
+          </button>
+        </div>
+      )}
 
       {/* Table */}
       <div className="sam-table-wrap">
@@ -800,7 +1265,20 @@ export function StudentAccountManagement() {
             )}
           </div>
         ) : students.length === 0 ? (
-          <div className="sam-empty">No students match the current filter.</div>
+          <div className="sam-empty">
+            <div>No students match the current filter criteria.</div>
+            {hasAnyActiveFilter && (
+              <button
+                type="button"
+                className="sam-btn sam-btn--reset"
+                style={{ marginTop: '0.75rem' }}
+                onClick={handleResetFilters}
+              >
+                <RotateCcw size={13} />
+                Reset All Filters
+              </button>
+            )}
+          </div>
         ) : (
           <table className="sam-table">
             <thead>
@@ -823,7 +1301,10 @@ export function StudentAccountManagement() {
                   <tr key={row.id}>
                     <td>
                       <div className="sam-student-name">{row.fullName}</div>
-                      <div className="sam-student-adm">{row.admissionNumber}</div>
+                      <div className="sam-student-adm">
+                        {row.admissionNumber}
+                        {row.gender && <span className="sam-student-gender"> · {row.gender}</span>}
+                      </div>
                     </td>
                     <td>{row.className}-{row.section}</td>
                     <td>{row.contactPhone || <span style={{ color: 'var(--color-text-secondary)', fontStyle: 'italic' }}>—</span>}</td>

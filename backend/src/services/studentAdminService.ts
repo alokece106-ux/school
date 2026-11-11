@@ -19,6 +19,10 @@ export interface ListStudentsOptions {
   search?: string;
   isActive?: boolean;
   accountStatus?: 'all' | 'no_account' | 'active' | 'inactive' | 'no_mobile';
+  genders?: string[];
+  addresses?: string[];
+  classIds?: string[];
+  classNames?: string[];
 }
 
 export interface StudentDirectoryStats {
@@ -28,6 +32,75 @@ export interface StudentDirectoryStats {
   pending: number;
   inactive: number;
   noMobile: number;
+}
+
+export interface FilterFacetOption {
+  value: string;
+  label: string;
+  count: number;
+}
+
+export interface ClassFilterOption {
+  id: string;
+  name: string;
+  count: number;
+}
+
+export interface StudentFilterOptions {
+  genders: FilterFacetOption[];
+  addresses: FilterFacetOption[];
+  classes: ClassFilterOption[];
+}
+
+const CLASS_ORDER_MAP: Record<string, number> = {
+  NUR: 1,
+  LKG: 2,
+  UKG: 3,
+  '1': 4,
+  '2': 5,
+  '3': 6,
+  '4': 7,
+  '5': 8,
+  '6': 9,
+  '7': 10,
+  '8': 11,
+  '9': 12,
+  '10': 13,
+  '11A': 14,
+  '11S': 15,
+  '12A': 16,
+  '12S': 17,
+};
+
+function sortClassesByGrade<T extends { name: string }>(classes: T[]): T[] {
+  return [...classes].sort((a, b) => {
+    const orderA = CLASS_ORDER_MAP[a.name.toUpperCase()] ?? 99;
+    const orderB = CLASS_ORDER_MAP[b.name.toUpperCase()] ?? 99;
+    if (orderA !== orderB) return orderA - orderB;
+    return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+  });
+}
+
+function normalizeAddressLabel(raw: string | null | undefined): string {
+  if (!raw) return '';
+  return raw.trim().replace(/\s+/g, ' ');
+}
+
+function normalizeAddressKey(raw: string | null | undefined): string {
+  return normalizeAddressLabel(raw).toLowerCase();
+}
+
+function canonicalizeGender(raw: string | null | undefined): string {
+  const clean = (raw || '').trim().toLowerCase();
+  if (clean === 'male') return 'Male';
+  if (clean === 'female') return 'Female';
+  if (clean === 'other') return 'Other';
+  return raw ? raw.trim() : '';
+}
+
+function resolveCurrentEnrollment(student: any) {
+  const enrollments = Array.isArray(student?.student_enrollments) ? student.student_enrollments : [];
+  return enrollments.find((e: any) => e.academic_sessions?.is_current) || enrollments[0] || null;
 }
 
 /**
@@ -176,32 +249,7 @@ export class StudentAdminService {
         (sessionsRes.data || [])[0] ||
         null;
 
-      // Grade sequence order for Indian schools: NUR, LKG, UKG, 1..10, 11A, 11S, 12A, 12S
-      const orderMap: Record<string, number> = {
-        NUR: 1,
-        LKG: 2,
-        UKG: 3,
-        '1': 4,
-        '2': 5,
-        '3': 6,
-        '4': 7,
-        '5': 8,
-        '6': 9,
-        '7': 10,
-        '8': 11,
-        '9': 12,
-        '10': 13,
-        '11A': 14,
-        '11S': 15,
-        '12A': 16,
-        '12S': 17,
-      };
-
-      const sortedClasses = [...(classesRes.data || [])].sort((a, b) => {
-        const orderA = orderMap[a.name.toUpperCase()] ?? 99;
-        const orderB = orderMap[b.name.toUpperCase()] ?? 99;
-        return orderA - orderB;
-      });
+      const sortedClasses = sortClassesByGrade(classesRes.data || []);
 
       const sortedSections = [...(sectionsRes.data || [])].sort((a, b) =>
         a.name.localeCompare(b.name)
@@ -224,7 +272,234 @@ export class StudentAdminService {
   }
 
   /**
-   * Lists students with pagination, search, and status filtering.
+   * Fetches lightweight metadata for all students in batches of 1000 so directory
+   * stats, dynamic filter options, and multi-facet filtering operate over the entire DB.
+   */
+  private static async fetchAllStudentMetadata(): Promise<any[]> {
+    const batchSize = 1000;
+    const rows: any[] = [];
+    let from = 0;
+
+    while (true) {
+      const { data, error } = await supabase
+        .from('students')
+        .select(
+          `
+          id,
+          admission_number,
+          admission_id,
+          full_name,
+          contact_phone,
+          gender,
+          address,
+          is_active,
+          user_id,
+          student_enrollments (
+            class_id,
+            classes (id, name),
+            academic_sessions (id, name, is_current)
+          )
+        `
+        )
+        .order('admission_number', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, from + batchSize - 1);
+
+      if (error) {
+        throw new Error(error.message);
+      }
+      if (!data || data.length === 0) break;
+
+      rows.push(...data);
+      if (data.length < batchSize) break;
+      from += batchSize;
+    }
+
+    return rows;
+  }
+
+  /**
+   * Computes directory stats and unique dynamic filter facets (Gender, Address, Class)
+   * across all student records in one single pass.
+   */
+  private static buildStatsAndFilterOptions(allMeta: any[]): {
+    stats: StudentDirectoryStats;
+    filterOptions: StudentFilterOptions;
+  } {
+    let provisioned = 0;
+    let inactive = 0;
+    let noMobile = 0;
+
+    const genderCounts = new Map<string, number>([
+      ['Male', 0],
+      ['Female', 0],
+      ['Other', 0],
+    ]);
+
+    const addressGroups = new Map<
+      string,
+      { total: number; labelCounts: Map<string, number> }
+    >();
+
+    const classMap = new Map<string, ClassFilterOption>();
+
+    for (const s of allMeta) {
+      if (s.user_id) {
+        provisioned++;
+        if (s.is_active === false) inactive++;
+      }
+      if (!s.contact_phone) {
+        noMobile++;
+      }
+
+      const normGender = canonicalizeGender(s.gender);
+      if (normGender) {
+        genderCounts.set(normGender, (genderCounts.get(normGender) || 0) + 1);
+      }
+
+      const addrLabel = normalizeAddressLabel(s.address);
+      if (addrLabel) {
+        const key = addrLabel.toLowerCase();
+        let group = addressGroups.get(key);
+        if (!group) {
+          group = { total: 0, labelCounts: new Map<string, number>() };
+          addressGroups.set(key, group);
+        }
+        group.total++;
+        group.labelCounts.set(addrLabel, (group.labelCounts.get(addrLabel) || 0) + 1);
+      }
+
+      const curEnrollment = resolveCurrentEnrollment(s);
+      const cls = curEnrollment?.classes;
+      if (cls?.id && cls?.name) {
+        const existingCls = classMap.get(cls.id);
+        if (existingCls) {
+          existingCls.count++;
+        } else {
+          classMap.set(cls.id, { id: cls.id, name: String(cls.name), count: 1 });
+        }
+      }
+    }
+
+    const total = allMeta.length;
+    const stats: StudentDirectoryStats = {
+      total,
+      active: Math.max(0, provisioned - inactive),
+      provisioned,
+      pending: Math.max(0, total - provisioned - noMobile),
+      inactive,
+      noMobile,
+    };
+
+    const genders: FilterFacetOption[] = Array.from(genderCounts.entries()).map(([val, count]) => ({
+      value: val,
+      label: val,
+      count,
+    }));
+
+    const addresses: FilterFacetOption[] = Array.from(addressGroups.values())
+      .map((group) => {
+        // Prefer most frequent non-empty casing for display label
+        let bestLabel = '';
+        let bestCount = -1;
+        for (const [variant, cnt] of group.labelCounts.entries()) {
+          if (cnt > bestCount || (cnt === bestCount && variant.localeCompare(bestLabel) < 0)) {
+            bestLabel = variant;
+            bestCount = cnt;
+          }
+        }
+        return { value: bestLabel, label: bestLabel, count: group.total };
+      })
+      .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }));
+
+    const classes = sortClassesByGrade(Array.from(classMap.values()));
+
+    return {
+      stats,
+      filterOptions: { genders, addresses, classes },
+    };
+  }
+
+  /**
+   * Filters metadata rows using AND across facets (search, status, gender, address, class)
+   * and OR within multi-selected options of the same facet.
+   */
+  private static filterStudentMetadata(allMeta: any[], options: ListStudentsOptions): any[] {
+    const searchTerm = (options.search || '').trim().toLowerCase();
+    const genderSet = new Set(
+      (options.genders || []).map((g) => g.trim().toLowerCase()).filter(Boolean)
+    );
+    const addressKeySet = new Set(
+      (options.addresses || []).map((a) => normalizeAddressKey(a)).filter(Boolean)
+    );
+    const classIdSet = new Set(
+      (options.classIds || []).map((id) => id.trim()).filter(Boolean)
+    );
+    const classNameSet = new Set(
+      (options.classNames || []).map((n) => n.trim().toUpperCase()).filter(Boolean)
+    );
+    const hasClassFilter = classIdSet.size > 0 || classNameSet.size > 0;
+
+    return allMeta.filter((s) => {
+      if (options.isActive !== undefined && s.is_active !== options.isActive) {
+        return false;
+      }
+
+      if (options.accountStatus && options.accountStatus !== 'all') {
+        if (options.accountStatus === 'no_account' && !(!s.user_id && s.contact_phone)) {
+          return false;
+        }
+        if (options.accountStatus === 'active' && !(s.user_id && s.is_active === true)) {
+          return false;
+        }
+        if (options.accountStatus === 'inactive' && !(s.user_id && s.is_active === false)) {
+          return false;
+        }
+        if (options.accountStatus === 'no_mobile' && Boolean(s.contact_phone)) {
+          return false;
+        }
+      }
+
+      if (searchTerm) {
+        const name = String(s.full_name || '').toLowerCase();
+        const admNo = String(s.admission_number || '').toLowerCase();
+        const admId = String(s.admission_id || '').toLowerCase();
+        if (!name.includes(searchTerm) && !admNo.includes(searchTerm) && !admId.includes(searchTerm)) {
+          return false;
+        }
+      }
+
+      if (genderSet.size > 0) {
+        const g = (s.gender || '').trim().toLowerCase();
+        if (!g || !genderSet.has(g)) {
+          return false;
+        }
+      }
+
+      if (addressKeySet.size > 0) {
+        const addrKey = normalizeAddressKey(s.address);
+        if (!addrKey || !addressKeySet.has(addrKey)) {
+          return false;
+        }
+      }
+
+      if (hasClassFilter) {
+        const cur = resolveCurrentEnrollment(s);
+        const cls = cur?.classes;
+        if (!cls) return false;
+        const matchId = cls.id ? classIdSet.has(cls.id) : false;
+        const matchName = cls.name ? classNameSet.has(String(cls.name).trim().toUpperCase()) : false;
+        if (!matchId && !matchName) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }
+
+  /**
+   * Lists students with pagination, search, status, and multi-facet (gender/address/class) filtering.
    */
   static async listStudents(options: ListStudentsOptions = {}) {
     if (!isSupabaseConfigured) {
@@ -236,99 +511,66 @@ export class StudentAdminService {
     const offset = (page - 1) * limit;
 
     try {
-      let query = supabase
-        .from('students')
-        .select(
+      const allMeta = await this.fetchAllStudentMetadata();
+      const { stats, filterOptions } = this.buildStatsAndFilterOptions(allMeta);
+      const matched = this.filterStudentMetadata(allMeta, options);
+
+      const matchedTotal = matched.length;
+      const pageMeta = matched.slice(offset, offset + limit);
+      const pageIds = pageMeta.map((r) => r.id);
+
+      let pagedRows: any[] = [];
+      if (pageIds.length > 0) {
+        const { data: fullRows, error: pageErr } = await supabase
+          .from('students')
+          .select(
+            `
+            id,
+            admission_number,
+            admission_id,
+            full_name,
+            contact_phone,
+            date_of_admission,
+            date_of_birth,
+            gender,
+            religion,
+            caste,
+            father_guardian_name,
+            address,
+            is_active,
+            created_at,
+            user_id,
+            student_enrollments (
+              roll_number,
+              enrollment_status,
+              classes (id, name),
+              sections (id, name),
+              academic_sessions (id, name, is_current)
+            )
           `
-          id,
-          admission_number,
-          admission_id,
-          full_name,
-          contact_phone,
-          date_of_admission,
-          date_of_birth,
-          gender,
-          religion,
-          caste,
-          father_guardian_name,
-          address,
-          is_active,
-          created_at,
-          user_id,
-          student_enrollments (
-            roll_number,
-            enrollment_status,
-            classes (id, name),
-            sections (id, name),
-            academic_sessions (id, name, is_current)
           )
-        `,
-          { count: 'exact' }
-        );
+          .in('id', pageIds);
 
-      if (options.isActive !== undefined) {
-        query = query.eq('is_active', options.isActive);
-      }
-
-      if (options.accountStatus) {
-        if (options.accountStatus === 'no_account') {
-          query = query.is('user_id', null).not('contact_phone', 'is', null);
-        } else if (options.accountStatus === 'active') {
-          query = query.not('user_id', 'is', null).eq('is_active', true);
-        } else if (options.accountStatus === 'inactive') {
-          query = query.not('user_id', 'is', null).eq('is_active', false);
-        } else if (options.accountStatus === 'no_mobile') {
-          query = query.is('contact_phone', null);
+        if (pageErr) {
+          return { success: false, error: pageErr.message };
         }
+
+        // Preserve exact pageIds sort order (admission_number ASC, id ASC)
+        const rowById = new Map((fullRows || []).map((row: any) => [row.id, row]));
+        pagedRows = pageIds.map((id) => rowById.get(id)).filter(Boolean);
       }
-
-      if (options.search && options.search.trim()) {
-        const term = options.search.trim();
-        query = query.or(`full_name.ilike.%${term}%,admission_number.ilike.%${term}%`);
-      }
-
-      query = query
-        .order('admission_number', { ascending: true })
-        .range(offset, offset + limit - 1);
-
-      const [queryResult, allRes, provRes, inactRes, noMobRes] = await Promise.all([
-        query,
-        supabase.from('students').select('id', { count: 'exact', head: true }),
-        supabase.from('students').select('id', { count: 'exact', head: true }).not('user_id', 'is', null),
-        supabase.from('students').select('id', { count: 'exact', head: true }).not('user_id', 'is', null).eq('is_active', false),
-        supabase.from('students').select('id', { count: 'exact', head: true }).is('contact_phone', null),
-      ]);
-
-      if (queryResult.error) {
-        return { success: false, error: queryResult.error.message };
-      }
-
-      const total = allRes.count || 0;
-      const provisioned = provRes.count || 0;
-      const inactive = inactRes.count || 0;
-      const noMobile = noMobRes.count || 0;
-      const active = Math.max(0, provisioned - inactive);
-      const pending = Math.max(0, total - provisioned - noMobile);
-
-      const stats: StudentDirectoryStats = {
-        total,
-        active,
-        provisioned,
-        pending,
-        inactive,
-        noMobile,
-      };
 
       return {
         success: true,
-        data: queryResult.data || [],
+        data: pagedRows,
         pagination: {
           page,
           limit,
-          total: queryResult.count || 0,
-          totalPages: Math.ceil((queryResult.count || 0) / limit),
+          total: matchedTotal,
+          totalPages: Math.ceil(matchedTotal / limit),
         },
         stats,
+        filterOptions,
       };
     } catch (err: any) {
       return { success: false, error: err?.message || 'Failed to list students.' };
