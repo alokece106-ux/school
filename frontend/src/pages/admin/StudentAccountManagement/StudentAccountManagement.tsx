@@ -213,7 +213,6 @@ export function StudentAccountManagement() {
   const [selectedAddresses, setSelectedAddresses] = useState<string[]>([]);
   const [selectedClassIds, setSelectedClassIds] = useState<string[]>([]);
   const [openFacet, setOpenFacet] = useState<'gender' | 'address' | 'class' | null>(null);
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [addressFilterQuery, setAddressFilterQuery] = useState('');
   const filterPanelRef = useRef<HTMLDivElement | null>(null);
 
@@ -894,21 +893,7 @@ export function StudentAccountManagement() {
 
         <button
           type="button"
-          className={`sam-btn sam-btn--filters-toggle ${mobileFiltersOpen ? 'sam-btn--filters-toggle-open' : ''}`}
-          id="btn-toggle-mobile-filters"
-          onClick={() => setMobileFiltersOpen((prev) => !prev)}
-          aria-expanded={mobileFiltersOpen}
-        >
-          <SlidersHorizontal size={14} />
-          Filters
-          {activeFacetCount > 0 && (
-            <span className="sam-facet-badge">{activeFacetCount}</span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          className="sam-btn sam-btn--reset"
+          className="sam-btn sam-btn--reset sam-btn--toolbar-refresh"
           onClick={fetchStudents}
           disabled={loading}
         >
@@ -920,7 +905,7 @@ export function StudentAccountManagement() {
       {/* E-Commerce Multi-Facet Filter Bar (Gender, Address, Class) */}
       <div
         ref={filterPanelRef}
-        className={`sam-filter-panel ${mobileFiltersOpen ? 'sam-filter-panel--mobile-open' : ''}`}
+        className="sam-filter-panel"
       >
         <div className="sam-filter-panel__group">
           <span className="sam-filter-panel__label">

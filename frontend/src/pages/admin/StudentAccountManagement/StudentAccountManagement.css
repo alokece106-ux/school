@@ -205,20 +205,11 @@
   cursor: pointer;
 }
 
-/* Mobile-only Filters drawer button */
-.sam-btn--filters-toggle {
-  display: none;
-  background: var(--color-surface);
-  border: 1.5px solid var(--color-border);
-  color: var(--color-text-primary);
-  padding: 0.58rem 0.9rem;
+.sam-btn--toolbar-refresh {
+  padding: 0.6rem 0.95rem;
   border-radius: 0.55rem;
-  font-size: 0.84rem;
-}
-.sam-btn--filters-toggle-open {
-  border-color: hsl(262, 80%, 58%);
-  background: hsla(262, 80%, 58%, 0.1);
-  color: hsl(262, 80%, 62%);
+  font-size: 0.85rem;
+  justify-content: center;
 }
 
 /* ---- E-Commerce Multi-Facet Filter Bar ---- */
@@ -1189,16 +1180,27 @@
     gap: 0.75rem;
   }
   .sam-toolbar {
-    flex-direction: column;
-    align-items: stretch;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
   }
-  .sam-btn--add-student,
-  .sam-btn--filters-toggle {
+  .sam-btn--add-student {
     width: 100%;
+    flex: 1 1 100%;
     justify-content: center;
   }
-  .sam-btn--filters-toggle {
-    display: inline-flex;
+  .sam-search-wrap {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .sam-filter {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .sam-btn--toolbar-refresh {
+    flex-shrink: 0;
   }
   .sam-filter-panel {
     flex-direction: column;
@@ -1207,17 +1209,14 @@
     padding: 0.65rem 0.8rem;
   }
   .sam-filter-panel__group {
-    display: none;
+    display: flex;
     flex-direction: column;
     align-items: stretch;
     width: 100%;
     gap: 0.5rem;
   }
-  .sam-filter-panel--mobile-open .sam-filter-panel__group {
-    display: flex;
-  }
   .sam-filter-panel__label {
-    display: none;
+    margin-right: 0;
   }
   .sam-facet {
     width: 100%;
