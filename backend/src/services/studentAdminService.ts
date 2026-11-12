@@ -710,7 +710,7 @@ export class StudentAdminService {
         });
       }
 
-      // 3. Query student_enrollments
+      // 3. Query active student_enrollments
       let query = supabase
         .from('student_enrollments')
         .select(`
@@ -730,7 +730,8 @@ export class StudentAdminService {
             is_active
           )
         `)
-        .eq('class_id', matchedClass.id);
+        .eq('class_id', matchedClass.id)
+        .eq('enrollment_status', 'active');
 
       if (matchedSection) {
         query = query.eq('section_id', matchedSection.id);
@@ -743,12 +744,16 @@ export class StudentAdminService {
         return { success: false, error: enrollErr.message };
       }
 
+      const seenStudentIds = new Set<string>();
       const roster = (enrollments || [])
         .map((e: any, index: number) => {
           const s = Array.isArray(e.students) ? e.students[0] : e.students;
-          if (!s || s.is_active === false) return null;
+          if (!s || !s.id || s.is_active === false) return null;
+          const studentId = String(s.id);
+          if (seenStudentIds.has(studentId)) return null;
+          seenStudentIds.add(studentId);
           return {
-            id: s.id,
+            id: studentId,
             rollNumber: typeof e.roll_number === 'number' && e.roll_number > 0 ? e.roll_number : index + 1,
             name: s.full_name || '—',
             gender: s.gender || '—',

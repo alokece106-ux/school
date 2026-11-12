@@ -9,7 +9,7 @@
 // - Responsive, strictly 4-column attendance table (no horizontal scroll)
 // ============================================
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CalendarCheck,
@@ -50,6 +50,7 @@ export function MarkAttendance() {
   const [availableClasses, setAvailableClasses] = useState<Array<{ id: string; name: string }>>([]);
   const [availableSections, setAvailableSections] = useState<Array<{ id: string; name: string; class_id: string }>>([]);
   const [isMasterLoading, setIsMasterLoading] = useState(true);
+  const [masterError, setMasterError] = useState<string | null>(null);
 
   // Class / Section / Date selection
   const [selectedClassId, setSelectedClassId] = useState<string>('');
@@ -65,41 +66,91 @@ export function MarkAttendance() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [submittedNotice, setSubmittedNotice] = useState<string | null>(null);
 
+  const activeRequestIdRef = useRef(0);
+  const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Cleanup any pending notice timer on unmount
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current) {
+        clearTimeout(noticeTimerRef.current);
+      }
+    };
+  }, []);
+
   // 1. Fetch available classes & sections on mount
   useEffect(() => {
+    const controller = new AbortController();
     let cancelled = false;
     setIsMasterLoading(true);
+    setMasterError(null);
 
     async function loadAcademicMaster() {
       try {
-        let res = await authenticatedFetch(`${API_BASE_URL}/auth/teacher/academic-master`);
+        let res = await authenticatedFetch(`${API_BASE_URL}/auth/teacher/academic-master`, {
+          signal: controller.signal,
+        });
         if (!res.ok) {
-          res = await authenticatedFetch(`${API_BASE_URL}/admin/students/academic-master`);
+          res = await authenticatedFetch(`${API_BASE_URL}/admin/students/academic-master`, {
+            signal: controller.signal,
+          });
         }
         if (cancelled) return;
 
         const json = await res.json().catch(() => ({}));
-        if (json.success && json.data) {
-          const classes: Array<{ id: string; name: string }> = json.data.classes || [];
-          const sections: Array<{ id: string; name: string; class_id: string }> = json.data.sections || [];
+        if (!res.ok || !json.success || !json.data) {
+          throw new Error(json?.message || 'Unable to load classes and sections.');
+        }
 
-          setAvailableClasses(classes);
-          setAvailableSections(sections);
+        const rawClasses: Array<{ id?: string; name?: string }> = Array.isArray(json.data.classes)
+          ? json.data.classes
+          : [];
+        const rawSections: Array<{ id?: string; name?: string; class_id?: string }> = Array.isArray(
+          json.data.sections
+        )
+          ? json.data.sections
+          : [];
 
-          if (classes.length > 0) {
-            // Default to Class 1 if found, or first class
-            const defaultClass =
-              classes.find((c) => c.name === '1' || c.name === 'Class 1') || classes[0];
-            setSelectedClassId(defaultClass.id);
-
-            const classSecs = sections.filter((s) => s.class_id === defaultClass.id);
-            if (classSecs.length > 0) {
-              setSelectedSectionId(classSecs[0].id);
-            }
+        // Deduplicate by ID and sanitize null/missing names
+        const classMap = new Map<string, { id: string; name: string }>();
+        for (const cls of rawClasses) {
+          if (cls?.id && !classMap.has(String(cls.id))) {
+            classMap.set(String(cls.id), {
+              id: String(cls.id),
+              name: String(cls.name || 'Class').trim(),
+            });
           }
         }
-      } catch (err) {
+        const classes = Array.from(classMap.values());
+
+        const sectionMap = new Map<string, { id: string; name: string; class_id: string }>();
+        for (const sec of rawSections) {
+          if (sec?.id && sec?.class_id && !sectionMap.has(String(sec.id))) {
+            sectionMap.set(String(sec.id), {
+              id: String(sec.id),
+              name: String(sec.name || 'A').trim(),
+              class_id: String(sec.class_id),
+            });
+          }
+        }
+        const sections = Array.from(sectionMap.values());
+
+        setAvailableClasses(classes);
+        setAvailableSections(sections);
+
+        if (classes.length > 0) {
+          // Default to Class 1 if found, or first class
+          const defaultClass =
+            classes.find((c) => c.name === '1' || c.name === 'Class 1') || classes[0];
+          setSelectedClassId(defaultClass.id);
+
+          const classSecs = sections.filter((s) => s.class_id === defaultClass.id);
+          setSelectedSectionId(classSecs.length > 0 ? classSecs[0].id : '');
+        }
+      } catch (err: any) {
+        if (cancelled || err?.name === 'AbortError') return;
         console.warn('[MarkAttendance] Failed to load academic master data:', err);
+        setMasterError(err?.message || 'Unable to load classes and sections. Please refresh.');
       } finally {
         if (!cancelled) setIsMasterLoading(false);
       }
@@ -108,48 +159,71 @@ export function MarkAttendance() {
     loadAcademicMaster();
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, []);
 
   // 2. Fetch class attendance details whenever class, section, or date changes
   useEffect(() => {
-    let cancelled = false;
     if (!selectedClassId) return;
+
+    const controller = new AbortController();
+    const requestId = ++activeRequestIdRef.current;
+    let cancelled = false;
 
     setIsFetching(true);
     setFetchError(null);
     setSubmittedNotice(null);
 
-    AttendanceService.getClassDetails(selectedClassId, selectedDate, selectedSectionId || undefined)
+    AttendanceService.getClassDetails(
+      selectedClassId,
+      selectedDate,
+      selectedSectionId || undefined,
+      controller.signal
+    )
       .then((details) => {
-        if (cancelled) return;
+        if (cancelled || requestId !== activeRequestIdRef.current) return;
 
-        setIsAlreadySubmitted(details.isSubmitted);
+        setIsAlreadySubmitted(Boolean(details?.isSubmitted));
 
-        const mapped: StudentRosterItem[] = (details.students || []).map((s) => ({
-          studentId: s.studentId,
-          rollNo: s.rollNo,
-          name: s.name,
-          gender: s.gender,
-          // If already recorded in database (by Teacher or Admin), reflect it directly.
-          // If not yet recorded, default to 'present' for easy teacher marking.
-          status: s.status || 'present',
-          isRecorded: s.status !== null,
-        }));
+        // Deduplicate roster by studentId and normalize nullable fields
+        const seenStudentIds = new Set<string>();
+        const mapped: StudentRosterItem[] = [];
+        for (const s of details?.students || []) {
+          const sid = s?.studentId ? String(s.studentId) : '';
+          if (!sid || seenStudentIds.has(sid)) continue;
+          seenStudentIds.add(sid);
+
+          mapped.push({
+            studentId: sid,
+            rollNo: typeof s.rollNo === 'number' && s.rollNo > 0 ? s.rollNo : mapped.length + 1,
+            name: typeof s.name === 'string' && s.name.trim() ? s.name.trim() : 'Student',
+            gender: typeof s.gender === 'string' && s.gender.trim() ? s.gender.trim() : '—',
+            // If already recorded in database (by Teacher or Admin), reflect it directly.
+            // If not yet recorded, default to 'present' for easy teacher marking.
+            status: s.status === 'absent' ? 'absent' : 'present',
+            isRecorded: s.status !== null,
+          });
+        }
 
         setRoster(mapped);
       })
       .catch((err: any) => {
-        if (cancelled) return;
+        if (cancelled || err?.name === 'AbortError' || requestId !== activeRequestIdRef.current) {
+          return;
+        }
         setFetchError(err?.message || 'Failed to load students for this class.');
         setRoster([]);
       })
       .finally(() => {
-        if (!cancelled) setIsFetching(false);
+        if (!cancelled && requestId === activeRequestIdRef.current) {
+          setIsFetching(false);
+        }
       });
 
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [selectedClassId, selectedSectionId, selectedDate]);
 
@@ -167,6 +241,9 @@ export function MarkAttendance() {
 
   const handleClassChange = (newClassId: string) => {
     setSelectedClassId(newClassId);
+    setRoster([]);
+    setIsAlreadySubmitted(false);
+    setFetchError(null);
     const classSecs = availableSections.filter((s) => s.class_id === newClassId);
     if (classSecs.length > 0) {
       setSelectedSectionId(classSecs[0].id);
@@ -175,8 +252,30 @@ export function MarkAttendance() {
     }
   };
 
+  const handleSectionChange = (newSectionId: string) => {
+    setSelectedSectionId(newSectionId);
+    setRoster([]);
+    setIsAlreadySubmitted(false);
+    setFetchError(null);
+  };
+
   const presentCount = roster.filter((r) => r.status === 'present').length;
   const absentCount = roster.filter((r) => r.status === 'absent').length;
+  const attendanceRate = roster.length > 0 ? ((presentCount / roster.length) * 100).toFixed(0) : '0';
+  const absentRate = roster.length > 0 ? ((absentCount / roster.length) * 100).toFixed(0) : '0';
+  const rosterTitle = `${displayClassName}${displaySectionName ? ` ${displaySectionName}` : ''} Attendance Roster (${selectedDate})`;
+  const enrolledMetaText = `Enrolled in ${displayClassName}${displaySectionName ? ` ${displaySectionName}` : ''}`;
+  const loadingRosterText = `Loading students for ${displayClassName}${displaySectionName ? ` ${displaySectionName}` : ''}…`;
+
+  const effectiveError = masterError || fetchError;
+  const rosterViewState: 'loading' | 'error' | 'empty' | 'ready' =
+    isMasterLoading || isFetching
+      ? 'loading'
+      : effectiveError
+      ? 'error'
+      : roster.length === 0
+      ? 'empty'
+      : 'ready';
 
   const handleStatusChange = (studentId: string, status: 'present' | 'absent') => {
     setRoster((prev) =>
@@ -189,7 +288,7 @@ export function MarkAttendance() {
   };
 
   const handleSave = async () => {
-    if (!selectedClassId || roster.length === 0) return;
+    if (!selectedClassId || roster.length === 0 || isFetching || isMasterLoading) return;
     setIsSaving(true);
     setSaveError(null);
     setSubmittedNotice(null);
@@ -210,7 +309,10 @@ export function MarkAttendance() {
       setSubmittedNotice(res.message || 'Attendance records successfully saved to database!');
       setIsAlreadySubmitted(true);
       setRoster((prev) => prev.map((s) => ({ ...s, isRecorded: true })));
-      setTimeout(() => setSubmittedNotice(null), 5000);
+      if (noticeTimerRef.current) {
+        clearTimeout(noticeTimerRef.current);
+      }
+      noticeTimerRef.current = setTimeout(() => setSubmittedNotice(null), 5000);
     } catch (err: any) {
       setSaveError(err?.message || 'Failed to save attendance records.');
     } finally {
@@ -219,7 +321,7 @@ export function MarkAttendance() {
   };
 
   return (
-    <div className="teacher-page page-container">
+    <div className="teacher-page page-container notranslate" translate="no">
       {/* Header */}
       <div className="teacher-page__header">
         <div>
@@ -240,7 +342,7 @@ export function MarkAttendance() {
             variant="outline"
             size="sm"
             onClick={() => handleMarkAll('present')}
-            disabled={roster.length === 0 || isSaving}
+            disabled={isMasterLoading || isFetching || roster.length === 0 || isSaving}
           >
             <CheckCircle2 size={16} />
             <span>{t('teacher.attendance.markAllPresent', 'Mark All Present')}</span>
@@ -249,9 +351,13 @@ export function MarkAttendance() {
             variant="accent"
             size="sm"
             onClick={handleSave}
-            disabled={roster.length === 0 || isSaving}
+            disabled={isMasterLoading || isFetching || roster.length === 0 || isSaving}
           >
-            {isSaving ? <Loader2 size={16} className="spin" /> : <Save size={16} />}
+            {isSaving ? (
+              <Loader2 key="save-spinner" size={16} className="spin" />
+            ) : (
+              <Save key="save-icon" size={16} />
+            )}
             <span>{isSaving ? 'Saving...' : t('teacher.attendance.saveAttendance', 'Save Attendance')}</span>
           </Button>
         </div>
@@ -259,6 +365,7 @@ export function MarkAttendance() {
 
       {submittedNotice && (
         <div
+          key="submitted-notice"
           className="teacher-page__notice"
           style={{
             background: 'hsla(142, 71%, 45%, 0.15)',
@@ -274,6 +381,7 @@ export function MarkAttendance() {
 
       {saveError && (
         <div
+          key="save-error"
           className="teacher-page__notice"
           style={{
             background: 'hsla(0, 84%, 60%, 0.15)',
@@ -291,8 +399,11 @@ export function MarkAttendance() {
       <div className="teacher-toolbar">
         <div className="teacher-toolbar__controls">
           <div className="teacher-toolbar__group">
-            <label className="teacher-toolbar__label">{t('teacher.attendance.class', 'Class')}:</label>
+            <label htmlFor="attendance-class-select" className="teacher-toolbar__label">
+              <span>{`${t('teacher.attendance.class', 'Class')}:`}</span>
+            </label>
             <select
+              id="attendance-class-select"
               className="teacher-toolbar__select"
               value={selectedClassId}
               onChange={(e) => handleClassChange(e.target.value)}
@@ -310,34 +421,44 @@ export function MarkAttendance() {
                   );
                 })
               ) : (
-                <option value="">Loading classes...</option>
+                <option key="__loading-classes" value="">
+                  {isMasterLoading ? 'Loading classes...' : 'No classes available'}
+                </option>
               )}
             </select>
           </div>
 
           <div className="teacher-toolbar__group">
-            <label className="teacher-toolbar__label">{t('teacher.attendance.section', 'Section')}:</label>
+            <label htmlFor="attendance-section-select" className="teacher-toolbar__label">
+              <span>{`${t('teacher.attendance.section', 'Section')}:`}</span>
+            </label>
             <select
+              id="attendance-section-select"
               className="teacher-toolbar__select"
               value={selectedSectionId}
-              onChange={(e) => setSelectedSectionId(e.target.value)}
+              onChange={(e) => handleSectionChange(e.target.value)}
               disabled={isMasterLoading || currentClassSections.length === 0}
             >
               {currentClassSections.length > 0 ? (
                 currentClassSections.map((sec) => (
                   <option key={sec.id} value={sec.id}>
-                    Section {sec.name}
+                    {`Section ${sec.name}`}
                   </option>
                 ))
               ) : (
-                <option value="">Section A</option>
+                <option key="__no-section" value="">
+                  {isMasterLoading ? 'Loading...' : 'Default Section'}
+                </option>
               )}
             </select>
           </div>
 
           <div className="teacher-toolbar__group">
-            <label className="teacher-toolbar__label">{t('teacher.attendance.date', 'Date')}:</label>
+            <label htmlFor="attendance-date-input" className="teacher-toolbar__label">
+              <span>{`${t('teacher.attendance.date', 'Date')}:`}</span>
+            </label>
             <input
+              id="attendance-date-input"
               type="date"
               className="teacher-toolbar__input"
               value={selectedDate}
@@ -349,6 +470,7 @@ export function MarkAttendance() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           {isAlreadySubmitted ? (
             <span
+              key="status-recorded"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -366,6 +488,7 @@ export function MarkAttendance() {
             </span>
           ) : (
             <span
+              key="status-pending"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -384,7 +507,8 @@ export function MarkAttendance() {
           )}
 
           <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)' }}>
-            Faculty: <strong>{user?.name || 'Assigned Teacher'}</strong>
+            <span>Faculty: </span>
+            <strong>{user?.name || 'Assigned Teacher'}</strong>
           </div>
         </div>
       </div>
@@ -399,7 +523,7 @@ export function MarkAttendance() {
             <div className="teacher-metric-card__label">{t('teacher.attendance.totalStudents', 'Total Students')}</div>
             <div className="teacher-metric-card__value">{roster.length}</div>
             <div className="teacher-metric-card__meta">
-              Enrolled in {displayClassName} {displaySectionName}
+              <span>{enrolledMetaText}</span>
             </div>
           </div>
         </div>
@@ -414,7 +538,7 @@ export function MarkAttendance() {
               {presentCount}
             </div>
             <div className="teacher-metric-card__meta">
-              {roster.length > 0 ? ((presentCount / roster.length) * 100).toFixed(0) : 0}% Attendance rate
+              <span>{`${attendanceRate}% Attendance rate`}</span>
             </div>
           </div>
         </div>
@@ -429,7 +553,7 @@ export function MarkAttendance() {
               {absentCount}
             </div>
             <div className="teacher-metric-card__meta">
-              {roster.length > 0 ? ((absentCount / roster.length) * 100).toFixed(0) : 0}% Absent rate
+              <span>{`${absentRate}% Absent rate`}</span>
             </div>
           </div>
         </div>
@@ -440,26 +564,27 @@ export function MarkAttendance() {
         <div className="teacher-card__header">
           <h2 className="teacher-card__title">
             <CalendarCheck size={20} />
-            <span>
-              {displayClassName} {displaySectionName} Attendance Roster ({selectedDate})
-            </span>
+            <span>{rosterTitle}</span>
           </h2>
           <span style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)' }}>
             Session 2026–27
           </span>
         </div>
 
-        {/* Loading state */}
-        {isFetching && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '32px', color: 'var(--color-text-muted)' }}>
+        {/* Dedicated state-keyed container prevents conflicting insertBefore mutations across rapid state transitions */}
+        {rosterViewState === 'loading' && (
+          <div
+            key="roster-state-loading"
+            style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '32px', color: 'var(--color-text-muted)' }}
+          >
             <Loader2 size={20} className="spin" />
-            <span>Loading students for {displayClassName} {displaySectionName}…</span>
+            <span>{loadingRosterText}</span>
           </div>
         )}
 
-        {/* Error state */}
-        {!isFetching && fetchError && (
+        {rosterViewState === 'error' && (
           <div
+            key="roster-state-error"
             className="teacher-page__notice"
             style={{
               margin: '16px',
@@ -469,26 +594,27 @@ export function MarkAttendance() {
             }}
           >
             <AlertCircle size={18} style={{ flexShrink: 0 }} />
-            <span>{fetchError}</span>
+            <span>{effectiveError}</span>
           </div>
         )}
 
-        {/* Empty state */}
-        {!isFetching && !fetchError && roster.length === 0 && (
-          <div style={{ padding: '40px 24px', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+        {rosterViewState === 'empty' && (
+          <div
+            key="roster-state-empty"
+            style={{ padding: '40px 24px', textAlign: 'center', color: 'var(--color-text-muted)' }}
+          >
             <Users size={38} style={{ margin: '0 auto 10px', opacity: 0.35, display: 'block' }} />
             <h3 style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--color-text-main)', marginBottom: '4px' }}>
               No Students Enrolled
             </h3>
             <p style={{ fontSize: '0.875rem' }}>
-              No active students are enrolled in {displayClassName} {displaySectionName}.
+              <span>{`No active students are enrolled in ${displayClassName}${displaySectionName ? ` ${displaySectionName}` : ''}.`}</span>
             </p>
           </div>
         )}
 
-        {/* Table: strictly 4 columns, fully responsive, zero horizontal scroll */}
-        {!isFetching && roster.length > 0 && (
-          <div className="teacher-table-wrap">
+        {rosterViewState === 'ready' && (
+          <div key={`roster-state-ready-${selectedClassId}-${selectedSectionId}-${selectedDate}`} className="teacher-table-wrap">
             <table className="teacher-table teacher-table--attendance">
               <thead>
                 <tr>
@@ -504,7 +630,7 @@ export function MarkAttendance() {
                 {roster.map((student) => (
                   <tr key={student.studentId}>
                     <td className="teacher-col-roll">
-                      <strong>#{student.rollNo}</strong>
+                      <strong>{`#${student.rollNo}`}</strong>
                     </td>
                     <td className="teacher-col-name">
                       <span className="student-name-text">{student.name}</span>

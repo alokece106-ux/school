@@ -109,15 +109,26 @@ export const AttendanceService = {
   /**
    * Fetch detailed roster and recorded attendance for a class on a date
    */
-  async getClassDetails(classId: string, date: string, sectionId?: string): Promise<ClassAttendanceDetailsResponse> {
+  async getClassDetails(
+    classId: string,
+    date: string,
+    sectionId?: string,
+    signal?: AbortSignal
+  ): Promise<ClassAttendanceDetailsResponse> {
     const query = sectionId
       ? `?date=${encodeURIComponent(date)}&sectionId=${encodeURIComponent(sectionId)}`
       : `?date=${encodeURIComponent(date)}`;
 
     // Try authorized teacher attendance endpoint first, then fall back to admin attendance endpoint
-    let res = await authenticatedFetch(`${API_BASE_URL}/teacher/attendance/class/${encodeURIComponent(classId)}${query}`);
+    let res = await authenticatedFetch(
+      `${API_BASE_URL}/teacher/attendance/class/${encodeURIComponent(classId)}${query}`,
+      { signal }
+    );
     if (!res.ok) {
-      res = await authenticatedFetch(`${API_BASE_URL}/admin/attendance/class/${encodeURIComponent(classId)}${query}`);
+      res = await authenticatedFetch(
+        `${API_BASE_URL}/admin/attendance/class/${encodeURIComponent(classId)}${query}`,
+        { signal }
+      );
     }
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
