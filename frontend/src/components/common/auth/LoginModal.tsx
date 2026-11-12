@@ -57,20 +57,56 @@ export function LoginModal() {
 
   const modalRef = useRef<HTMLDivElement>(null);
   const firstInputRef = useRef<HTMLInputElement>(null);
+  const passwordInputRef = useRef<HTMLInputElement>(null);
+  const isSubmittingRef = useRef(false);
 
-  // Reset form when modal opens
+  // Sync Chrome/browser autofilled DOM values into React controlled state
+  const syncDomInputsToState = () => {
+    const domIdentifier = firstInputRef.current?.value;
+    const domPassword = passwordInputRef.current?.value;
+
+    if (typeof domIdentifier === 'string' && domIdentifier !== identifier) {
+      setIdentifier(domIdentifier);
+    }
+    if (typeof domPassword === 'string' && domPassword !== password) {
+      setPassword(domPassword);
+    }
+  };
+
+  // Reset form when modal opens/closes without clobbering immediate browser autofill
   useEffect(() => {
     if (isLoginModalOpen) {
-      setIdentifier('');
-      setPassword('');
+      isSubmittingRef.current = false;
       setShowPassword(false);
       setError(null);
       setIsLoading(false);
-      // Focus the identifier input after animation
-      const timer = setTimeout(() => {
+
+      if (!firstInputRef.current?.value) {
+        setIdentifier('');
+      }
+      if (!passwordInputRef.current?.value) {
+        setPassword('');
+      }
+
+      // Focus the identifier input after animation and capture any browser autofill
+      const focusTimer = setTimeout(() => {
         firstInputRef.current?.focus();
+        syncDomInputsToState();
       }, 200);
-      return () => clearTimeout(timer);
+      const autofillTimer = setTimeout(() => {
+        syncDomInputsToState();
+      }, 450);
+
+      return () => {
+        clearTimeout(focusTimer);
+        clearTimeout(autofillTimer);
+      };
+    } else {
+      isSubmittingRef.current = false;
+      setIdentifier('');
+      setPassword('');
+      setError(null);
+      setIsLoading(false);
     }
   }, [isLoginModalOpen]);
 
@@ -97,23 +133,50 @@ export function LoginModal() {
   }, [isLoginModalOpen, closeLoginModal]);
 
   // Handle form submission
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isSubmittingRef.current || isLoading) {
+      return;
+    }
+
     setError(null);
 
-    if (!identifier.trim()) {
+    // Read directly from live DOM inputs/FormData first so Chrome autofill values
+    // are captured accurately even if React state lagged behind autofill events.
+    const formData = new FormData(e.currentTarget);
+    const rawIdentifier =
+      firstInputRef.current?.value ??
+      (typeof formData.get('username') === 'string' ? String(formData.get('username')) : '') ??
+      identifier;
+    const rawPassword =
+      passwordInputRef.current?.value ??
+      (typeof formData.get('password') === 'string' ? String(formData.get('password')) : '') ??
+      password;
+
+    const normalizedIdentifier = rawIdentifier.trim();
+
+    if (rawIdentifier !== identifier) {
+      setIdentifier(rawIdentifier);
+    }
+    if (rawPassword !== password) {
+      setPassword(rawPassword);
+    }
+
+    if (!normalizedIdentifier) {
       setError('auth.error.idRequired');
       return;
     }
-    if (!password) {
+    // Never trim or alter the password value
+    if (!rawPassword) {
       setError('auth.error.passwordRequired');
       return;
     }
 
+    isSubmittingRef.current = true;
     setIsLoading(true);
 
     try {
-      const result = await login(role, identifier, password);
+      const result = await login(role, normalizedIdentifier, rawPassword);
       if (result.success && result.user) {
         closeLoginModal();
         const authoritativeRole = result.user.role;
@@ -149,6 +212,7 @@ export function LoginModal() {
     } catch {
       setError('auth.error.generic');
     } finally {
+      isSubmittingRef.current = false;
       setIsLoading(false);
     }
   };
@@ -229,6 +293,7 @@ export function LoginModal() {
             <input
               ref={firstInputRef}
               id="login-identifier"
+              name="username"
               type={role === 'teacher' ? 'email' : 'text'}
               className="login-modal__input"
               placeholder={t(IDENTIFIER_PLACEHOLDERS[role])}
@@ -237,7 +302,22 @@ export function LoginModal() {
                 setIdentifier(e.target.value);
                 setError(null);
               }}
-              autoComplete={role === 'teacher' ? 'email' : 'username'}
+              onInput={(e) => {
+                const nextValue = e.currentTarget.value;
+                if (nextValue !== identifier) {
+                  setIdentifier(nextValue);
+                }
+                setError(null);
+              }}
+              onAnimationStart={(e) => {
+                if (e.animationName === 'loginAutoFillStart') {
+                  syncDomInputsToState();
+                }
+              }}
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               disabled={isLoading}
             />
           </div>
@@ -249,7 +329,9 @@ export function LoginModal() {
             </label>
             <div className="login-modal__password-wrap">
               <input
+                ref={passwordInputRef}
                 id="login-password"
+                name="password"
                 type={showPassword ? 'text' : 'password'}
                 className="login-modal__input login-modal__input--password"
                 placeholder={t('auth.form.passwordPlaceholder')}
@@ -257,6 +339,18 @@ export function LoginModal() {
                 onChange={(e) => {
                   setPassword(e.target.value);
                   setError(null);
+                }}
+                onInput={(e) => {
+                  const nextValue = e.currentTarget.value;
+                  if (nextValue !== password) {
+                    setPassword(nextValue);
+                  }
+                  setError(null);
+                }}
+                onAnimationStart={(e) => {
+                  if (e.animationName === 'loginAutoFillStart') {
+                    syncDomInputsToState();
+                  }
                 }}
                 autoComplete="current-password"
                 disabled={isLoading}

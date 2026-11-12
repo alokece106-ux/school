@@ -268,22 +268,56 @@ export async function login(credentials: LoginCredentials): Promise<LoginResult>
 
   // Authoritative teacher login via backend API
   if (credentials.role === 'teacher') {
+    const normalizedTeacherEmail = cleanIdentifier.toLowerCase();
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
+
     try {
       const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
       const res = await fetch(`${backendUrl}/auth/teacher-login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email: cleanIdentifier,
+          email: normalizedTeacherEmail,
           password,
         }),
+        signal: controller.signal,
       });
 
-      const data = await res.json().catch(() => ({}));
+      const rawText = await res.text().catch(() => '');
+      let data: any = {};
+      if (rawText) {
+        try {
+          data = JSON.parse(rawText);
+        } catch {
+          data = {};
+        }
+      }
+
       if (!res.ok || !data.success) {
+        if (res.status >= 500) {
+          return {
+            success: false,
+            error:
+              data.message ||
+              'Authentication service is temporarily unavailable. Please try again in a moment.',
+          };
+        }
+        if (res.status === 429) {
+          return {
+            success: false,
+            error:
+              data.message ||
+              'Too many login attempts. Please wait a moment and try again.',
+          };
+        }
         return {
           success: false,
-          error: data.message || 'auth.error.invalidCredentials',
+          error:
+            data.message ||
+            (res.status === 401
+              ? 'auth.error.invalidCredentials'
+              : 'Unable to sign in right now. Please try again.'),
         };
       }
 
@@ -308,12 +342,20 @@ export async function login(credentials: LoginCredentials): Promise<LoginResult>
         user,
         mustChangePassword: data.mustChangePassword === true,
       };
-    } catch (err) {
+    } catch (err: any) {
       console.error('Teacher login error:', err);
+      if (err?.name === 'AbortError') {
+        return {
+          success: false,
+          error: 'The login request timed out. Please check your connection and try again.',
+        };
+      }
       return {
         success: false,
         error: 'Unable to connect to the authentication server. Please check your network and try again.',
       };
+    } finally {
+      clearTimeout(timeoutId);
     }
   }
 

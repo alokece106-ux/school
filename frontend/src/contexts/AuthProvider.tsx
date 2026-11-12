@@ -114,7 +114,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         const profileUser = await resolveUserProfile(session.user.id);
         if (isMounted) {
-          setUser(profileUser);
+          setUser((prev) => {
+            if (!profileUser) {
+              // Preserve existing authoritative session user (e.g. from backend teacher-login)
+              // if anon RLS profile lookup fails during setSession synchronization.
+              if (prev && prev.userId === session.user.id) {
+                return prev;
+              }
+              try {
+                const cachedRaw = localStorage.getItem('jpid_auth_user');
+                if (cachedRaw) {
+                  const cached = JSON.parse(cachedRaw);
+                  if (cached?.userId === session.user.id) {
+                    return cached;
+                  }
+                }
+              } catch { /* ignore parse errors */ }
+              return null;
+            }
+            if (prev && prev.userId === profileUser.userId && prev.teacherRecord && profileUser.teacherRecord) {
+              return {
+                ...profileUser,
+                teacherRecord: {
+                  ...prev.teacherRecord,
+                  ...profileUser.teacherRecord,
+                },
+              };
+            }
+            return profileUser;
+          });
         }
       } else if (event === 'SIGNED_OUT') {
         localStorage.removeItem('jpid_auth_token');

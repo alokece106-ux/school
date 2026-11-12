@@ -224,6 +224,26 @@
   box-shadow: 0 0 0 3px hsla(42, 78%, 55%, 0.1);
 }
 
+@keyframes loginAutoFillStart {
+  from { opacity: 0.99; }
+  to { opacity: 1; }
+}
+
+@keyframes loginAutoFillCancel {
+  from { opacity: 0.99; }
+  to { opacity: 1; }
+}
+
+.login-modal__input:-webkit-autofill {
+  animation-name: loginAutoFillStart;
+  animation-duration: 0.01s;
+}
+
+.login-modal__input:not(:-webkit-autofill) {
+  animation-name: loginAutoFillCancel;
+  animation-duration: 0.01s;
+}
+
 /* ---------- Password ---------- */
 .login-modal__password-wrap {
   position: relative;

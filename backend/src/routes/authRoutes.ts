@@ -203,6 +203,78 @@ router.post('/student-login', async (req: AuthenticatedRequest, res: Response): 
   }
 });
 
+function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, '\\$&');
+}
+
+function classifyTeacherAuthError(authErr: any): { status: number; message: string } {
+  const status = typeof authErr?.status === 'number' ? authErr.status : 0;
+  const code = typeof authErr?.code === 'string' ? authErr.code.toLowerCase() : '';
+  const msg = typeof authErr?.message === 'string' ? authErr.message.toLowerCase() : '';
+
+  if (
+    status === 429 ||
+    code === 'over_request_rate_limit' ||
+    msg.includes('rate limit') ||
+    msg.includes('too many requests')
+  ) {
+    return {
+      status: 429,
+      message: 'Too many login attempts. Please wait a moment and try again.',
+    };
+  }
+
+  if (code === 'email_not_confirmed' || msg.includes('email not confirmed')) {
+    return {
+      status: 403,
+      message: 'Your email address has not been confirmed. Please contact the school administration.',
+    };
+  }
+
+  if (code === 'user_banned' || msg.includes('banned')) {
+    return {
+      status: 403,
+      message: 'This teacher account has been deactivated. Please contact the school administration.',
+    };
+  }
+
+  if (
+    status >= 500 ||
+    status === 0 ||
+    code === 'unexpected_failure' ||
+    msg.includes('fetch') ||
+    msg.includes('network') ||
+    msg.includes('timeout') ||
+    msg.includes('timed out') ||
+    msg.includes('econn') ||
+    msg.includes('enotfound') ||
+    msg.includes('socket')
+  ) {
+    return {
+      status: 503,
+      message: 'Authentication service is temporarily unavailable. Please try again.',
+    };
+  }
+
+  if (
+    code === 'invalid_credentials' ||
+    msg.includes('invalid login credentials') ||
+    msg.includes('invalid credentials') ||
+    status === 400 ||
+    status === 401
+  ) {
+    return {
+      status: 401,
+      message: 'Invalid email address or password.',
+    };
+  }
+
+  return {
+    status: 503,
+    message: 'Unable to complete authentication right now. Please try again.',
+  };
+}
+
 /**
  * POST /api/auth/teacher-login
  * Authenticates a teacher using their registered email address and password.
@@ -213,9 +285,10 @@ router.post('/teacher-login', async (req: AuthenticatedRequest, res: Response): 
   try {
     const { email, password } = req.body || {};
     const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
-    const cleanPwd = typeof password === 'string' ? password.trim() : '';
+    // Never trim, lowercase, or modify user passwords before verification
+    const rawPassword = typeof password === 'string' ? password : '';
 
-    if (!cleanEmail || !cleanPwd) {
+    if (!cleanEmail || rawPassword.length === 0) {
       res.status(400).json({
         success: false,
         message: 'Registered email address and password are required.',
@@ -231,14 +304,30 @@ router.post('/teacher-login', async (req: AuthenticatedRequest, res: Response): 
       return;
     }
 
-    // 1. Resolve teacher record by registered contact_email (case-insensitive)
-    const { data: teacher, error: teacherErr } = await supabase
+    // 1. Resolve teacher record by registered contact_email (case-insensitive, escaped LIKE wildcards)
+    const { data: matchingTeachers, error: teacherErr } = await supabase
       .from('teachers')
       .select('id, user_id, name, designation, qualification, subject, contact_email, contact_phone, photo_path, joined_year, bio, is_active')
-      .ilike('contact_email', cleanEmail)
-      .maybeSingle();
+      .ilike('contact_email', escapeLikePattern(cleanEmail))
+      .limit(5);
 
-    if (teacherErr || !teacher) {
+    if (teacherErr) {
+      console.error('[AUTH] Teacher lookup failed:', teacherErr.message);
+      res.status(503).json({
+        success: false,
+        message: 'Authentication service is temporarily unavailable. Please try again.',
+      });
+      return;
+    }
+
+    const teacher =
+      matchingTeachers?.find(
+        (t) => typeof t.contact_email === 'string' && t.contact_email.trim().toLowerCase() === cleanEmail && t.user_id
+      ) ||
+      matchingTeachers?.[0] ||
+      null;
+
+    if (!teacher) {
       res.status(401).json({
         success: false,
         message: 'Invalid email address or password.',
@@ -265,27 +354,42 @@ router.post('/teacher-login', async (req: AuthenticatedRequest, res: Response): 
       return;
     }
 
-    // 4. Authenticate securely with Supabase Auth
+    // 4. Authenticate securely with Supabase Auth using exact unmodified password
     const authClient = createEphemeralAuthClient();
     const { data: authData, error: authErr } = await authClient.auth.signInWithPassword({
       email: cleanEmail,
-      password: cleanPwd,
+      password: rawPassword,
     });
 
     if (authErr || !authData.session || !authData.user) {
-      res.status(401).json({
+      const classified = authErr
+        ? classifyTeacherAuthError(authErr)
+        : { status: 503, message: 'Authentication service did not return a valid session. Please try again.' };
+      if (classified.status !== 401) {
+        console.warn('[AUTH] Non-credential teacher login error:', authErr?.code || authErr?.status, authErr?.message);
+      }
+      res.status(classified.status).json({
         success: false,
-        message: 'Invalid email address or password.',
+        message: classified.message,
       });
       return;
     }
 
     // 5. Fetch profile from public.profiles
-    const { data: profile } = await supabase
+    const { data: profile, error: profileErr } = await supabase
       .from('profiles')
       .select('id, user_id, role, display_name, email, phone, is_active')
       .eq('user_id', authData.user.id)
       .maybeSingle();
+
+    if (profileErr) {
+      console.error('[AUTH] Teacher profile lookup failed:', profileErr.message);
+      res.status(503).json({
+        success: false,
+        message: 'Authentication service is temporarily unavailable. Please try again.',
+      });
+      return;
+    }
 
     if (profile && !profile.is_active) {
       res.status(403).json({
