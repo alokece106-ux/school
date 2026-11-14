@@ -32,6 +32,7 @@ import {
   User,
   Phone,
   MapPin,
+  Trash2,
 } from 'lucide-react';
 import { AuthContext } from '../../../contexts/AuthProvider';
 import { authenticatedFetch } from '../../../services/auth/authService';
@@ -185,6 +186,21 @@ async function apiPut(path: string, body?: any): Promise<{ success: boolean; dat
   return json;
 }
 
+async function apiDelete(path: string): Promise<{ success: boolean; data?: any; message?: string }> {
+  const res = await authenticatedFetch(`${API_BASE_URL}${path}`, {
+    method: 'DELETE',
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401) {
+      json.message = 'Your session has expired or is invalid. Please log in again.';
+    } else if (!json.message) {
+      json.message = `Server returned error (${res.status})`;
+    }
+  }
+  return json;
+}
+
 // ---- Component ----
 
 const PAGE_SIZE = 20;
@@ -238,6 +254,11 @@ export function StudentAccountManagement() {
   const [formSubmitting, setFormSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
+
+  // ---- Delete Student Modal State ----
+  const [studentToDelete, setStudentToDelete] = useState<StudentAccountRow | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const initialFormData: StudentFormData = {
     fullName: '',
@@ -665,6 +686,67 @@ export function StudentAccountManagement() {
       }
     } finally {
       setBusyId(null);
+    }
+  }
+
+  // ---- Delete Student Actions ----
+  function handleOpenDeleteModal(row: StudentAccountRow) {
+    setStudentToDelete(row);
+    setDeleteError(null);
+  }
+
+  function handleCloseDeleteModal() {
+    if (!isDeleting) {
+      setStudentToDelete(null);
+      setDeleteError(null);
+    }
+  }
+
+  async function handleConfirmDelete() {
+    if (!studentToDelete || isDeleting) return;
+    setIsDeleting(true);
+    setDeleteError(null);
+
+    try {
+      const result = await apiDelete(`/admin/students/${studentToDelete.id}`);
+      if (result.success) {
+        // 1. Immediately remove student from local state
+        setStudents((prev) => prev.filter((s) => s.id !== studentToDelete.id));
+
+        // 2. Decrement total count
+        setTotalCount((prev) => Math.max(0, prev - 1));
+
+        // 3. Update stats counts safely
+        setStats((prev) => {
+          const status = getStatus(studentToDelete);
+          return {
+            ...prev,
+            total: Math.max(0, prev.total - 1),
+            provisioned: status === 'active' ? Math.max(0, prev.provisioned - 1) : prev.provisioned,
+            inactive: status === 'inactive' ? Math.max(0, prev.inactive - 1) : prev.inactive,
+            pending: status === 'no_account' ? Math.max(0, prev.pending - 1) : prev.pending,
+            noMobile: status === 'no_mobile' ? Math.max(0, prev.noMobile - 1) : prev.noMobile,
+          };
+        });
+
+        // 4. Show success message
+        showMsg(
+          studentToDelete.id,
+          result.message || `Student "${studentToDelete.fullName}" was permanently deleted.`,
+          true
+        );
+
+        // 5. Close delete modal
+        setStudentToDelete(null);
+        setDeleteError(null);
+      } else {
+        // Retain student in state, display error in modal
+        setDeleteError(result.message || 'Failed to delete student.');
+      }
+    } catch (err: any) {
+      setDeleteError(err.message || 'An unexpected error occurred while deleting the student.');
+    } finally {
+      setIsDeleting(false);
     }
   }
 
@@ -1374,6 +1456,19 @@ export function StudentAccountManagement() {
                             Assign mobile first
                           </span>
                         )}
+
+                        {/* Delete Student Button */}
+                        <button
+                          type="button"
+                          className="sam-btn sam-btn--delete"
+                          id={`btn-delete-${row.id}`}
+                          onClick={() => handleOpenDeleteModal(row)}
+                          disabled={isBusy || isDeleting}
+                          title="Delete Student"
+                        >
+                          <Trash2 size={12} />
+                          Delete
+                        </button>
                       </div>
                     </td>
                     <td>
@@ -1809,6 +1904,115 @@ export function StudentAccountManagement() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* Modal: Permanently Delete Student Confirmation */}
+      {/* ======================================================== */}
+      {studentToDelete && (
+        <div className="sam-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="delete-student-modal-title">
+          <div className="sam-modal sam-modal--delete">
+            <div className="sam-modal__header sam-modal__header--delete">
+              <div>
+                <h3 className="sam-modal__title sam-modal__title--delete" id="delete-student-modal-title">
+                  <Trash2 size={18} /> Permanently Delete Student?
+                </h3>
+                <p className="sam-modal__subtitle">
+                  This action is permanent and cannot be undone.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="sam-modal__close"
+                onClick={handleCloseDeleteModal}
+                disabled={isDeleting}
+                aria-label="Close confirmation dialog"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="sam-modal__content sam-modal__content--delete">
+              <p className="sam-delete-message">
+                Are you sure you want to permanently delete <strong>{studentToDelete.fullName}</strong>? This action cannot be undone.
+              </p>
+
+              {/* Student Identification Details */}
+              <div className="sam-delete-student-card">
+                <div className="sam-delete-prop">
+                  <span className="sam-delete-prop__label">Student Name:</span>
+                  <span className="sam-delete-prop__val"><strong>{studentToDelete.fullName}</strong></span>
+                </div>
+                <div className="sam-delete-prop">
+                  <span className="sam-delete-prop__label">Admission Number:</span>
+                  <span className="sam-delete-prop__val sam-delete-code">{studentToDelete.admissionNumber}</span>
+                </div>
+                <div className="sam-delete-prop">
+                  <span className="sam-delete-prop__label">Class & Section:</span>
+                  <span className="sam-delete-prop__val">{studentToDelete.className} - {studentToDelete.section}</span>
+                </div>
+                {studentToDelete.contactPhone && (
+                  <div className="sam-delete-prop">
+                    <span className="sam-delete-prop__label">Mobile:</span>
+                    <span className="sam-delete-prop__val">{studentToDelete.contactPhone}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Protection Notice */}
+              <div className="sam-delete-notice">
+                <AlertTriangle size={16} className="sam-delete-notice__icon" />
+                <div className="sam-delete-notice__text">
+                  <strong>Financial & Ledger Protection</strong>
+                  <p>
+                    Non-financial records (attendance, enrollments, fee assignments) will be deleted.
+                    If this student has any recorded fee payments or receipts in the accounting ledger,
+                    deletion will be automatically blocked to preserve financial audit integrity.
+                  </p>
+                </div>
+              </div>
+
+              {/* Error Alert if Deletion Failed or Blocked */}
+              {deleteError && (
+                <div className="sam-form-alert sam-form-alert--error" role="alert">
+                  <AlertTriangle size={16} style={{ flexShrink: 0 }} />
+                  <div>{deleteError}</div>
+                </div>
+              )}
+            </div>
+
+            <div className="sam-modal__actions sam-modal__actions--delete">
+              <button
+                type="button"
+                className="sam-btn sam-btn--outline"
+                id="btn-cancel-delete"
+                onClick={handleCloseDeleteModal}
+                disabled={isDeleting}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="sam-btn sam-btn--delete-confirm"
+                id="btn-confirm-delete"
+                onClick={handleConfirmDelete}
+                disabled={isDeleting}
+              >
+                {isDeleting ? (
+                  <>
+                    <Loader2 size={14} className="sam-spin" />
+                    Permanently Deleting...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 size={14} />
+                    Permanently Delete
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       )}

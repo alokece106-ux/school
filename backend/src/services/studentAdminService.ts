@@ -1356,4 +1356,201 @@ export class StudentAdminService {
       return { success: false, error: err?.message || 'Failed to deactivate student.' };
     }
   }
+
+  /**
+   * Permanently deletes a student record if safe to do so.
+   *
+   * FINANCIAL INTEGRITY RULE:
+   * - Queries `fee_payments` for foreign key dependency.
+   * - If ANY fee payment records exist for this student, deletion is strictly blocked
+   *   with hasFinancialRecords: true. Fee ledger and receipts must never be orphaned or deleted.
+   *
+   * SAFE DELETION (when no fee payments exist):
+   * - Cleans up student photos in `student-photos` storage bucket.
+   * - Unlinks complaints (student_id = null) and admission_enquiries (promoted_student_id = null).
+   * - Deletes dependent records: student_fee_assignments, student_opening_balances,
+   *   student_enrollments, student_attendance.
+   * - Deletes the student record from `public.students`.
+   * - Cleans up associated Supabase Auth user & profile ONLY after verifying role === 'student'
+   *   and ensuring no teacher/admin account shares the user_id.
+   */
+  static async deleteStudent(studentId: string): Promise<{
+    success: boolean;
+    error?: string;
+    message?: string;
+    hasFinancialRecords?: boolean;
+    deletedStudent?: {
+      id: string;
+      admissionNumber: string;
+      fullName: string;
+    };
+  }> {
+    if (!isSupabaseConfigured) {
+      return { success: false, error: 'Database is not configured.' };
+    }
+
+    const cleanId = (studentId || '').trim();
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (!cleanId || !uuidRegex.test(cleanId)) {
+      return { success: false, error: 'Invalid student ID format.' };
+    }
+
+    try {
+      // 1. Fetch target student
+      const { data: student, error: fetchErr } = await supabase
+        .from('students')
+        .select('id, full_name, admission_number, user_id, profile_photo_path')
+        .eq('id', cleanId)
+        .maybeSingle();
+
+      if (fetchErr) {
+        return { success: false, error: `Failed to find student: ${fetchErr.message}` };
+      }
+      if (!student) {
+        return { success: false, error: 'Student record not found.' };
+      }
+
+      // 2. CRITICAL FINANCIAL CHECK: Query fee_payments
+      // Foreign key constraint: fee_payments.student_id REFERENCES students(id) ON DELETE RESTRICT
+      const { count: paymentCount, error: paymentCheckErr } = await supabase
+        .from('fee_payments')
+        .select('id', { count: 'exact', head: true })
+        .eq('student_id', cleanId);
+
+      if (paymentCheckErr) {
+        return {
+          success: false,
+          error: `Failed to check student financial records: ${paymentCheckErr.message}`,
+        };
+      }
+
+      if (paymentCount && paymentCount > 0) {
+        return {
+          success: false,
+          hasFinancialRecords: true,
+          error: `Cannot permanently delete student "${student.full_name}" (${student.admission_number}) because they have ${paymentCount} recorded fee payment${paymentCount === 1 ? '' : 's'} in the financial ledger. Financial records must be preserved for audit and accounting integrity. You can Disable the account instead.`,
+        };
+      }
+
+      // 3. Storage Photo Cleanup
+      try {
+        const filesToRemove: string[] = [];
+        if (student.profile_photo_path) {
+          filesToRemove.push(student.profile_photo_path.replace(/^student-photos\//, '').trim());
+        }
+
+        // List files under student folder in student-photos bucket
+        const { data: folderFiles } = await supabase.storage
+          .from('student-photos')
+          .list(cleanId);
+        if (folderFiles && folderFiles.length > 0) {
+          for (const f of folderFiles) {
+            if (f.name) filesToRemove.push(`${cleanId}/${f.name}`);
+          }
+        }
+
+        if (filesToRemove.length > 0) {
+          const uniquePaths = Array.from(new Set(filesToRemove.filter(Boolean)));
+          await supabase.storage.from('student-photos').remove(uniquePaths);
+        }
+      } catch (storageErr) {
+        console.warn('[StudentAdminService.deleteStudent] Warning cleaning student photos:', storageErr);
+      }
+
+      // 4. Clean up / Unlink dependent relational records
+      // a. Complaints (SET NULL)
+      await supabase
+        .from('complaints')
+        .update({ student_id: null, updated_at: new Date().toISOString() })
+        .eq('student_id', cleanId);
+
+      // b. Admission Enquiries (SET NULL)
+      await supabase
+        .from('admission_enquiries')
+        .update({ promoted_student_id: null, updated_at: new Date().toISOString() })
+        .eq('promoted_student_id', cleanId);
+
+      // c. Non-financial child tables
+      await supabase
+        .from('student_attendance')
+        .delete()
+        .eq('student_id', cleanId);
+
+      await supabase
+        .from('student_enrollments')
+        .delete()
+        .eq('student_id', cleanId);
+
+      await supabase
+        .from('student_fee_assignments')
+        .delete()
+        .eq('student_id', cleanId);
+
+      await supabase
+        .from('student_opening_balances')
+        .delete()
+        .eq('student_id', cleanId);
+
+      // 5. Delete student master row
+      const { error: deleteStudentErr } = await supabase
+        .from('students')
+        .delete()
+        .eq('id', cleanId);
+
+      if (deleteStudentErr) {
+        return {
+          success: false,
+          error: `Failed to delete student record: ${deleteStudentErr.message}`,
+        };
+      }
+
+      // 6. Auth User & Profile Cleanup (if linked)
+      // Strictly verify role === 'student' and no teacher/admin account linkage
+      if (student.user_id) {
+        try {
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('role')
+            .eq('user_id', student.user_id)
+            .maybeSingle();
+
+          const { data: teacherRecord } = await supabase
+            .from('teachers')
+            .select('id')
+            .eq('user_id', student.user_id)
+            .maybeSingle();
+
+          if (profile?.role === 'student' && !teacherRecord) {
+            // Delete profile
+            await supabase
+              .from('profiles')
+              .delete()
+              .eq('user_id', student.user_id);
+
+            // Delete Auth user
+            await supabase.auth.admin.deleteUser(student.user_id);
+          } else {
+            console.warn(
+              `[StudentAdminService.deleteStudent] Protected auth user ${student.user_id} from deletion (profile role: ${profile?.role}, teacherRecord: ${!!teacherRecord})`
+            );
+          }
+        } catch (authCleanupErr) {
+          console.warn('[StudentAdminService.deleteStudent] Warning deleting auth user:', authCleanupErr);
+        }
+      }
+
+      return {
+        success: true,
+        message: `Student "${student.full_name}" (${student.admission_number}) permanently deleted successfully.`,
+        deletedStudent: {
+          id: student.id,
+          admissionNumber: student.admission_number,
+          fullName: student.full_name,
+        },
+      };
+    } catch (err: any) {
+      console.error('[StudentAdminService.deleteStudent] Unexpected error:', err);
+      return { success: false, error: err?.message || 'Failed to permanently delete student.' };
+    }
+  }
 }

@@ -22,6 +22,7 @@ router.get('/:id', requireRole(['admin', 'teacher']), StudentAdminController.get
 router.post('/', requireAdminAuth, StudentAdminController.create);
 router.put('/:id', requireAdminAuth, StudentAdminController.update);
 router.post('/:id/deactivate', requireAdminAuth, StudentAdminController.deactivate);
+router.delete('/:id', requireAdminAuth, StudentAdminController.delete);
 
 // Student portal account provisioning & linking — strictly require school administrator role
 router.post('/:studentId/account', requireAdminAuth, AdminAccountController.createStudentAccount);

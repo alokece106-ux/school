@@ -364,4 +364,48 @@ export class StudentAdminController {
       res.status(500).json({ success: false, message: 'Internal server error while deactivating student.' });
     }
   }
+
+  /**
+   * DELETE /api/admin/students/:id
+   * Permanently deletes a student record if no financial transactions (fee_payments) exist.
+   * If payments exist, blocks deletion strictly with HTTP 409 Conflict.
+   */
+  static async delete(req: AuthenticatedRequest, res: Response): Promise<void> {
+    try {
+      const id = (req.params.id as string || '').trim();
+      if (!id) {
+        res.status(400).json({ success: false, message: 'Student ID is required.' });
+        return;
+      }
+
+      const result = await StudentAdminService.deleteStudent(id);
+      if (!result.success) {
+        if (result.hasFinancialRecords) {
+          res.status(409).json({
+            success: false,
+            message: result.error,
+            hasFinancialRecords: true,
+          });
+          return;
+        }
+
+        if (result.error?.includes('not found')) {
+          res.status(404).json({ success: false, message: result.error });
+          return;
+        }
+
+        res.status(400).json({ success: false, message: result.error });
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        message: result.message || 'Student permanently deleted successfully.',
+        data: result.deletedStudent,
+      });
+    } catch (err: any) {
+      console.error('Error in StudentAdminController.delete:', err);
+      res.status(500).json({ success: false, message: 'Internal server error while deleting student.' });
+    }
+  }
 }
