@@ -89,7 +89,7 @@ export const GAME_CATEGORIES: GameCategory[] = [
   { id: 'quiz', nameKey: 'games.categories.quiz', descriptionKey: 'games.categories.quizDesc', icon: 'HelpCircle', accessLevel: 'public' },
   { id: 'science', nameKey: 'games.categories.science', descriptionKey: 'games.categories.scienceDesc', icon: 'FlaskConical', accessLevel: 'student' },
   { id: 'memory', nameKey: 'games.categories.memory', descriptionKey: 'games.categories.memoryDesc', icon: 'Brain', accessLevel: 'student' },
-  { id: 'reasoning', nameKey: 'games.categories.reasoning', descriptionKey: 'games.categories.reasoningDesc', icon: 'Lightbulb', accessLevel: 'student' },
+  { id: 'reasoning', nameKey: 'games.categories.reasoning', descriptionKey: 'games.categories.reasoningDesc', icon: 'Lightbulb', accessLevel: 'public' },
   { id: 'english', nameKey: 'games.categories.english', descriptionKey: 'games.categories.englishDesc', icon: 'BookOpen', accessLevel: 'student' },
   { id: 'puzzle', nameKey: 'games.categories.puzzle', descriptionKey: 'games.categories.puzzleDesc', icon: 'Puzzle', accessLevel: 'student' },
 ];
