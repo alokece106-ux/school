@@ -34,6 +34,7 @@ const ICON_MAP: Record<string, React.ComponentType<{ size?: number }>> = {
 // Map category IDs to available game routes
 const PLAYABLE_GAMES: Record<string, { path: string; gameCount: number }> = {
   mathematics: { path: '/games/quick-maths', gameCount: 1 },
+  quiz: { path: '/games/gk-quiz', gameCount: 1 },
 };
 
 export function Games() {
