@@ -389,10 +389,10 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
             </button>
           )}
 
-          {/* 2. Fee Portal Button — Not shown for teachers */}
-          {!isTeacher && (
+          {/* 2. Fee Portal Button — Hidden for teachers and admin users */}
+          {!isTeacher && !isAdmin && (
             <NavLink
-              to={isAuthenticated && isAdmin ? '/admin/fees' : '/fee-portal'}
+              to="/fee-portal"
               className={({ isActive }) =>
                 `drawer__fee-btn ${isActive ? 'drawer__fee-btn--active' : ''}`
               }
@@ -425,17 +425,19 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
               );
             })}
 
-            {/* Complain Link — visible to all users */}
-            <NavLink
-              to="/complaints"
-              onClick={onClose}
-              className={({ isActive }) =>
-                `drawer__nav-link drawer__nav-link--complaint ${isActive ? 'drawer__nav-link--active' : ''}`
-              }
-            >
-              <MessageSquareWarning size={18} />
-              <span>{t('nav.complain', 'Complain')}</span>
-            </NavLink>
+            {/* Complain Link — visible to all non-admin users */}
+            {!isAdmin && (
+              <NavLink
+                to="/complaints"
+                onClick={onClose}
+                className={({ isActive }) =>
+                  `drawer__nav-link drawer__nav-link--complaint ${isActive ? 'drawer__nav-link--active' : ''}`
+                }
+              >
+                <MessageSquareWarning size={18} />
+                <span>{t('nav.complain', 'Complain')}</span>
+              </NavLink>
+            )}
           </>
         </div>
 

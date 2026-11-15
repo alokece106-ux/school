@@ -192,8 +192,8 @@ export function Navbar() {
                   </NavLink>
                 ))}
 
-                {/* Authenticated Complain Link (Student, Admin ONLY) */}
-                {(isStudent || isAdmin) && (
+                {/* Authenticated Complain Link (Student ONLY — hidden for Admin) */}
+                {isStudent && (
                   <NavLink
                     to="/complaints"
                     className={({ isActive }) =>
@@ -204,16 +204,18 @@ export function Navbar() {
                   </NavLink>
                 )}
 
-                {/* Fee Portal Button — Absolute last navigation item */}
-                <NavLink
-                  to={isAdmin ? '/admin/fees' : '/fee-portal'}
-                  className={({ isActive }) =>
-                    `navbar__fee-btn ${isActive ? 'navbar__fee-btn--active' : ''}`
-                  }
-                >
-                  <CreditCard size={15} />
-                  <span>{t('nav.feePortal')}</span>
-                </NavLink>
+                {/* Fee Portal Button — Absolute last navigation item (Hidden for Admin users) */}
+                {!isAdmin && (
+                  <NavLink
+                    to="/fee-portal"
+                    className={({ isActive }) =>
+                      `navbar__fee-btn ${isActive ? 'navbar__fee-btn--active' : ''}`
+                    }
+                  >
+                    <CreditCard size={15} />
+                    <span>{t('nav.feePortal')}</span>
+                  </NavLink>
+                )}
               </>
             )}
           </nav>
