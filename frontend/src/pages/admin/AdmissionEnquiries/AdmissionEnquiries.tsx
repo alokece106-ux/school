@@ -11,10 +11,14 @@ import {
   Trash2,
   X,
   UserCheck,
+  UserPlus,
   Phone,
   ShieldAlert,
   RefreshCw,
+  CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
+import { useAuth } from '../../../hooks/useAuth';
 import { ADMISSION_CLASSES } from '../../../lib/constants';
 import { admissionService } from '../../../services/admissions/admissionService';
 import type { AdmissionEnquiry, AdmissionStatus } from '../../../types';
@@ -40,9 +44,62 @@ export function AdmissionEnquiries() {
   const [selectedStatus, setSelectedStatus] = useState('all');
 
   // Modals
+  const { user, isAuthenticated } = useAuth();
+  const isAdmin = Boolean(
+    isAuthenticated &&
+      user &&
+      (user.role === 'admin' || user.id === 'dev-admin' || user.userId === 'dev-admin')
+  );
   const [detailEnquiry, setDetailEnquiry] = useState<AdmissionEnquiry | null>(null);
   const [deleteConfirmEnquiry, setDeleteConfirmEnquiry] = useState<AdmissionEnquiry | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
+  const [showAdmitConfirm, setShowAdmitConfirm] = useState(false);
+  const [convertLoading, setConvertLoading] = useState(false);
+  const [convertSuccessMsg, setConvertSuccessMsg] = useState<{ text: string; admissionNumber?: string } | null>(null);
+  const [convertErrorMsg, setConvertErrorMsg] = useState<string | null>(null);
+
+  const handleCloseDetail = () => {
+    setDetailEnquiry(null);
+    setShowAdmitConfirm(false);
+    setConvertSuccessMsg(null);
+    setConvertErrorMsg(null);
+  };
+
+  const handleAdmitStudent = async () => {
+    if (!detailEnquiry || convertLoading) return;
+    try {
+      setConvertLoading(true);
+      setConvertErrorMsg(null);
+      const res = await admissionService.admitStudent(detailEnquiry.id);
+
+      const generatedAdmNo = res.data?.admissionNumber;
+      setConvertSuccessMsg({
+        text: res.message || 'Admission Successful! Student has been added to the regular student database.',
+        admissionNumber: generatedAdmNo,
+      });
+
+      // Update detailEnquiry in local state to reflect Admitted status immediately
+      setDetailEnquiry((prev) =>
+        prev
+          ? {
+              ...prev,
+              status: 'Admitted',
+              admission_number: generatedAdmNo,
+              promoted_student_id: res.data?.studentId,
+            }
+          : null
+      );
+
+      // Refresh enquiries table in background
+      fetchEnquiries();
+      setShowAdmitConfirm(false);
+    } catch (err: any) {
+      console.error('Admission conversion failed:', err);
+      setConvertErrorMsg(err.message || 'Failed to admit student. Please try again.');
+    } finally {
+      setConvertLoading(false);
+    }
+  };
 
   const fetchEnquiries = async () => {
     try {
@@ -310,20 +367,48 @@ export function AdmissionEnquiries() {
             <div className="admin-modal__header">
               <div>
                 <h2>{t('admin.admissions.detail.title')}</h2>
-                <span className="admin-admissions__id-badge">
-                  {detailEnquiry.enquiry_id}
-                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
+                  <span className="admin-admissions__id-badge">
+                    {detailEnquiry.enquiry_id}
+                  </span>
+                  {detailEnquiry.admission_number && (
+                    <span className="admin-admissions__admitted-badge">
+                      <CheckCircle2 size={13} />
+                      <span>Adm: {detailEnquiry.admission_number}</span>
+                    </span>
+                  )}
+                </div>
               </div>
               <button
                 type="button"
                 className="admin-modal__close"
-                onClick={() => setDetailEnquiry(null)}
+                onClick={handleCloseDetail}
               >
                 <X size={20} />
               </button>
             </div>
 
             <div className="admin-modal__body admin-detail-body">
+              {convertSuccessMsg && (
+                <div className="admin-admissions__success-banner">
+                  <CheckCircle2 size={20} className="admin-admissions__banner-icon" />
+                  <div>
+                    <strong>Admission Successful!</strong> Student has been added to the regular student database.
+                    {convertSuccessMsg.admissionNumber && (
+                      <div className="admin-admissions__banner-sub">
+                        Generated Admission Number: <strong>{convertSuccessMsg.admissionNumber}</strong>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+              {convertErrorMsg && (
+                <div className="admin-admissions__error-banner">
+                  <AlertCircle size={20} className="admin-admissions__banner-icon" />
+                  <div>{convertErrorMsg}</div>
+                </div>
+              )}
+
               {/* Student Section */}
               <div className="admin-detail-card">
                 <h3>{t('admin.admissions.detail.studentInfo')}</h3>
@@ -346,6 +431,16 @@ export function AdmissionEnquiries() {
                       <strong>{detailEnquiry.class_applying_for}</strong>
                     </p>
                   </div>
+                  {detailEnquiry.admission_number && (
+                    <div>
+                      <label>Permanent Admission No.</label>
+                      <p>
+                        <strong style={{ color: '#16a34a' }}>
+                          {detailEnquiry.admission_number}
+                        </strong>
+                      </p>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -405,12 +500,121 @@ export function AdmissionEnquiries() {
             </div>
 
             <div className="admin-modal__actions">
+              {isAdmin && detailEnquiry.status !== 'Admitted' && !detailEnquiry.promoted_student_id && (
+                <button
+                  type="button"
+                  className="admin-modal__btn-success"
+                  onClick={() => {
+                    setConvertErrorMsg(null);
+                    setShowAdmitConfirm(true);
+                  }}
+                  disabled={actionLoading || convertLoading}
+                  title="Convert enquiry into regular student admission"
+                >
+                  <UserPlus size={16} />
+                  <span>Admit Student</span>
+                </button>
+              )}
+              {(detailEnquiry.status === 'Admitted' || Boolean(detailEnquiry.promoted_student_id)) && (
+                <div className="admin-admissions__admitted-badge">
+                  <CheckCircle2 size={16} />
+                  <span>
+                    Admitted {detailEnquiry.admission_number ? `(${detailEnquiry.admission_number})` : ''}
+                  </span>
+                </div>
+              )}
               <button
                 type="button"
                 className="admin-modal__btn-secondary"
-                onClick={() => setDetailEnquiry(null)}
+                onClick={handleCloseDetail}
               >
                 {t('admin.admissions.detail.close')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Admit Confirmation Dialog */}
+      {showAdmitConfirm && detailEnquiry && (
+        <div className="admin-modal-overlay">
+          <div className="admin-modal admin-modal--sm">
+            <div className="admin-modal__header">
+              <h2
+                style={{
+                  color: '#16a34a',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                }}
+              >
+                <UserPlus size={20} />
+                Admit Student
+              </h2>
+              <button
+                type="button"
+                className="admin-modal__close"
+                onClick={() => {
+                  if (!convertLoading) {
+                    setShowAdmitConfirm(false);
+                    setConvertErrorMsg(null);
+                  }
+                }}
+                disabled={convertLoading}
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <div className="admin-modal__body">
+              {convertErrorMsg && (
+                <div className="admin-admissions__error-banner" style={{ marginBottom: '14px' }}>
+                  <AlertCircle size={18} />
+                  <span>{convertErrorMsg}</span>
+                </div>
+              )}
+              <p>
+                Are you sure you want to admit <strong>{detailEnquiry.student_name}</strong>? This will create a regular student record and a student login account.
+              </p>
+              <div className="admin-admissions__confirm-details">
+                <div>
+                  <span>Class:</span> <strong>{detailEnquiry.class_applying_for}</strong>
+                </div>
+                <div>
+                  <span>Parent Mobile:</span> <strong>{detailEnquiry.mobile_number}</strong>
+                </div>
+                {detailEnquiry.date_of_birth && (
+                  <div>
+                    <span>Date of Birth:</span> <strong>{detailEnquiry.date_of_birth}</strong>
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="admin-modal__actions">
+              <button
+                type="button"
+                className="admin-modal__btn-secondary"
+                onClick={() => {
+                  setShowAdmitConfirm(false);
+                  setConvertErrorMsg(null);
+                }}
+                disabled={convertLoading}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="admin-modal__btn-success"
+                onClick={handleAdmitStudent}
+                disabled={convertLoading}
+              >
+                {convertLoading ? (
+                  <>
+                    <RefreshCw size={16} className="spin" />
+                    <span>Admitting...</span>
+                  </>
+                ) : (
+                  <span>Confirm Admit</span>
+                )}
               </button>
             </div>
           </div>

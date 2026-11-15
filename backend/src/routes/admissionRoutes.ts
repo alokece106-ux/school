@@ -22,6 +22,7 @@ router.post('/', validateAdmissionEnquiry, AdmissionController.create);
 router.get('/', requireAdminAuth, AdmissionController.getAll);
 router.get('/:id', requireAdminAuth, AdmissionController.getById);
 router.patch('/:id/status', requireAdminAuth, AdmissionController.updateStatus);
+router.post('/:id/admit', requireAdminAuth, AdmissionController.admitStudent);
 router.delete('/:id', requireAdminAuth, AdmissionController.delete);
 
 export default router;

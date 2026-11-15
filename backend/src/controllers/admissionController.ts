@@ -8,6 +8,7 @@
 import type { Request, Response } from 'express';
 import { AdmissionService } from '../services/admissionService.js';
 import type { AdmissionStatus } from '../models/admissionModel.js';
+import type { AuthenticatedRequest } from '../middleware/adminAuthMiddleware.js';
 
 const VALID_STATUSES: AdmissionStatus[] = [
   'New',
@@ -200,6 +201,48 @@ export const AdmissionController = {
       res.status(500).json({
         success: false,
         message: 'Failed to delete admission enquiry.',
+      });
+    }
+  },
+
+  /**
+   * POST /api/admissions/:id/admit
+   * Protected Admin endpoint. Converts an enquiry into a regular student record,
+   * creates academic enrollment with default section, fee assignment, provisions
+   * student login account, and updates enquiry status to 'Admitted'.
+   */
+  admitStudent: async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const id = (req.params.id as string || '').trim();
+      if (!id) {
+        res.status(400).json({
+          success: false,
+          message: 'Missing or invalid admission enquiry ID.',
+        });
+        return;
+      }
+
+      const adminUserId = req.user?.id || req.profile?.user_id || 'system-admin';
+      const result = await AdmissionService.admitStudentFromEnquiry(id, adminUserId);
+
+      if (!result.success) {
+        res.status(result.status || 400).json({
+          success: false,
+          message: result.error,
+        });
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        message: result.message,
+        data: result.data,
+      });
+    } catch (error: any) {
+      console.error('Error in AdmissionController.admitStudent:', error?.message || error);
+      res.status(500).json({
+        success: false,
+        message: 'Internal server error while converting admission enquiry.',
       });
     }
   },

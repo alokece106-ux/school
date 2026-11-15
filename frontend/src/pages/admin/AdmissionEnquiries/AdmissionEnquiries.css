@@ -407,6 +407,115 @@
   cursor: pointer;
 }
 
+.admin-modal__btn-success {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  padding: 8px 20px;
+  border-radius: var(--radius-md, 6px);
+  background: #16a34a;
+  color: #ffffff;
+  border: none;
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: background-color 0.2s ease, opacity 0.2s ease;
+}
+
+.admin-modal__btn-success:hover:not(:disabled) {
+  background: #15803d;
+}
+
+.admin-modal__btn-success:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.admin-admissions__admitted-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #dcfce7;
+  color: #166534;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-weight: 600;
+  font-size: 0.8125rem;
+  border: 1px solid #bbf7d0;
+}
+
+[data-theme="dark"] .admin-admissions__admitted-badge {
+  background: rgba(22, 163, 74, 0.2);
+  color: #4ade80;
+  border-color: rgba(74, 222, 128, 0.3);
+}
+
+.admin-admissions__success-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3, 12px);
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: var(--radius-lg, 8px);
+  color: #065f46;
+  font-size: 0.875rem;
+  margin-bottom: var(--space-4, 16px);
+}
+
+[data-theme="dark"] .admin-admissions__success-banner {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: rgba(16, 185, 129, 0.35);
+  color: #6ee7b7;
+}
+
+.admin-admissions__error-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3, 12px);
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: var(--radius-lg, 8px);
+  color: #991b1b;
+  font-size: 0.875rem;
+  margin-bottom: var(--space-4, 16px);
+}
+
+[data-theme="dark"] .admin-admissions__error-banner {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.35);
+  color: #fca5a5;
+}
+
+.admin-admissions__banner-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.admin-admissions__banner-sub {
+  margin-top: 4px;
+  font-size: 0.8125rem;
+  opacity: 0.9;
+}
+
+.admin-admissions__confirm-details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+  margin-top: var(--space-3, 12px);
+  padding: var(--space-3, 12px);
+  background: var(--color-surface-alt, #f8fafc);
+  border-radius: var(--radius-md, 6px);
+  border: 1px solid var(--color-border, #e2e8f0);
+  font-size: 0.875rem;
+}
+
+[data-theme="dark"] .admin-admissions__confirm-details {
+  background: hsl(220, 35%, 15%);
+  border-color: hsla(0, 0%, 100%, 0.08);
+}
+
 /* ============================================
    Mobile Responsive Rules (<= 768px)
    ============================================ */

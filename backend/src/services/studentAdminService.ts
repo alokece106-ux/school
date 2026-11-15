@@ -163,11 +163,14 @@ export interface CreateStudentInput {
   caste?: string;
   classId: string;
   sectionId: string;
-  rollNumber: number;
+  rollNumber?: number | null;
   fatherGuardianName: string;
+  motherName?: string | null;
   contactPhone: string;
   address: string;
   dateOfAdmission?: string;
+  aadhaarNumberEncrypted?: any;
+  aadhaarLast4?: string | null;
 }
 
 export interface UpdateStudentInput {
@@ -790,9 +793,12 @@ export class StudentAdminService {
       sectionId,
       rollNumber,
       fatherGuardianName,
+      motherName,
       contactPhone,
       address,
       dateOfAdmission,
+      aadhaarNumberEncrypted,
+      aadhaarLast4,
     } = input;
 
     // 1. Strict Field Validations
@@ -815,8 +821,13 @@ export class StudentAdminService {
     if (!sectionId) {
       return { success: false, error: 'Section is required.' };
     }
-    if (rollNumber === undefined || rollNumber === null || rollNumber <= 0) {
-      return { success: false, error: 'Valid positive roll number is required.' };
+    let validatedRollNumber: number | null = null;
+    if (rollNumber !== undefined && rollNumber !== null) {
+      const parsed = Number(rollNumber);
+      if (isNaN(parsed) || parsed <= 0) {
+        return { success: false, error: 'Valid positive roll number is required.' };
+      }
+      validatedRollNumber = parsed;
     }
     if (!fatherGuardianName || !fatherGuardianName.trim()) {
       return { success: false, error: "Guardian's name is required." };
@@ -975,11 +986,14 @@ export class StudentAdminService {
           religion: religion.trim(),
           caste: caste ? caste.trim() : null,
           father_guardian_name: fatherGuardianName.trim(),
+          mother_name: motherName ? motherName.trim() : null,
           contact_phone: cleanPhone,
           address: address.trim(),
           date_of_admission: admissionDate,
           is_active: true,
           user_id: authUserId,
+          aadhaar_number_encrypted: aadhaarNumberEncrypted || null,
+          aadhaar_last4: aadhaarLast4 || null,
         })
         .select()
         .single();
@@ -997,7 +1011,7 @@ export class StudentAdminService {
           session_id: sessionId,
           class_id: classId,
           section_id: sectionId,
-          roll_number: rollNumber,
+          roll_number: validatedRollNumber,
           enrollment_status: 'active',
         })
         .select('id')
@@ -1033,7 +1047,7 @@ export class StudentAdminService {
         fullName: fullName.trim(),
         className: targetClass.name,
         sectionName: targetSection.name,
-        rollNumber,
+        rollNumber: validatedRollNumber ?? undefined,
         mobileNumber: cleanPhone,
         dateOfAdmission: admissionDate,
         structureId: feeStructure.id,
@@ -1051,7 +1065,7 @@ export class StudentAdminService {
           contactPhone: newStudent.contact_phone,
           className: targetClass.name,
           sectionName: targetSection.name,
-          rollNumber,
+          rollNumber: validatedRollNumber,
           authUserId,
           candidateEmail,
         },

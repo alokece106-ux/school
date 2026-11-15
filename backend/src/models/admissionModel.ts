@@ -39,6 +39,9 @@ export interface AdmissionEnquiry {
   status: AdmissionStatus;
   admin_notes?: string | null;
   promoted_student_id?: string | null;
+  admission_number?: string | null;
+  admitted_at?: string | null;
+  admitted_by?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -149,6 +152,31 @@ export const AdmissionModel = {
   },
 
   /**
+   * Retrieves raw admission enquiry with internal fields (e.g. encrypted Aadhaar payload)
+   * Strictly for internal server-side processing such as student conversion.
+   */
+  getRawById: async (id: string): Promise<any | null> => {
+    assertConfigured();
+    const trimmedId = id.trim();
+    let query = supabase.from('admission_enquiries').select('*');
+
+    if (UUID_REGEX.test(trimmedId)) {
+      query = query.eq('id', trimmedId);
+    } else {
+      query = query.eq('enquiry_id', trimmedId);
+    }
+
+    const { data, error } = await query.maybeSingle();
+
+    if (error) {
+      console.error('Supabase query error in AdmissionModel.getRawById:', error.message);
+      throw new Error(`Database query failed: ${error.message}`);
+    }
+
+    return data || null;
+  },
+
+  /**
    * Inserts a new admission enquiry into Supabase PostgreSQL.
    */
   create: async (data: CreateEnquiryInput): Promise<AdmissionEnquiry> => {
@@ -210,6 +238,87 @@ export const AdmissionModel = {
     }
 
     return (data as unknown as AdmissionEnquiry) || null;
+  },
+
+  /**
+   * Atomically updates enquiry status to 'Admitted' and sets promoted_student_id,
+   * admission_number, and admin tracking details.
+   */
+  markAdmitted: async (
+    id: string,
+    conversionData: {
+      promotedStudentId: string;
+      admissionNumber: string;
+      adminUserId: string;
+      adminNotes?: string | null;
+    }
+  ): Promise<AdmissionEnquiry | null> => {
+    assertConfigured();
+    const trimmedId = id.trim();
+    const nowIso = new Date().toISOString();
+
+    const updatePayload: Record<string, any> = {
+      status: 'Admitted',
+      promoted_student_id: conversionData.promotedStudentId,
+      admin_notes: conversionData.adminNotes ?? null,
+      updated_at: nowIso,
+    };
+
+    // Attempt to update with tracking columns if available in the database schema
+    try {
+      let query = supabase
+        .from('admission_enquiries')
+        .update({
+          ...updatePayload,
+          admission_number: conversionData.admissionNumber,
+          admitted_at: nowIso,
+          admitted_by: conversionData.adminUserId,
+        })
+        .select(SAFE_SELECT_FIELDS);
+
+      if (UUID_REGEX.test(trimmedId)) {
+        query = query.eq('id', trimmedId);
+      } else {
+        query = query.eq('enquiry_id', trimmedId);
+      }
+
+      const { data, error } = await query.maybeSingle();
+      if (!error && data) {
+        return {
+          ...(data as unknown as AdmissionEnquiry),
+          admission_number: conversionData.admissionNumber,
+          admitted_at: nowIso,
+          admitted_by: conversionData.adminUserId,
+        };
+      }
+    } catch {
+      // Fall through to fallback update if columns are not present
+    }
+
+    let fallbackQuery = supabase
+      .from('admission_enquiries')
+      .update(updatePayload)
+      .select(SAFE_SELECT_FIELDS);
+
+    if (UUID_REGEX.test(trimmedId)) {
+      fallbackQuery = fallbackQuery.eq('id', trimmedId);
+    } else {
+      fallbackQuery = fallbackQuery.eq('enquiry_id', trimmedId);
+    }
+
+    const { data: fallbackData, error: fallbackErr } = await fallbackQuery.maybeSingle();
+
+    if (fallbackErr) {
+      console.error('Supabase update error in AdmissionModel.markAdmitted:', fallbackErr.message);
+      throw new Error(`Database update failed: ${fallbackErr.message}`);
+    }
+
+    return {
+      ...(fallbackData as unknown as AdmissionEnquiry),
+      admission_number: conversionData.admissionNumber,
+      admitted_at: nowIso,
+      admitted_by: conversionData.adminUserId,
+    };
   },
 
   /**

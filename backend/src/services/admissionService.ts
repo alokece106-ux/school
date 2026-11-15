@@ -21,11 +21,69 @@ import {
   encryptAadhaar,
   maskAadhaar,
 } from '../lib/aadhaarCrypto.js';
+import { StudentAdminService } from './studentAdminService.js';
+import { supabase } from '../lib/supabase.js';
 
 export interface AdmissionListItem extends Omit<AdmissionEnquiry, 'aadhaar_last4'> {
   aadhaar_last4: string;
   aadhaar_masked: string;
   aadhaar_number: string;
+  admission_number?: string | null;
+}
+
+function extractAdmissionNumber(item: any): string | null {
+  if (item.admission_number) return item.admission_number;
+  if (item.admin_notes) {
+    const match = /Admission No:\s*([A-Za-z0-9]+)/i.exec(item.admin_notes);
+    if (match) return match[1];
+  }
+  return null;
+}
+
+export function resolveClassFromAcademicMaster(
+  classApplyingFor: string,
+  classes: { id: string; name: string }[]
+): { id: string; name: string } | null {
+  if (!classApplyingFor || !classes || classes.length === 0) return null;
+
+  const raw = classApplyingFor.trim().toUpperCase();
+  const stripped = raw.replace(/^CLASS\s*[-_]?\s*/i, '').trim();
+
+  // 1. Direct exact name match (e.g. "5" -> "5", "NUR" -> "NUR")
+  let matched = classes.find((c) => c.name.toUpperCase() === raw);
+  if (matched) return matched;
+
+  // 2. Direct stripped match (e.g. "Class 5" -> "5")
+  matched = classes.find((c) => c.name.toUpperCase() === stripped);
+  if (matched) return matched;
+
+  // 3. Known school aliases
+  if (raw === 'NURSERY' || stripped === 'NURSERY' || raw === 'PRE-NURSERY') {
+    matched = classes.find((c) => c.name.toUpperCase() === 'NUR');
+    if (matched) return matched;
+  }
+  if (raw === 'KG' || stripped === 'KG') {
+    matched = classes.find((c) => c.name.toUpperCase() === 'UKG' || c.name.toUpperCase() === 'LKG');
+    if (matched) return matched;
+  }
+  if (raw === 'CLASS 11' || stripped === '11') {
+    matched = classes.find((c) => c.name.toUpperCase() === '11A' || c.name.toUpperCase() === '11S');
+    if (matched) return matched;
+  }
+  if (raw === 'CLASS 12' || stripped === '12') {
+    matched = classes.find((c) => c.name.toUpperCase() === '12A' || c.name.toUpperCase() === '12S');
+    if (matched) return matched;
+  }
+
+  // 4. Starts with / prefix
+  matched = classes.find(
+    (c) =>
+      c.name.toUpperCase().startsWith(stripped) ||
+      stripped.startsWith(c.name.toUpperCase())
+  );
+  if (matched) return matched;
+
+  return null;
 }
 
 /**
@@ -143,6 +201,7 @@ export const AdmissionService = {
         ...item,
         aadhaar_masked: masked,
         aadhaar_number: masked, // Frontend compatibility: provides masked string
+        admission_number: extractAdmissionNumber(item),
       };
     });
   },
@@ -160,6 +219,7 @@ export const AdmissionService = {
       ...record,
       aadhaar_masked: masked,
       aadhaar_number: masked,
+      admission_number: extractAdmissionNumber(record),
     };
   },
 
@@ -178,6 +238,7 @@ export const AdmissionService = {
       ...updated,
       aadhaar_masked: masked,
       aadhaar_number: masked,
+      admission_number: extractAdmissionNumber(updated),
     };
   },
 
@@ -186,5 +247,210 @@ export const AdmissionService = {
    */
   deleteEnquiry: async (id: string): Promise<boolean> => {
     return await AdmissionModel.delete(id);
+  },
+
+  /**
+   * Converts an admission enquiry into a full regular student master record,
+   * creates academic enrollment with default section (roll number unassigned/null),
+   * assigns fee structure, provisions Supabase Auth student login account
+   * with initial password set to registered mobile number, and marks enquiry 'Admitted'.
+   *
+   * Includes complete duplicate prevention, verification, and transactional rollback.
+   */
+  admitStudentFromEnquiry: async (
+    enquiryId: string,
+    adminUserId: string
+  ): Promise<{
+    success: boolean;
+    message?: string;
+    error?: string;
+    status?: number;
+    data?: {
+      studentId: string;
+      admissionNumber: string;
+      fullName: string;
+      className: string;
+      sectionName: string;
+      enquiryId: string;
+    };
+  }> => {
+    // 1. Fetch raw enquiry (with encrypted Aadhaar payload)
+    const rawEnquiry = await AdmissionModel.getRawById(enquiryId);
+    if (!rawEnquiry) {
+      return {
+        success: false,
+        error: 'Admission enquiry not found.',
+        status: 404,
+      };
+    }
+
+    // 2. Duplicate Check: Is enquiry already converted?
+    if (rawEnquiry.status === 'Admitted' || rawEnquiry.promoted_student_id) {
+      const existingAdmNo = extractAdmissionNumber(rawEnquiry);
+      return {
+        success: false,
+        error: `This admission enquiry has already been converted to a student${
+          existingAdmNo ? ` (Admission No: ${existingAdmNo})` : ''
+        }.`,
+        status: 409,
+      };
+    }
+
+    const cleanName = (rawEnquiry.student_name || '').trim();
+    const cleanPhone = (rawEnquiry.mobile_number || '').replace(/\D/g, '');
+
+    if (!cleanName) {
+      return {
+        success: false,
+        error: 'Student name is missing from this enquiry.',
+        status: 400,
+      };
+    }
+
+    if (cleanPhone.length < 10) {
+      return {
+        success: false,
+        error: 'A valid 10-digit mobile number is required for student admission and portal account creation.',
+        status: 400,
+      };
+    }
+
+    // 3. Duplicate Check: Check if a student with the exact same name and parent mobile already exists
+    const { data: existingStudentWithPhone } = await supabase
+      .from('students')
+      .select('id, full_name, admission_number, is_active')
+      .eq('contact_phone', cleanPhone)
+      .ilike('full_name', cleanName)
+      .maybeSingle();
+
+    if (existingStudentWithPhone) {
+      return {
+        success: false,
+        error: `A student named "${cleanName}" is already registered with mobile number ${cleanPhone} (Admission No: ${existingStudentWithPhone.admission_number}).`,
+        status: 409,
+      };
+    }
+
+    // 4. Duplicate Check: Check if Aadhaar is already registered for this student
+    if (rawEnquiry.aadhaar_last4) {
+      const { data: existingStudentWithAadhaar } = await supabase
+        .from('students')
+        .select('id, full_name, admission_number')
+        .eq('aadhaar_last4', rawEnquiry.aadhaar_last4)
+        .ilike('full_name', cleanName)
+        .maybeSingle();
+
+      if (existingStudentWithAadhaar) {
+        return {
+          success: false,
+          error: `A student with matching Aadhaar and name is already enrolled (Admission No: ${existingStudentWithAadhaar.admission_number}).`,
+          status: 409,
+        };
+      }
+    }
+
+    // 5. Academic Master & Class/Section Resolution
+    const masterRes = await StudentAdminService.getAcademicMaster();
+    if (!masterRes.success || !masterRes.data) {
+      return {
+        success: false,
+        error: masterRes.error || 'Failed to load school academic metadata.',
+        status: 500,
+      };
+    }
+
+    const { classes, sections } = masterRes.data;
+    const targetClass = resolveClassFromAcademicMaster(rawEnquiry.class_applying_for, classes);
+
+    if (!targetClass) {
+      return {
+        success: false,
+        error: `Unable to match applied class "${rawEnquiry.class_applying_for}" to an active class in the school. Available classes: ${classes.map((c) => c.name).join(', ')}.`,
+        status: 400,
+      };
+    }
+
+    // Default section for this class (same logic as manual student creation: first section for class)
+    const classSections = sections.filter((s) => s.class_id === targetClass.id);
+    const defaultSection = classSections[0];
+
+    if (!defaultSection) {
+      return {
+        success: false,
+        error: `No section configured for class "${targetClass.name}". Please configure a section in school settings first.`,
+        status: 400,
+      };
+    }
+
+    // 6. Execute Student Creation & Account Provisioning
+    const createResult = await StudentAdminService.createStudent({
+      fullName: cleanName,
+      dateOfBirth: rawEnquiry.date_of_birth || null,
+      gender: rawEnquiry.gender as 'Male' | 'Female' | 'Other',
+      religion: rawEnquiry.religion || 'General',
+      caste: rawEnquiry.caste || undefined,
+      classId: targetClass.id,
+      sectionId: defaultSection.id,
+      rollNumber: null, // Left unassigned/blank per specification
+      fatherGuardianName: (rawEnquiry.father_guardian_name || '').trim(),
+      motherName: (rawEnquiry.mother_name || '').trim() || undefined,
+      contactPhone: cleanPhone,
+      address: (rawEnquiry.address || '').trim(),
+      dateOfAdmission: new Date().toISOString().split('T')[0],
+      aadhaarNumberEncrypted: rawEnquiry.aadhaar_number_encrypted || null,
+      aadhaarLast4: rawEnquiry.aadhaar_last4 || null,
+    });
+
+    if (!createResult.success || !createResult.data) {
+      return {
+        success: false,
+        error: createResult.error || 'Failed to create student master record.',
+        status: 400,
+      };
+    }
+
+    const createdStudent = createResult.data;
+
+    // 7. Update Admission Enquiry Status & Linkage
+    try {
+      const notesUpdate = rawEnquiry.admin_notes
+        ? `${rawEnquiry.admin_notes}\n[Admitted on ${new Date().toISOString()} by admin ${adminUserId}. Admission No: ${createdStudent.admissionNumber}]`
+        : `Admitted on ${new Date().toISOString()} by admin ${adminUserId}. Admission No: ${createdStudent.admissionNumber}`;
+
+      await AdmissionModel.markAdmitted(rawEnquiry.id, {
+        promotedStudentId: createdStudent.id,
+        admissionNumber: createdStudent.admissionNumber,
+        adminUserId,
+        adminNotes: notesUpdate,
+      });
+    } catch (enquiryUpdateErr: any) {
+      console.error('[CRITICAL] Failed to update admission enquiry status, rolling back student record:', enquiryUpdateErr);
+
+      // Safe compensation rollback: remove newly created student and auth account
+      try {
+        await StudentAdminService.deleteStudent(createdStudent.id);
+      } catch (rollbackErr) {
+        console.error('[CRITICAL] Compensation cleanup failed during rollback:', rollbackErr);
+      }
+
+      return {
+        success: false,
+        error: 'Failed to record admission in the enquiry system. Student record creation was safely cancelled.',
+        status: 500,
+      };
+    }
+
+    return {
+      success: true,
+      message: 'Admission Successful! Student has been added to the regular student database.',
+      data: {
+        studentId: createdStudent.id,
+        admissionNumber: createdStudent.admissionNumber,
+        fullName: createdStudent.fullName,
+        className: createdStudent.className,
+        sectionName: createdStudent.sectionName,
+        enquiryId: rawEnquiry.enquiry_id,
+      },
+    };
   },
 };

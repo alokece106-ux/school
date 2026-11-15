@@ -153,6 +153,11 @@ export interface AdmissionEnquiry {
   caste: string;
   aadhaar_number: string;
   status: AdmissionStatus;
+  admin_notes?: string | null;
+  promoted_student_id?: string | null;
+  admission_number?: string | null;
+  admitted_at?: string | null;
+  admitted_by?: string | null;
   created_at: string;
   updated_at: string;
 }

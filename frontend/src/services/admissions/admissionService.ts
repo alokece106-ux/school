@@ -364,4 +364,89 @@ export const admissionService = {
     saveStoredEnquiries(filtered);
     return true;
   },
+
+  /**
+   * Convert an admission enquiry into a regular student (Admin)
+   */
+  admitStudent: async (
+    id: string
+  ): Promise<{
+    success: boolean;
+    message: string;
+    data?: {
+      studentId: string;
+      admissionNumber: string;
+      fullName: string;
+      className: string;
+      sectionName: string;
+      enquiryId: string;
+    };
+  }> => {
+    try {
+      const headers = await getAuthHeaders();
+      const response = await fetch(`${API_BASE_URL}/admissions/${id}/admit`, {
+        method: 'POST',
+        headers,
+      });
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Failed to convert admission enquiry.');
+      }
+
+      // Also update local storage cache if present
+      const stored = getStoredEnquiries();
+      const index = stored.findIndex((e) => e.id === id || e.enquiry_id === id);
+      if (index !== -1) {
+        stored[index].status = 'Admitted';
+        stored[index].admission_number = result.data?.admissionNumber;
+        stored[index].promoted_student_id = result.data?.studentId;
+        stored[index].updated_at = new Date().toISOString();
+        saveStoredEnquiries(stored);
+      }
+
+      return result;
+    } catch (err: any) {
+      if (!import.meta.env.DEV) {
+        throw err;
+      }
+
+      // Local fallback for dev simulation only if backend request failed
+      console.warn('[AdmissionService DEV] Simulating admission conversion locally:', err);
+      const stored = getStoredEnquiries();
+      const index = stored.findIndex((e) => e.id === id || e.enquiry_id === id);
+      if (index !== -1) {
+        const item = stored[index];
+        if (item.status === 'Admitted') {
+          throw new Error('This admission enquiry has already been admitted.');
+        }
+
+        const letters = (item.student_name || '').replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 4).padEnd(4, 'X');
+        const digits = (item.mobile_number || '').replace(/\D/g, '').slice(-4);
+        const simAdmNo = `${letters}${digits}`;
+
+        stored[index].status = 'Admitted';
+        stored[index].admission_number = simAdmNo;
+        stored[index].promoted_student_id = `stu-${Date.now()}`;
+        stored[index].updated_at = new Date().toISOString();
+        saveStoredEnquiries(stored);
+
+        return {
+          success: true,
+          message: 'Admission Successful! Student has been added to the regular student database (Simulation).',
+          data: {
+            studentId: stored[index].promoted_student_id!,
+            admissionNumber: simAdmNo,
+            fullName: item.student_name,
+            className: item.class_applying_for,
+            sectionName: 'A',
+            enquiryId: item.enquiry_id,
+          },
+        };
+      }
+
+      throw err;
+    }
+  },
 };
