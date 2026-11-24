@@ -182,7 +182,7 @@ export function LoginModal() {
         const authoritativeRole = result.user.role;
 
         // Post-login redirect logic:
-        // Requirement: Teacher lands directly on My Profile page (/teacher/profile),
+        // Teacher lands directly on My Profile page (/teacher/profile),
         // without being automatically redirected to Change Password.
         if (authoritativeRole === 'teacher') {
           if (
@@ -196,14 +196,33 @@ export function LoginModal() {
           } else {
             navigate('/teacher/profile');
           }
-        } else if (result.mustChangePassword) {
-          navigate('/student/change-password');
+        } else if (authoritativeRole === 'student') {
+          // Student lands directly on Student Dashboard (/student/dashboard),
+          // without being automatically redirected to Change Password.
+          if (
+            intendedPath &&
+            intendedPath !== '/student/change-password' &&
+            intendedPath !== '/login' &&
+            intendedPath !== '/student' &&
+            intendedPath !== '/student/dashboard'
+          ) {
+            navigate(intendedPath);
+          } else {
+            navigate('/student/dashboard');
+          }
+        } else if (authoritativeRole === 'admin') {
+          if (
+            intendedPath &&
+            intendedPath !== '/login' &&
+            intendedPath !== '/admin'
+          ) {
+            navigate(intendedPath);
+          } else {
+            navigate('/admin/teachers');
+          }
         } else if (intendedPath) {
           navigate(intendedPath);
-        } else if (authoritativeRole === 'admin') {
-          navigate('/admin/teachers');
         } else {
-          // Requirement 3: Keep the student on the existing public website homepage
           navigate('/');
         }
       } else {

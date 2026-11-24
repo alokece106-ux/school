@@ -20,7 +20,7 @@ import {
   Loader2,
   ShieldCheck,
   CheckCircle2,
-  LogOut,
+  ArrowLeft,
   AlertCircle,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
@@ -41,7 +41,7 @@ function getPasswordStrength(pwd: string): 0 | 1 | 2 | 3 {
 export function ChangePassword() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { logout, clearMustChangePassword, user } = useAuth();
+  const { clearMustChangePassword, user } = useAuth();
 
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -108,9 +108,8 @@ export function ChangePassword() {
     }
   };
 
-  const handleCancel = async () => {
-    await logout();
-    navigate('/', { replace: true });
+  const handleCancel = () => {
+    navigate('/student/dashboard');
   };
 
   return (
@@ -251,8 +250,8 @@ export function ChangePassword() {
                 onClick={handleCancel}
                 disabled={isSubmitting}
               >
-                <LogOut size={16} />
-                <span>{t('auth.changePassword.cancelLogout')}</span>
+                <ArrowLeft size={16} />
+                <span>{t('student.attendance.backToDashboard', 'Back to Dashboard')}</span>
               </button>
             </div>
           </form>

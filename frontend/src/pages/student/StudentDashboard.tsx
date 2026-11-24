@@ -31,6 +31,7 @@ import {
   Clock,
   ArrowUpRight,
   CreditCard,
+  KeyRound,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { studentService } from '../../services/students/studentService';
@@ -355,27 +356,39 @@ export function StudentDashboard() {
           </p>
         </div>
 
-        {/* Compact Academic Session Card */}
-        <div
-          className="student-dashboard__session-card"
-          aria-label={t('student.dashboard.academicSession', 'Current Academic Session')}
-        >
-          <div className="student-dashboard__session-icon-box">
-            <Calendar size={22} />
-          </div>
-          <div className="student-dashboard__session-content">
-            <span className="student-dashboard__session-label">
-              {t('student.dashboard.academicSession', 'Academic Session')}
-            </span>
-            <div className="student-dashboard__session-val-row">
-              <span className="student-dashboard__session-val">
-                {student?.academicSession || '2026–27'}
+        {/* Compact Academic Session Card & Action Buttons */}
+        <div className="student-dashboard__header-right">
+          <div
+            className="student-dashboard__session-card"
+            aria-label={t('student.dashboard.academicSession', 'Current Academic Session')}
+          >
+            <div className="student-dashboard__session-icon-box">
+              <Calendar size={22} />
+            </div>
+            <div className="student-dashboard__session-content">
+              <span className="student-dashboard__session-label">
+                {t('student.dashboard.academicSession', 'Academic Session')}
               </span>
-              <span className="student-dashboard__session-chip">
-                {t('student.dashboard.active', 'Active')}
-              </span>
+              <div className="student-dashboard__session-val-row">
+                <span className="student-dashboard__session-val">
+                  {student?.academicSession || '2026–27'}
+                </span>
+                <span className="student-dashboard__session-chip">
+                  {t('student.dashboard.active', 'Active')}
+                </span>
+              </div>
             </div>
           </div>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigate('/student/change-password')}
+            className="student-dashboard__change-password-btn"
+          >
+            <KeyRound size={16} />
+            <span>{t('auth.changePassword.title', 'Change Password')}</span>
+          </Button>
         </div>
       </header>
 

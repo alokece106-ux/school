@@ -24,6 +24,42 @@
   flex-wrap: wrap;
 }
 
+.student-dashboard__header-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.student-dashboard__change-password-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  border-color: hsla(42, 78%, 55%, 0.35);
+  color: var(--color-text);
+  font-weight: 600;
+  transition: all var(--transition-fast);
+}
+
+.student-dashboard__change-password-btn:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  background: hsla(42, 78%, 55%, 0.1);
+  transform: translateY(-1px);
+}
+
+@media (max-width: 640px) {
+  .student-dashboard__header-right {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .student-dashboard__change-password-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 .student-dashboard__header-text {
   flex: 1;
   min-width: 280px;

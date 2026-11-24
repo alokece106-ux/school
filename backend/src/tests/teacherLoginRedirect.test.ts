@@ -158,12 +158,28 @@ async function runTeacherLoginRedirectTests() {
           return intendedPath;
         }
         return '/teacher/profile';
-      } else if (mustChangePassword) {
-        return '/student/change-password';
+      } else if (userRole === 'student') {
+        if (
+          intendedPath &&
+          intendedPath !== '/student/change-password' &&
+          intendedPath !== '/login' &&
+          intendedPath !== '/student' &&
+          intendedPath !== '/student/dashboard'
+        ) {
+          return intendedPath;
+        }
+        return '/student/dashboard';
+      } else if (userRole === 'admin') {
+        if (
+          intendedPath &&
+          intendedPath !== '/login' &&
+          intendedPath !== '/admin'
+        ) {
+          return intendedPath;
+        }
+        return '/admin/teachers';
       } else if (intendedPath) {
         return intendedPath;
-      } else if (userRole === 'admin') {
-        return '/admin/teachers';
       } else {
         return '/';
       }
@@ -194,10 +210,10 @@ async function runTeacherLoginRedirectTests() {
     assert.strictEqual(destFromChangePwd, '/teacher/profile', 'Must not trap teacher in change-password');
     console.log('  ✓ If intendedPath was /teacher/change-password, safely lands on /teacher/profile');
 
-    // Case D: Student security check (unaffected)
+    // Case D: Student login check (lands directly on Student Dashboard, not change-password)
     const studentDest = resolvePostLoginDestination('student', true, null);
-    assert.strictEqual(studentDest, '/student/change-password', 'Student with mustChangePassword=true must still go to /student/change-password');
-    console.log('  ✓ Student security flow preserved (student still redirected to /student/change-password)');
+    assert.strictEqual(studentDest, '/student/dashboard', 'Student on login must land on /student/dashboard, NOT /student/change-password');
+    console.log('  ✓ Student flow verified (student redirected to /student/dashboard)');
 
     // 4. Verify Teacher Profile API access with the token
     console.log('\n[Test 3] Verifying authenticated access to /api/auth/teacher-profile:');

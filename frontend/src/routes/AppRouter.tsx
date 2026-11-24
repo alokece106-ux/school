@@ -103,9 +103,7 @@ const router = createBrowserRouter([
         element: <Navigate to="/student/dashboard" replace />,
       },
       {
-        // Mandatory first-login password change — ProtectedRoute enforces
-        // redirect here when mustChangePassword = true.
-        // Student is NOT allowed to skip this page if flag is set.
+        // Student Change Password route — accessible via Student Dashboard & Navbar.
         path: '/student/change-password',
         element: (
           <ProtectedRoute allowedRoles={['student']}>
