@@ -21,6 +21,7 @@ import {
   Gamepad2,
   CalendarCheck,
   DollarSign,
+  Bell,
 } from 'lucide-react';
 import { NAV_LINKS } from '../../../lib/constants';
 import { Button } from '../../common/ui/Button';
@@ -219,6 +220,15 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
                         <span>{t('auth.dropdown.dashboard')}</span>
                       </Link>
 
+                      <Link
+                        to="/notifications"
+                        className="drawer__student-quick-link"
+                        onClick={onClose}
+                      >
+                        <Bell size={15} />
+                        <span>Notifications</span>
+                      </Link>
+
 
                       <Link
                         to="/student/change-password"
@@ -312,6 +322,14 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
                       <MessageSquareWarning size={18} />
                       <span>{t('admin.complaints.title', 'Complaints')}</span>
                     </Link>
+                    <Link
+                      to="/admin/notifications"
+                      className="drawer__student-link"
+                      onClick={onClose}
+                    >
+                      <Bell size={18} />
+                      <span>Notifications</span>
+                    </Link>
                   </div>
                 )}
 
@@ -341,6 +359,14 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
                     >
                       <User size={16} />
                       <span>{t('teacher.nav.myProfile', 'My Profile')}</span>
+                    </Link>
+                    <Link
+                      to="/notifications"
+                      className="drawer__student-link"
+                      onClick={onClose}
+                    >
+                      <Bell size={16} />
+                      <span>Notifications</span>
                     </Link>
                     {user?.mustChangePassword && (
                       <Link

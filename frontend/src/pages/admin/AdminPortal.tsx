@@ -1,15 +1,16 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Users, FileText, Shield, CreditCard, UserCog, MessageSquareWarning, CalendarCheck } from 'lucide-react';
+import { Users, FileText, Shield, CreditCard, UserCog, MessageSquareWarning, CalendarCheck, BellRing } from 'lucide-react';
 import { TeacherManagement } from './TeacherManagement';
 import { AdmissionEnquiries } from './AdmissionEnquiries/AdmissionEnquiries';
 import { FeeManagement } from './FeeManagement/FeeManagement';
 import { StudentAccountManagement } from './StudentAccountManagement/StudentAccountManagement';
 import { ComplaintManagement } from './ComplaintManagement/ComplaintManagement';
 import { AttendanceManagement } from './AttendanceManagement/AttendanceManagement';
+import { NotificationManagement } from './NotificationManagement/NotificationManagement';
 import './AdminPortal.css';
 
-type AdminTab = 'teachers' | 'admissions' | 'fees' | 'attendance' | 'student-accounts' | 'complaints';
+type AdminTab = 'teachers' | 'admissions' | 'fees' | 'attendance' | 'student-accounts' | 'complaints' | 'notifications';
 
 export function AdminPortal() {
   const location = useLocation();
@@ -17,6 +18,7 @@ export function AdminPortal() {
 
   // Determine active tab from URL path
   const getInitialTab = (): AdminTab => {
+    if (location.pathname.includes('/notifications')) return 'notifications';
     if (location.pathname.includes('/attendance')) return 'attendance';
     if (location.pathname.includes('/complaints')) return 'complaints';
     if (location.pathname.includes('/fees')) return 'fees';
@@ -33,6 +35,7 @@ export function AdminPortal() {
     attendance: null,
     complaints: null,
     'student-accounts': null,
+    notifications: null,
   });
 
   useEffect(() => {
@@ -60,6 +63,8 @@ export function AdminPortal() {
       navigate('/admin/attendance', { replace: true });
     } else if (tab === 'complaints') {
       navigate('/admin/complaints', { replace: true });
+    } else if (tab === 'notifications') {
+      navigate('/admin/notifications', { replace: true });
     } else {
       navigate('/admin/students', { replace: true });
     }
@@ -159,6 +164,20 @@ export function AdminPortal() {
               <UserCog size={18} />
               <span>Student Accounts</span>
             </button>
+
+            <button
+              ref={(el) => { tabRefs.current['notifications'] = el; }}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'notifications'}
+              className={`admin-portal-tab ${
+                activeTab === 'notifications' ? 'admin-portal-tab--active' : ''
+              }`}
+              onClick={() => handleTabChange('notifications')}
+            >
+              <BellRing size={18} />
+              <span>Notifications</span>
+            </button>
           </div>
         </div>
       </div>
@@ -175,6 +194,8 @@ export function AdminPortal() {
           <AttendanceManagement />
         ) : activeTab === 'complaints' ? (
           <ComplaintManagement />
+        ) : activeTab === 'notifications' ? (
+          <NotificationManagement />
         ) : (
           <StudentAccountManagement />
         )}

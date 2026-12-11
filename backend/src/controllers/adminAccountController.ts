@@ -13,6 +13,8 @@
 import type { Response } from 'express';
 import type { AuthenticatedRequest } from '../middleware/adminAuthMiddleware.js';
 import { AccountService } from '../services/accountService.js';
+import { NotificationService } from '../services/notificationService.js';
+import { supabase, isSupabaseConfigured } from '../lib/supabase.js';
 
 export class AdminAccountController {
   /**
@@ -408,6 +410,26 @@ export class AdminAccountController {
         return;
       }
 
+      if (isSupabaseConfigured) {
+        void supabase
+          .from('students')
+          .select('user_id')
+          .eq('id', studentId)
+          .maybeSingle()
+          .then(({ data }) => {
+            if (data?.user_id) {
+              void NotificationService.notifyAccountSecurityUpdate({
+                userId: data.user_id,
+                role: 'student',
+                title: 'Student Password Reset by Admin',
+                message:
+                  'Your portal password was reset to your registered mobile number by the school administrator. Please set a new password soon.',
+                eventKey: `pwd_reset_student:${data.user_id}:${Date.now()}`,
+              });
+            }
+          });
+      }
+
       res.status(200).json({
         success: true,
         message: result.message || 'Password reset successfully.',
@@ -449,6 +471,26 @@ export class AdminAccountController {
           message: result.error || 'Failed to reset teacher password.',
         });
         return;
+      }
+
+      if (isSupabaseConfigured) {
+        void supabase
+          .from('teachers')
+          .select('user_id')
+          .eq('id', teacherId)
+          .maybeSingle()
+          .then(({ data }) => {
+            if (data?.user_id) {
+              void NotificationService.notifyAccountSecurityUpdate({
+                userId: data.user_id,
+                role: 'teacher',
+                title: 'Teacher Password Reset by Admin',
+                message:
+                  'Your portal password was reset by the school administrator. Please update your password in your Teacher Profile.',
+                eventKey: `pwd_reset_teacher:${data.user_id}:${Date.now()}`,
+              });
+            }
+          });
       }
 
       res.status(200).json({

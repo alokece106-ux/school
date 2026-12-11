@@ -19,8 +19,13 @@
     <link rel="shortcut icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" href="/favicon.png" />
 
-    <!-- Theme color for mobile browsers -->
+    <!-- Theme color & PWA Web Push support for mobile/iOS Home Screen -->
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="hsl(220, 50%, 14%)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="JPID School" />
   </head>
   <body>
     <div id="root"></div>

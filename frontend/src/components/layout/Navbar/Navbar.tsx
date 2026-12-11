@@ -18,12 +18,14 @@ import {
   CalendarCheck,
   DollarSign,
   User,
+  Bell,
 } from 'lucide-react';
 import { NAV_LINKS } from '../../../lib/constants';
 import { Button } from '../../common/ui/Button';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { ThemeToggle } from './ThemeToggle';
 import { MobileDrawer } from './MobileDrawer';
+import { NotificationBell } from '../../common/notifications/NotificationBell';
 import { useAuth } from '../../../hooks/useAuth';
 import schoolLogo from '../../../assets/jpid-logo.png';
 import './Navbar.css';
@@ -223,6 +225,7 @@ export function Navbar() {
 
           {/* Right Controls */}
           <div className="navbar__controls">
+            <NotificationBell />
             <LanguageSwitcher />
             <ThemeToggle />
 
@@ -336,6 +339,16 @@ export function Navbar() {
                           >
                             <MessageSquareWarning size={16} />
                             <span>{t('admin.complaints.title', 'Complaints')}</span>
+                          </Link>
+
+                          <Link
+                            to="/admin/notifications"
+                            className="navbar__dropdown-item"
+                            role="menuitem"
+                            onClick={() => setIsUserMenuOpen(false)}
+                          >
+                            <Bell size={16} />
+                            <span>Notifications</span>
                           </Link>
 
                           <div className="navbar__dropdown-divider" />

@@ -24,6 +24,7 @@ import {
 import { useAuth } from '../../hooks/useAuth';
 import { teacherService } from '../../services/teachers/teacherService';
 import { Button } from '../../components/common/ui/Button';
+import { NotificationPromptCard } from '../../components/common/notifications/NotificationPromptCard';
 import type { Teacher } from '../../types';
 import './TeacherPages.css';
 
@@ -97,6 +98,9 @@ export function TeacherProfile() {
           <span>{t('auth.changePassword.title', 'Change Password')}</span>
         </Button>
       </div>
+
+      {/* Notification Permission Prompt & Status */}
+      <NotificationPromptCard audience="teacher" />
 
       {/* Main Grid */}
       <div className="teacher-profile-grid">

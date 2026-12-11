@@ -9,6 +9,7 @@ import { Router } from 'express';
 import { requireRole } from '../middleware/adminAuthMiddleware.js';
 import { supabase, isSupabaseConfigured, createEphemeralAuthClient } from '../lib/supabase.js';
 import { StudentAdminService } from '../services/studentAdminService.js';
+import { NotificationService } from '../services/notificationService.js';
 import type { AuthenticatedRequest } from '../middleware/adminAuthMiddleware.js';
 import type { Response } from 'express';
 
@@ -494,6 +495,16 @@ router.post(
         success: true,
         message: 'Password changed successfully. Please log in with your new password.',
       });
+
+      const userRole = req.profile?.role === 'teacher' ? 'teacher' : 'student';
+      void NotificationService.notifyAccountSecurityUpdate({
+        userId,
+        role: userRole,
+        title: 'Password Changed Successfully',
+        message:
+          'Your JPID Public School portal password was recently updated. Contact school administration immediately if you did not make this change.',
+        eventKey: `pwd_changed:${userId}:${Date.now()}`,
+      });
     } catch (err: any) {
       console.error('[AUTH] Unexpected error in change-password:', err);
       res.status(500).json({
@@ -910,5 +921,54 @@ router.get(
     }
   }
 );
+
+/**
+ * POST /api/auth/teacher-recovery-request
+ * Public endpoint for teachers needing admin assistance with account recovery / password reset.
+ * Always returns a non-enumerating acknowledgment while notifying administrators when matched.
+ */
+router.post('/teacher-recovery-request', async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const rawIdentifier = typeof req.body?.identifier === 'string' ? req.body.identifier.trim() : '';
+    if (!rawIdentifier || rawIdentifier.length < 3) {
+      res.status(400).json({
+        success: false,
+        message: 'Please enter your registered email address or mobile number.',
+      });
+      return;
+    }
+
+    if (isSupabaseConfigured) {
+      const cleanLower = rawIdentifier.toLowerCase();
+      const { data: teacher } = await supabase
+        .from('teachers')
+        .select('id, name, contact_email, contact_phone')
+        .or(`contact_email.ilike.${escapeLikePattern(cleanLower)},contact_phone.ilike.${escapeLikePattern(cleanLower)}`)
+        .eq('is_active', true)
+        .limit(1)
+        .maybeSingle();
+
+      if (teacher) {
+        void NotificationService.notifyTeacherRecoveryRequest({
+          teacherId: teacher.id,
+          teacherName: teacher.name,
+          identifier: rawIdentifier,
+        });
+      }
+    }
+
+    res.status(200).json({
+      success: true,
+      message:
+        'If a matching faculty account is registered, school administrators have been notified to assist with your recovery request.',
+    });
+  } catch (err: any) {
+    console.error('[AUTH] Unexpected error in teacher-recovery-request:', err);
+    res.status(500).json({
+      success: false,
+      message: 'Unable to submit recovery request right now. Please contact the school office.',
+    });
+  }
+});
 
 export default router;

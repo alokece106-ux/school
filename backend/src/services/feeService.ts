@@ -18,6 +18,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { supabase, isSupabaseConfigured } from '../lib/supabase.js';
 import { parseCSVToObjects } from '../lib/csvParser.js';
+import { NotificationService } from './notificationService.js';
 
 interface ExportStudent {
   student_id: string;
@@ -1602,6 +1603,16 @@ export class FeeService {
     const sAllocations = store.allocationsByStudent.get(student.student_id) || [];
     sAllocations.push(...newAllocations);
     store.allocationsByStudent.set(student.student_id, sAllocations);
+
+    // Emit fee payment & receipt notification (student + admin)
+    void NotificationService.notifyFeePaymentSuccess({
+      studentId: dbStudent?.id || student.student_id,
+      studentName: student.student_name,
+      admissionNumber: student.admission_number,
+      amount: input.amount,
+      receiptNumber: newPayment.receipt_number,
+      paymentId: newPaymentId,
+    });
 
     return {
       success: true,

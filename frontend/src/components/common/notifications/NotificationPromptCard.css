@@ -1,0 +1,178 @@
+/* ============================================
+   JPID PUBLIC SCHOOL — Notification Prompt Banner Styles
+   ============================================ */
+
+.notif-prompt-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-elevated);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: var(--space-6);
+  flex-wrap: wrap;
+}
+
+.notif-prompt-banner--default {
+  background: linear-gradient(
+    135deg,
+    hsla(42, 78%, 55%, 0.08) 0%,
+    hsla(220, 60%, 50%, 0.06) 100%
+  );
+  border-color: hsla(42, 78%, 55%, 0.35);
+}
+
+.notif-prompt-banner--active {
+  background: hsla(142, 70%, 45%, 0.07);
+  border-color: hsla(142, 70%, 45%, 0.3);
+}
+
+.notif-prompt-banner--blocked {
+  background: hsla(38, 92%, 50%, 0.08);
+  border-color: hsla(38, 92%, 50%, 0.35);
+}
+
+.notif-prompt-banner--ios {
+  background: hsla(210, 85%, 55%, 0.08);
+  border-color: hsla(210, 85%, 55%, 0.32);
+}
+
+.notif-prompt-banner__left {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  flex: 1;
+  min-width: 240px;
+}
+
+.notif-prompt-banner__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.notif-prompt-banner__icon--gold {
+  background: hsla(42, 78%, 55%, 0.18);
+  color: var(--color-accent-dark, #b48512);
+}
+
+.notif-prompt-banner__icon--success {
+  background: rgba(22, 163, 74, 0.15);
+  color: #16a34a;
+}
+
+.notif-prompt-banner__icon--warn {
+  background: rgba(217, 119, 6, 0.16);
+  color: #d97706;
+}
+
+.notif-prompt-banner__icon--info {
+  background: rgba(37, 99, 235, 0.15);
+  color: #2563eb;
+}
+
+.notif-prompt-banner__title {
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: var(--color-text);
+  margin-bottom: 2px;
+}
+
+.notif-prompt-banner__desc {
+  font-size: 0.84rem;
+  color: var(--color-text-secondary);
+  line-height: 1.45;
+}
+
+.notif-prompt-banner__blocked-steps {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  font-size: 0.8rem;
+}
+
+.notif-prompt-banner__blocked-steps ul {
+  margin-top: 4px;
+  padding-left: 18px;
+  list-style: disc;
+}
+
+.notif-prompt-banner__error {
+  margin-top: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #dc2626;
+}
+
+.notif-prompt-banner__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.notif-prompt-banner__settings-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text);
+  background: var(--color-surface);
+  transition: all var(--transition-fast);
+}
+
+.notif-prompt-banner__settings-link:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.notif-prompt-banner__help-btn {
+  padding: 7px 12px;
+  border-radius: var(--radius-md);
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: hsla(38, 92%, 50%, 0.16);
+  color: #b45309;
+  transition: background var(--transition-fast);
+}
+
+.notif-prompt-banner__help-btn:hover {
+  background: hsla(38, 92%, 50%, 0.25);
+}
+
+.notif-prompt-banner__dismiss-icon {
+  padding: 6px;
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+}
+
+.notif-prompt-banner__dismiss-icon:hover {
+  background: var(--color-border);
+  color: var(--color-text);
+}
+
+.notif-spin {
+  animation: spin 1s linear infinite;
+}
+
+@media (max-width: 640px) {
+  .notif-prompt-banner {
+    padding: var(--space-4);
+  }
+  .notif-prompt-banner__actions {
+    width: 100%;
+  }
+}

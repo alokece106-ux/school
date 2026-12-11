@@ -36,6 +36,8 @@ import { MarkAttendance } from '../pages/teacher/MarkAttendance';
 import { SalaryDashboard } from '../pages/teacher/SalaryDashboard';
 import { TeacherProfile } from '../pages/teacher/TeacherProfile';
 import { TeacherChangePassword } from '../pages/teacher/TeacherChangePassword';
+import { NotificationsPage } from '../pages/notifications/NotificationsPage';
+import { NotificationSettingsPage } from '../pages/notifications/NotificationSettingsPage';
 
 const router = createBrowserRouter([
   {
@@ -209,6 +211,32 @@ const router = createBrowserRouter([
         element: (
           <ProtectedRoute allowedRoles={['admin']}>
             <AdminPortal />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/admin/notifications',
+        element: (
+          <ProtectedRoute allowedRoles={['admin']}>
+            <AdminPortal />
+          </ProtectedRoute>
+        ),
+      },
+
+      // Authenticated Notifications Inbox & Settings (Student, Teacher, Admin)
+      {
+        path: '/notifications',
+        element: (
+          <ProtectedRoute allowedRoles={['student', 'teacher', 'admin']}>
+            <NotificationsPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/notifications/settings',
+        element: (
+          <ProtectedRoute allowedRoles={['student', 'teacher', 'admin']}>
+            <NotificationSettingsPage />
           </ProtectedRoute>
         ),
       },

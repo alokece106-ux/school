@@ -54,6 +54,8 @@ export function LoginModal() {
   const [rememberMe, setRememberMe] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [recoveryNotice, setRecoveryNotice] = useState<string | null>(null);
+  const [isSendingRecovery, setIsSendingRecovery] = useState(false);
 
   const modalRef = useRef<HTMLDivElement>(null);
   const firstInputRef = useRef<HTMLInputElement>(null);
@@ -425,11 +427,69 @@ export function LoginModal() {
             </p>
           )}
 
-          {/* Teacher Hint */}
+          {/* Teacher Hint & Account Recovery */}
           {role === 'teacher' && (
-            <p className="login-modal__demo-hint">
-              {t('auth.teacherDemoHint', 'Login with your registered Email Address and registered Mobile Number.')}
-            </p>
+            <div style={{ marginTop: 10, textAlign: 'center' }}>
+              <p className="login-modal__demo-hint" style={{ margin: 0 }}>
+                {t('auth.teacherDemoHint', 'Login with your registered Email Address and registered Mobile Number.')}
+              </p>
+              <button
+                type="button"
+                disabled={isSendingRecovery || isLoading}
+                onClick={async () => {
+                  const cleanId = (firstInputRef.current?.value || identifier).trim();
+                  setError(null);
+                  setRecoveryNotice(null);
+                  if (!cleanId) {
+                    setError('Please enter your registered Teacher Email or Mobile Number first to request recovery.');
+                    return;
+                  }
+                  setIsSendingRecovery(true);
+                  try {
+                    const apiBase = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/$/, '');
+                    const res = await fetch(`${apiBase}/auth/teacher-recovery-request`, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ identifier: cleanId }),
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    setRecoveryNotice(
+                      data.message ||
+                        'School administrators have been notified to assist with your account recovery.'
+                    );
+                  } catch {
+                    setError('Unable to send recovery request right now. Please contact school administration.');
+                  } finally {
+                    setIsSendingRecovery(false);
+                  }
+                }}
+                style={{
+                  marginTop: 6,
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  color: 'var(--color-secondary)',
+                  textDecoration: 'underline',
+                  cursor: 'pointer',
+                  background: 'none',
+                  border: 'none',
+                }}
+              >
+                {isSendingRecovery ? 'Sending recovery request...' : 'Forgot Password? Request Admin Recovery'}
+              </button>
+              {recoveryNotice && (
+                <p
+                  role="status"
+                  style={{
+                    marginTop: 6,
+                    fontSize: '0.78rem',
+                    color: '#16a34a',
+                    fontWeight: 600,
+                  }}
+                >
+                  {recoveryNotice}
+                </p>
+              )}
+            </div>
           )}
         </form>
       </div>

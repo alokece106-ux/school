@@ -22,6 +22,7 @@ import {
   maskAadhaar,
 } from '../lib/aadhaarCrypto.js';
 import { StudentAdminService } from './studentAdminService.js';
+import { NotificationService } from './notificationService.js';
 import { supabase } from '../lib/supabase.js';
 
 export interface AdmissionListItem extends Omit<AdmissionEnquiry, 'aadhaar_last4'> {
@@ -163,6 +164,13 @@ export const AdmissionService = {
           aadhaar_number_encrypted: encryptedHex,
           aadhaar_last4: last4,
           status: 'New', // Strictly enforced default for public submissions
+        });
+
+        void NotificationService.notifyAdmissionEnquiry({
+          enquiryId: record.id,
+          publicEnquiryCode: record.enquiry_id,
+          studentName: record.student_name,
+          classApplyingFor: record.class_applying_for,
         });
 
         return record;
@@ -439,6 +447,15 @@ export const AdmissionService = {
         status: 500,
       };
     }
+
+    void NotificationService.notifyStudentAdmitted({
+      studentId: createdStudent.id,
+      studentName: createdStudent.fullName,
+      admissionNumber: createdStudent.admissionNumber,
+      className: createdStudent.className,
+      sectionName: createdStudent.sectionName,
+      enquiryId: rawEnquiry.enquiry_id,
+    });
 
     return {
       success: true,

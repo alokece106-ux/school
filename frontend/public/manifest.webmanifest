@@ -1,0 +1,24 @@
+{
+  "name": "JPID Public School",
+  "short_name": "JPID School",
+  "description": "JPID Public School, Bahraich — Official Student, Teacher & Administration Portal",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0e1726",
+  "theme_color": "#121e36",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -16,6 +16,8 @@ import complaintRoutes from './routes/complaintRoutes.js';
 import teacherRoutes from './routes/teacherRoutes.js';
 import attendanceRoutes from './routes/attendanceRoutes.js';
 import studentAttendanceRoutes from './routes/studentAttendanceRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
+import { NotificationService } from './services/notificationService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -82,10 +84,22 @@ app.use('/api/fees', feeRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/complaints', complaintRoutes);
 app.use('/api/teachers', teacherRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 // Global Error Handler
-app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+app.use((err: Error, req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error('Unhandled Server Error:', err);
+  const hourBucket = new Date().toISOString().slice(0, 13);
+  void NotificationService.dispatchNotification({
+    title: 'Server Error Alert',
+    message: `Unhandled server exception on ${req.method} ${req.path}: ${err?.message || 'Unknown error'}`.slice(0, 220),
+    category: 'system',
+    targetType: 'all_admins',
+    redirectUrl: '/admin/notifications',
+    priority: 'urgent',
+    eventKey: `system_error:${req.path}:${hourBucket}`,
+    skipAdminErrorAlert: true,
+  });
   res.status(500).json({
     success: false,
     message: 'Internal server error occurred.',
@@ -93,6 +107,13 @@ app.use((err: Error, _req: express.Request, res: express.Response, _next: expres
 });
 
 if (process.env.NODE_ENV !== 'test') {
+  // Periodic background processor for scheduled notification campaigns (every 60s)
+  setInterval(() => {
+    void NotificationService.processDueScheduledCampaigns().catch((e) =>
+      console.warn('[NotificationScheduler] Background check warning:', e)
+    );
+  }, 60_000);
+
   app.listen(PORT, () => {
     console.log(`JPID Public School Backend running on http://localhost:${PORT}`);
   });

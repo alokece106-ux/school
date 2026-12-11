@@ -1,0 +1,300 @@
+/* ============================================
+   JPID PUBLIC SCHOOL — Admin Notification Management
+   ============================================ */
+
+.admin-notif {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.admin-notif__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.admin-notif__title {
+  font-family: var(--font-heading);
+  font-size: clamp(1.35rem, 2.5vw, 1.8rem);
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.admin-notif__subtitle {
+  color: var(--color-text-secondary);
+  font-size: 0.92rem;
+  margin-top: 2px;
+}
+
+.admin-notif__header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+/* Telemetry KPI Cards */
+.admin-notif__kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--space-4);
+}
+
+.admin-notif__kpi-card {
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.admin-notif__kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--color-text-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.admin-notif__kpi-val {
+  font-family: var(--font-heading);
+  font-size: 1.65rem;
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.admin-notif__kpi-meta {
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+}
+
+/* Compose Card */
+.admin-notif__card {
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-sm);
+}
+
+.admin-notif__card-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--color-text);
+  margin-bottom: var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-notif__form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.admin-notif__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.admin-notif__field--full {
+  grid-column: 1 / -1;
+}
+
+.admin-notif__label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.admin-notif__input,
+.admin-notif__select,
+.admin-notif__textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.9rem;
+  transition: border-color var(--transition-fast);
+}
+
+.admin-notif__input:focus,
+.admin-notif__select:focus,
+.admin-notif__textarea:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+
+.admin-notif__quick-urls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.admin-notif__quick-chip {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.admin-notif__quick-chip:hover {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.admin-notif__schedule-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+}
+
+.admin-notif__form-footer {
+  margin-top: var(--space-5);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+/* History Table */
+.admin-notif__history-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.admin-notif__table-wrap {
+  overflow-x: auto;
+}
+
+.admin-notif__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.admin-notif__table th {
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+  border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.admin-notif__table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: top;
+}
+
+.admin-notif__status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.admin-notif__status-pill--sent { background: rgba(22, 163, 74, 0.14); color: #16a34a; }
+.admin-notif__status-pill--scheduled { background: rgba(37, 99, 235, 0.14); color: #2563eb; }
+.admin-notif__status-pill--archived { background: rgba(100, 116, 139, 0.16); color: #64748b; }
+.admin-notif__status-pill--cancelled { background: rgba(217, 119, 6, 0.14); color: #d97706; }
+.admin-notif__status-pill--failed { background: rgba(220, 38, 38, 0.14); color: #dc2626; }
+
+.admin-notif__row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Confirmation Modal */
+.admin-notif-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 15, 30, 0.65);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  z-index: 1200;
+}
+
+.admin-notif-modal {
+  width: 100%;
+  max-width: 460px;
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-2xl);
+}
+
+.admin-notif-modal__title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--color-text);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-notif-modal__summary {
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 12px 14px;
+  font-size: 0.85rem;
+  margin: 12px 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.admin-notif-modal__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+@media (max-width: 768px) {
+  .admin-notif__form-grid {
+    grid-template-columns: 1fr;
+  }
+  .admin-notif__card {
+    padding: var(--space-4);
+  }
+}

@@ -12,6 +12,7 @@ import {
   type CreateComplaintInput,
 } from '../models/complaintModel.js';
 import { supabase, isSupabaseConfigured } from '../lib/supabase.js';
+import { NotificationService } from './notificationService.js';
 
 const VALID_STATUSES: ComplaintStatus[] = ['New', 'In Progress', 'Resolved'];
 
@@ -135,7 +136,14 @@ export const ComplaintService = {
       student_id: studentId,
     };
 
-    return await ComplaintModel.create(input);
+    const created = await ComplaintModel.create(input);
+    void NotificationService.notifyNewComplaint({
+      complaintDbId: created.id,
+      complaintCode: created.complaint_id,
+      studentName,
+      admissionNumber,
+    });
+    return created;
   },
 
   /**
@@ -204,6 +212,14 @@ export const ComplaintService = {
     if (!updated) {
       throw new Error('Complaint not found.');
     }
+
+    void NotificationService.notifyComplaintStatusUpdated({
+      complaintDbId: updated.id,
+      complaintCode: updated.complaint_id,
+      status: updated.status,
+      userId: updated.user_id,
+      studentId: updated.student_id,
+    });
 
     return updated;
   },

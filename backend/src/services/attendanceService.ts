@@ -11,6 +11,7 @@
 
 import { supabase, isSupabaseConfigured } from '../lib/supabase.js';
 import { StudentAdminService } from './studentAdminService.js';
+import { NotificationService } from './notificationService.js';
 
 // Canonical Grade Sequence & IDs from Supabase schema
 const CANONICAL_CLASSES = [
@@ -616,6 +617,15 @@ export class AttendanceService {
       console.error('[AttendanceService.saveAttendance] Supabase upsert error:', error.message);
       throw new Error(`Database error saving attendance: ${error.message}`);
     }
+
+    // Emit attendance notifications (absent students, marking teacher confirmation, admin summary)
+    void NotificationService.notifyAttendanceSaved({
+      classId: resolvedClassId,
+      sectionId: resolvedSectionId,
+      date,
+      records,
+      markedByUserId: safeMarkedBy || undefined,
+    });
 
     return {
       success: true,
