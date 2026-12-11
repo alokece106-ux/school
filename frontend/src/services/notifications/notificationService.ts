@@ -81,15 +81,19 @@ export function getBrowserPermissionState(): BrowserPermissionState {
 }
 
 async function getVapidPublicKey(): Promise<string> {
-  const envKey = (import.meta.env.VITE_VAPID_PUBLIC_KEY || '').trim();
+  const envKey = (import.meta.env.VITE_VAPID_PUBLIC_KEY || '')
+    .trim()
+    .replace(/^["']|["']$/g, '');
   if (envKey) return envKey;
 
   const res = await fetch(`${API_BASE_URL}/notifications/vapid-public-key`);
   const json = await res.json().catch(() => ({}));
   if (!res.ok || !json.publicKey) {
-    throw new Error('Push notification server key is not configured.');
+    throw new Error(
+      'Push notification server key is not configured. Ensure VITE_VAPID_PUBLIC_KEY is set on the frontend or VAPID_PUBLIC_KEY is set on the backend.'
+    );
   }
-  return String(json.publicKey).trim();
+  return String(json.publicKey).trim().replace(/^["']|["']$/g, '');
 }
 
 export async function registerNotificationServiceWorker(): Promise<ServiceWorkerRegistration> {

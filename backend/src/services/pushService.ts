@@ -44,9 +44,11 @@ function ensureVapidConfigured(): boolean {
   if (vapidInitialized) return vapidConfigured;
   vapidInitialized = true;
 
-  const publicKey = (process.env.VAPID_PUBLIC_KEY || '').trim();
-  const privateKey = (process.env.VAPID_PRIVATE_KEY || '').trim();
-  const subject = (process.env.VAPID_SUBJECT || 'mailto:admin@jpidpublicschool.com').trim();
+  const publicKey = (process.env.VAPID_PUBLIC_KEY || '').trim().replace(/^["']|["']$/g, '');
+  const privateKey = (process.env.VAPID_PRIVATE_KEY || '').trim().replace(/^["']|["']$/g, '');
+  const subject = (process.env.VAPID_SUBJECT || 'mailto:admin@jpidpublicschool.com')
+    .trim()
+    .replace(/^["']|["']$/g, '');
 
   if (publicKey && privateKey) {
     try {
@@ -229,7 +231,7 @@ export class PushService {
    * Returns only the public VAPID key (never exposes private key).
    */
   static getPublicVapidKey(): string {
-    return (process.env.VAPID_PUBLIC_KEY || '').trim();
+    return (process.env.VAPID_PUBLIC_KEY || '').trim().replace(/^["']|["']$/g, '');
   }
 
   static isPushReady(): boolean {

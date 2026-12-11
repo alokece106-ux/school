@@ -42,12 +42,15 @@ export function NotificationPromptCard({ audience }: NotificationPromptCardProps
   } = useNotifications();
 
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
+  const [justEnabled, setJustEnabled] = useState<boolean>(false);
   const [showBlockedHelp, setShowBlockedHelp] = useState<boolean>(false);
 
   const handleEnableClick = async () => {
     setFeedbackError(null);
     const result = await enablePushNotifications();
-    if (!result.success && result.error) {
+    if (result.success) {
+      setJustEnabled(true);
+    } else if (result.error) {
       setFeedbackError(result.error);
     }
   };
@@ -62,7 +65,7 @@ export function NotificationPromptCard({ audience }: NotificationPromptCardProps
           </div>
           <div>
             <div className="notif-prompt-banner__title">
-              Push Notifications Enabled
+              {justEnabled ? 'Notifications enabled successfully!' : 'Push Notifications Enabled'}
             </div>
             <div className="notif-prompt-banner__desc">
               {audience === 'student'
