@@ -157,14 +157,17 @@ export class NotificationService {
       let query = supabase
         .from('profiles')
         .select('user_id, role, display_name')
-        .eq('is_active', true);
+        .eq('is_active', true)
+        .limit(5000);
 
       if (targetType === 'all_students') query = query.eq('role', 'student');
       if (targetType === 'all_teachers') query = query.eq('role', 'teacher');
       if (targetType === 'all_admins') query = query.eq('role', 'admin');
 
       const { data, error } = await query;
-      if (!error && Array.isArray(data)) {
+      if (error) {
+        console.error('[NotificationService.resolveRecipients] profiles query error:', error.message);
+      } else if (Array.isArray(data)) {
         for (const p of data) {
           if (p.user_id && (p.role === 'student' || p.role === 'teacher' || p.role === 'admin')) {
             recipientsMap.set(p.user_id, {
@@ -207,8 +210,10 @@ export class NotificationService {
         enrollQuery = enrollQuery.eq('section_id', targetSectionId);
       }
 
-      const { data: enrollments, error: enrollErr } = await enrollQuery;
-      if (!enrollErr && Array.isArray(enrollments)) {
+      const { data: enrollments, error: enrollErr } = await enrollQuery.limit(5000);
+      if (enrollErr) {
+        console.error('[NotificationService.resolveRecipients] enrollments query error:', enrollErr.message);
+      } else if (Array.isArray(enrollments)) {
         const userIds: string[] = [];
         for (const row of enrollments as any[]) {
           const st = Array.isArray(row.students) ? row.students[0] : row.students;
@@ -217,14 +222,17 @@ export class NotificationService {
           }
         }
 
-        if (userIds.length > 0) {
-          const { data: activeProfiles } = await supabase
+        for (let i = 0; i < userIds.length; i += 80) {
+          const chunk = userIds.slice(i, i + 80);
+          const { data: activeProfiles, error: profErr } = await supabase
             .from('profiles')
             .select('user_id, role, display_name')
-            .in('user_id', userIds)
+            .in('user_id', chunk)
             .eq('is_active', true);
 
-          if (Array.isArray(activeProfiles)) {
+          if (profErr) {
+            console.error('[NotificationService.resolveRecipients] class profiles error:', profErr.message);
+          } else if (Array.isArray(activeProfiles)) {
             for (const p of activeProfiles) {
               recipientsMap.set(p.user_id, {
                 userId: p.user_id,
@@ -476,27 +484,49 @@ export class NotificationService {
     let pushSent = 0;
     let pushFailed = 0;
     let duplicateSkipped = 0;
+    let lastDbError: string | undefined;
 
     const normalizedTargetType = ['student', 'teacher', 'admin'].includes(input.targetType)
       ? 'individual'
       : input.targetType;
 
-    // 3. Deliver per recipient cleanly
-    await Promise.all(
-      recipients.map(async (recipient) => {
-        const pref = prefsByUser.get(recipient.userId);
-        const categoryAllowed =
-          isMandatoryCategory ||
-          !pref ||
-          pref.categoryPreferences[input.category] !== false;
+    // 3. Prepare eligible notification rows (decoupled from browser push availability)
+    const eligibleRows: Array<{
+      recipient: ResolvedRecipient;
+      pushAllowed: boolean;
+      payload: {
+        campaignId: string | null;
+        recipientUserId: string;
+        recipientRole: UserRole;
+        title: string;
+        message: string;
+        category: NotificationCategory;
+        redirectUrl: string | null;
+        targetType: string;
+        targetClassId: string | null;
+        eventKey: string | null;
+        priority: NotificationPriority;
+        pushStatus: NotificationPushStatus;
+        metadata: Record<string, any>;
+      };
+    }> = [];
 
-        // If user opted out of an optional category, skip delivery cleanly
-        if (!categoryAllowed) {
-          return;
-        }
+    for (const recipient of recipients) {
+      const pref = prefsByUser.get(recipient.userId);
+      const categoryAllowed =
+        isMandatoryCategory ||
+        !pref ||
+        pref.categoryPreferences[input.category] !== false;
 
-        const pushAllowed = !pref || pref.pushEnabled !== false;
-        const created = await this.insertNotificationRow({
+      if (!categoryAllowed) {
+        continue;
+      }
+
+      const pushAllowed = !pref || pref.pushEnabled !== false;
+      eligibleRows.push({
+        recipient,
+        pushAllowed,
+        payload: {
           campaignId,
           recipientUserId: recipient.userId,
           recipientRole: recipient.role,
@@ -510,26 +540,39 @@ export class NotificationService {
           priority,
           pushStatus: pushAllowed ? 'pending' : 'skipped',
           metadata: input.metadata || {},
+        },
+      });
+    }
+
+    // 4. Batch insert in-app notifications (chunks of 50) so all recipients receive in-app alerts
+    const createdEntries: Array<{ record: NotificationRecord; pushAllowed: boolean }> = [];
+    for (let i = 0; i < eligibleRows.length; i += 50) {
+      const chunk = eligibleRows.slice(i, i + 50);
+      const batchResult = await this.insertNotificationBatch(chunk.map((c) => c.payload));
+      duplicateSkipped += batchResult.duplicates;
+      if (batchResult.error) {
+        lastDbError = batchResult.error;
+      }
+      for (const rec of batchResult.records) {
+        const match = chunk.find((c) => c.payload.recipientUserId === rec.recipientUserId);
+        createdEntries.push({
+          record: rec,
+          pushAllowed: match ? match.pushAllowed : true,
         });
+      }
+    }
 
-        if (created.duplicate) {
-          duplicateSkipped++;
-          return;
-        }
+    inAppCreated = createdEntries.length;
 
-        if (!created.record) {
-          return;
-        }
-
-        inAppCreated++;
-
+    // 5. Deliver Web Push independently for recipients with push enabled (never blocks in-app storage)
+    await Promise.all(
+      createdEntries.map(async ({ record, pushAllowed }) => {
         if (!pushAllowed) {
           return;
         }
 
-        // Send Web Push notification to all active devices for this recipient
         const pushPayload = buildPrivacySafePushPayload({
-          notificationId: created.record.id,
+          notificationId: record.id,
           title: cleanTitle,
           message: cleanMessage,
           category: input.category,
@@ -538,11 +581,10 @@ export class NotificationService {
           lockScreenBody: input.lockScreenBody,
         });
 
-        const pushRes = await PushService.sendPushToUser(recipient.userId, pushPayload, {
+        const pushRes = await PushService.sendPushToUser(record.recipientUserId, pushPayload, {
           urgency: priority === 'urgent' ? 'high' : 'normal',
           onDeliveryFailure: !input.skipAdminErrorAlert
             ? (details) => {
-                // Report push delivery error to admins without creating recursion
                 const hourKey = new Date().toISOString().slice(0, 13);
                 void NotificationService.dispatchNotification({
                   title: 'Push Delivery Warning',
@@ -571,9 +613,34 @@ export class NotificationService {
           nextPushStatus = 'no_subscription';
         }
 
-        await this.updateNotificationPushStatus(created.record.id, nextPushStatus);
+        await this.updateNotificationPushStatus(record.id, nextPushStatus);
       })
     );
+
+    if (inAppCreated === 0 && duplicateSkipped === 0 && lastDbError) {
+      if (campaignId) {
+        await this.updateCampaignMetrics(campaignId, {
+          status: 'failed',
+          sentAt: new Date().toISOString(),
+          totalRecipients: recipients.length,
+          inAppCreatedCount: 0,
+          pushAttemptedCount: 0,
+          pushSentCount: 0,
+          pushFailedCount: 0,
+        });
+      }
+      return {
+        success: false,
+        campaignId,
+        totalRecipients: recipients.length,
+        inAppCreated: 0,
+        pushAttempted: 0,
+        pushSent: 0,
+        pushFailed: 0,
+        duplicateSkipped: 0,
+        error: `Database error saving notifications: ${lastDbError}`,
+      };
+    }
 
     if (campaignId) {
       await this.updateCampaignMetrics(campaignId, {
@@ -1612,21 +1679,29 @@ export class NotificationService {
       return map;
     }
 
-    const { data, error } = await supabase
-      .from('notification_preferences')
-      .select('*')
-      .in('user_id', userIds);
+    for (let i = 0; i < userIds.length; i += 80) {
+      const chunk = userIds.slice(i, i + 80);
+      const { data, error } = await supabase
+        .from('notification_preferences')
+        .select('*')
+        .in('user_id', chunk);
 
-    if (!error && Array.isArray(data)) {
-      for (const row of data) {
-        map.set(row.user_id, {
-          userId: row.user_id,
-          pushEnabled: row.push_enabled !== false,
-          categoryPreferences: normalizeCategoryPreferences(row.category_preferences),
-          promptDismissedAt: row.prompt_dismissed_at || null,
-          promptDismissedCount: Number(row.prompt_dismissed_count || 0),
-          updatedAt: row.updated_at,
-        });
+      if (error) {
+        console.warn('[NotificationService.getPreferencesForUsers] query warning:', error.message);
+        continue;
+      }
+
+      if (Array.isArray(data)) {
+        for (const row of data) {
+          map.set(row.user_id, {
+            userId: row.user_id,
+            pushEnabled: row.push_enabled !== false,
+            categoryPreferences: normalizeCategoryPreferences(row.category_preferences),
+            promptDismissedAt: row.prompt_dismissed_at || null,
+            promptDismissedCount: Number(row.prompt_dismissed_count || 0),
+            updatedAt: row.updated_at,
+          });
+        }
       }
     }
 
@@ -1751,6 +1826,76 @@ export class NotificationService {
       .eq('id', campaignId);
   }
 
+  private static async insertNotificationBatch(
+    rows: Array<{
+      campaignId: string | null;
+      recipientUserId: string;
+      recipientRole: UserRole;
+      title: string;
+      message: string;
+      category: NotificationCategory;
+      redirectUrl: string | null;
+      targetType: string;
+      targetClassId: string | null;
+      eventKey: string | null;
+      priority: NotificationPriority;
+      pushStatus: NotificationPushStatus;
+      metadata: Record<string, any>;
+    }>
+  ): Promise<{ records: NotificationRecord[]; duplicates: number; error?: string }> {
+    const records: NotificationRecord[] = [];
+    let duplicates = 0;
+
+    if (!isDbEnabled()) {
+      for (const item of rows) {
+        const res = await this.insertNotificationRow(item);
+        if (res.duplicate) duplicates++;
+        else if (res.record) records.push(res.record);
+      }
+      return { records, duplicates };
+    }
+
+    const dbPayload = rows.map((p) => ({
+      campaign_id: p.campaignId,
+      recipient_user_id: p.recipientUserId,
+      recipient_role: p.recipientRole,
+      title: p.title,
+      message: p.message,
+      category: p.category,
+      redirect_url: p.redirectUrl,
+      target_type: p.targetType,
+      target_class_id: p.targetClassId,
+      event_key: p.eventKey,
+      priority: p.priority,
+      push_status: p.pushStatus,
+      metadata: p.metadata,
+    }));
+
+    const { data, error } = await supabase
+      .from('notifications')
+      .insert(dbPayload)
+      .select('*');
+
+    if (!error && Array.isArray(data)) {
+      return { records: data.map(mapNotificationRow), duplicates: 0 };
+    }
+
+    // If a batch collided on event_key uniqueness (23505), fall back row-by-row so non-duplicates still insert
+    if (error?.code === '23505') {
+      let lastErr: string | undefined;
+      for (const item of rows) {
+        const res = await this.insertNotificationRow(item);
+        if (res.duplicate) duplicates++;
+        else if (res.record) records.push(res.record);
+        else if (res.error) lastErr = res.error;
+      }
+      return { records, duplicates, error: lastErr };
+    }
+
+    console.error('[NotificationService.insertNotificationBatch]', error?.message);
+    return { records: [], duplicates: 0, error: error?.message || 'Batch insert failed' };
+  }
+
   private static async insertNotificationRow(params: {
     campaignId: string | null;
     recipientUserId: string;
@@ -1765,7 +1910,7 @@ export class NotificationService {
     priority: NotificationPriority;
     pushStatus: NotificationPushStatus;
     metadata: Record<string, any>;
-  }): Promise<{ record?: NotificationRecord; duplicate?: boolean }> {
+  }): Promise<{ record?: NotificationRecord; duplicate?: boolean; error?: string }> {
     const now = new Date().toISOString();
 
     if (!isDbEnabled()) {
@@ -1827,7 +1972,7 @@ export class NotificationService {
         return { duplicate: true };
       }
       console.error('[NotificationService.insertNotificationRow]', error.message);
-      return {};
+      return { error: error.message };
     }
 
     return { record: mapNotificationRow(data) };

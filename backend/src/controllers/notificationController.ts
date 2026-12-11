@@ -449,6 +449,8 @@ export class NotificationController {
         data: result,
         message: result.scheduled
           ? 'Notification scheduled successfully.'
+          : result.totalRecipients === 0
+          ? 'No active portal accounts found for the selected target audience.'
           : `Notification sent to ${result.inAppCreated} recipient(s) (${result.pushSent} push delivered).`,
       });
     } catch (err: any) {
