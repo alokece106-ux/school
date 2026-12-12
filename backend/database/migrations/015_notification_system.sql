@@ -157,24 +157,32 @@ CREATE TRIGGER trg_notifications_updated_at
     FOR EACH ROW
     EXECUTE FUNCTION update_updated_at_column();
 
--- Integrity trigger: prevent non-admin authenticated users from tampering with immutable notification content
+-- Integrity trigger: prevent non-admin authenticated users from tampering with immutable notification fields.
+-- Ordinary recipients may ONLY update: is_read, read_at, is_archived, updated_at.
 CREATE OR REPLACE FUNCTION public.protect_notification_immutable_fields()
 RETURNS TRIGGER AS $$
 BEGIN
-    IF current_setting('role', true) = 'service_role' OR public.is_admin() THEN
+    IF current_setting('role', true) IN ('service_role', 'postgres') OR public.is_admin() THEN
         RETURN NEW;
     END IF;
 
-    IF NEW.recipient_user_id IS DISTINCT FROM OLD.recipient_user_id
+    IF NEW.id IS DISTINCT FROM OLD.id
+       OR NEW.campaign_id IS DISTINCT FROM OLD.campaign_id
+       OR NEW.recipient_user_id IS DISTINCT FROM OLD.recipient_user_id
        OR NEW.recipient_role IS DISTINCT FROM OLD.recipient_role
        OR NEW.title IS DISTINCT FROM OLD.title
        OR NEW.message IS DISTINCT FROM OLD.message
        OR NEW.category IS DISTINCT FROM OLD.category
        OR NEW.redirect_url IS DISTINCT FROM OLD.redirect_url
+       OR NEW.target_type IS DISTINCT FROM OLD.target_type
+       OR NEW.target_class_id IS DISTINCT FROM OLD.target_class_id
        OR NEW.event_key IS DISTINCT FROM OLD.event_key
-       OR NEW.campaign_id IS DISTINCT FROM OLD.campaign_id
+       OR NEW.priority IS DISTINCT FROM OLD.priority
+       OR NEW.push_status IS DISTINCT FROM OLD.push_status
+       OR NEW.metadata IS DISTINCT FROM OLD.metadata
+       OR NEW.created_at IS DISTINCT FROM OLD.created_at
     THEN
-        RAISE EXCEPTION 'Forbidden: Only read/archive status can be updated by recipients.'
+        RAISE EXCEPTION 'Forbidden: Recipients may only update is_read, read_at, is_archived, and updated_at.'
             USING ERRCODE = '42501';
     END IF;
 
