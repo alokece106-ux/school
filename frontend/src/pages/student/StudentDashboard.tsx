@@ -37,7 +37,6 @@ import { useAuth } from '../../hooks/useAuth';
 import { studentService } from '../../services/students/studentService';
 import { AttendanceService, type StudentAttendanceSummary } from '../../services/attendance/attendanceService';
 import { Button } from '../../components/common/ui/Button';
-import { NotificationPromptCard } from '../../components/common/notifications/NotificationPromptCard';
 import type { StudentRecord } from '../../types';
 import {
   AttendanceIllustration,
@@ -423,9 +422,6 @@ export function StudentDashboard() {
           </button>
         </div>
       )}
-
-      {/* Notification Permission Prompt & Status */}
-      <NotificationPromptCard audience="student" />
 
       {/* 2 & 3. 2-Column Profile Section (Stacked vertically on mobile) */}
       <section className="student-dashboard__profile-layout" aria-label="Student Profile Section">

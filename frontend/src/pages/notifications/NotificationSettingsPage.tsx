@@ -311,15 +311,17 @@ export function NotificationSettingsPage() {
               )
             )}
 
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void handleSendTest()}
-              disabled={isSendingTest}
-            >
-              {isSendingTest ? <Loader2 size={15} className="notif-spin" /> : <Send size={15} />}
-              <span>Send Test Notification</span>
-            </Button>
+            {role !== 'student' && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void handleSendTest()}
+                disabled={isSendingTest}
+              >
+                {isSendingTest ? <Loader2 size={15} className="notif-spin" /> : <Send size={15} />}
+                <span>Send Test Notification</span>
+              </Button>
+            )}
           </div>
 
           {subscriptions.length > 0 && (
