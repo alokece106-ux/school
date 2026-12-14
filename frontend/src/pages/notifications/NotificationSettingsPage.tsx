@@ -246,8 +246,9 @@ export function NotificationSettingsPage() {
       )}
 
       <div className="notif-settings-grid">
-        {/* Card 1: Browser Push Permission & Devices */}
-        <section className="notif-settings-card">
+        {/* Card 1: Browser Push Permission & Devices (Teacher & Admin only) */}
+        {role !== 'student' && (
+          <section className="notif-settings-card">
           <div className="notif-settings-card__header">
             <div>
               <h2 className="notif-settings-card__title">Device Push Notifications (Web Push)</h2>
@@ -311,17 +312,15 @@ export function NotificationSettingsPage() {
               )
             )}
 
-            {role !== 'student' && (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => void handleSendTest()}
-                disabled={isSendingTest}
-              >
-                {isSendingTest ? <Loader2 size={15} className="notif-spin" /> : <Send size={15} />}
-                <span>Send Test Notification</span>
-              </Button>
-            )}
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void handleSendTest()}
+              disabled={isSendingTest}
+            >
+              {isSendingTest ? <Loader2 size={15} className="notif-spin" /> : <Send size={15} />}
+              <span>Send Test Notification</span>
+            </Button>
           </div>
 
           {subscriptions.length > 0 && (
@@ -342,7 +341,8 @@ export function NotificationSettingsPage() {
               ))}
             </div>
           )}
-        </section>
+          </section>
+        )}
 
         {/* Card 2: Global Push Delivery Channel Switch */}
         <section className="notif-settings-card">
