@@ -68,8 +68,9 @@ export interface NotificationContextValue {
   isSubscribedOnThisDevice: boolean;
   isSubscribing: boolean;
   isPromptDismissed: boolean;
+  isPreferencesLoaded: boolean;
   refreshNotifications: () => Promise<void>;
-  refreshPreferences: () => Promise<void>;
+  refreshPreferences: () => Promise<SanitizedPushSubscription[] | null>;
   markAsRead: (id: string) => Promise<void>;
   markAllAsRead: () => Promise<void>;
   deleteNotification: (id: string) => Promise<void>;
@@ -96,8 +97,9 @@ const DEFAULT_VALUE: NotificationContextValue = {
   isSubscribedOnThisDevice: false,
   isSubscribing: false,
   isPromptDismissed: false,
+  isPreferencesLoaded: false,
   refreshNotifications: async () => {},
-  refreshPreferences: async () => {},
+  refreshPreferences: async () => null,
   markAsRead: async () => {},
   markAllAsRead: async () => {},
   deleteNotification: async () => {},
@@ -126,6 +128,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const [isSubscribedOnThisDevice, setIsSubscribedOnThisDevice] = useState<boolean>(false);
   const [isSubscribing, setIsSubscribing] = useState<boolean>(false);
   const [isPromptDismissed, setIsPromptDismissed] = useState<boolean>(false);
+  const [isPreferencesLoaded, setIsPreferencesLoaded] = useState<boolean>(false);
 
   const isPushSupported = isWebPushSupported();
   const isIosNeedsInstall = isIosNeedsHomeScreenInstall();
@@ -138,7 +141,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const checkLocalDeviceSubscription = useCallback(async () => {
+  const checkLocalDeviceSubscription = useCallback(async (accountSubscriptions: SanitizedPushSubscription[] = []) => {
     setPermissionState(getBrowserPermissionState());
     if (!isWebPushSupported()) {
       setIsSubscribedOnThisDevice(false);
@@ -147,8 +150,14 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     try {
       const reg = await navigator.serviceWorker.getRegistration('/');
       const sub = await reg?.pushManager.getSubscription();
+      if (!sub || Notification.permission !== 'granted') {
+        if (mountedRef.current) setIsSubscribedOnThisDevice(false);
+        return;
+      }
+      // Verify the current browser endpoint actually belongs to THIS authenticated user's account
+      const belongsToCurrentUser = accountSubscriptions.some((s) => s.endpoint === sub.endpoint);
       if (mountedRef.current) {
-        setIsSubscribedOnThisDevice(Boolean(sub && Notification.permission === 'granted'));
+        setIsSubscribedOnThisDevice(belongsToCurrentUser);
       }
     } catch {
       if (mountedRef.current) setIsSubscribedOnThisDevice(false);
@@ -171,11 +180,11 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     }
   }, [isAuthenticated, activeUserId]);
 
-  const refreshPreferences = useCallback(async () => {
-    if (!isAuthenticated || !activeUserId) return;
+  const refreshPreferences = useCallback(async (): Promise<SanitizedPushSubscription[] | null> => {
+    if (!isAuthenticated || !activeUserId) return null;
     try {
       const data = await notificationService.getPreferences();
-      if (!mountedRef.current) return;
+      if (!mountedRef.current) return null;
       setPreferences(data.preferences);
       setSubscriptions(data.subscriptions);
 
@@ -183,8 +192,12 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         localStorage.getItem(`${DISMISS_STORAGE_PREFIX}${activeUserId}`) === 'true';
       const backendDismissed = Boolean(data.preferences?.promptDismissedAt);
       setIsPromptDismissed(localDismissed || backendDismissed);
+      setIsPreferencesLoaded(true);
+      return data.subscriptions;
     } catch (err) {
       console.warn('[NotificationContext] Failed to load preferences:', err);
+      if (mountedRef.current) setIsPreferencesLoaded(true);
+      return null;
     }
   }, [isAuthenticated, activeUserId]);
 
@@ -196,25 +209,32 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       setTotalCount(0);
       setPreferences(null);
       setSubscriptions([]);
+      setIsSubscribedOnThisDevice(false);
       setIsPromptDismissed(false);
+      setIsPreferencesLoaded(false);
       return;
     }
+
+    setIsSubscribedOnThisDevice(false);
+    setIsPreferencesLoaded(false);
 
     const localDismissed =
       localStorage.getItem(`${DISMISS_STORAGE_PREFIX}${activeUserId}`) === 'true';
     setIsPromptDismissed(localDismissed);
 
     void refreshNotifications();
-    void refreshPreferences();
-    void checkLocalDeviceSubscription().then(() => {
-      // Silently re-register existing subscription ONLY if permission was already granted
-      if (Notification?.permission === 'granted') {
-        void notificationService.syncExistingSubscriptionIfGranted().then((synced) => {
-          if (synced && mountedRef.current) {
-            setIsSubscribedOnThisDevice(true);
-            void refreshPreferences();
-          }
-        });
+    void refreshPreferences().then(async (userSubs) => {
+      if (!mountedRef.current) return;
+      const subsList = userSubs || [];
+      await checkLocalDeviceSubscription(subsList);
+
+      // Only auto-sync browser subscription silently if THIS user already has an active subscription
+      // (prevents silently hijacking Student B's onboarding when Student A previously granted permission on this device)
+      if (subsList.length > 0 && Notification?.permission === 'granted') {
+        const synced = await notificationService.syncExistingSubscriptionIfGranted();
+        if (synced && mountedRef.current) {
+          setIsSubscribedOnThisDevice(true);
+        }
       }
     });
   }, [
@@ -453,6 +473,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         isSubscribedOnThisDevice,
         isSubscribing,
         isPromptDismissed,
+        isPreferencesLoaded,
         refreshNotifications,
         refreshPreferences,
         markAsRead,

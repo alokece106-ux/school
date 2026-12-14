@@ -31,6 +31,8 @@ export function StudentNotificationOnboardingModal() {
     isSubscribedOnThisDevice,
     isSubscribing,
     isPromptDismissed,
+    isPreferencesLoaded,
+    subscriptions,
     enablePushNotifications,
     dismissPrompt,
   } = useNotifications();
@@ -40,18 +42,27 @@ export function StudentNotificationOnboardingModal() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const isStudent = Boolean(isAuthenticated && user?.role === 'student');
+  const studentKey = user?.userId || user?.id || '';
 
   useEffect(() => {
-    if (!isStudent) {
-      setIsVisible(false);
-      setSuccessMessage(null);
-      setErrorMessage(null);
+    setSuccessMessage(null);
+    setErrorMessage(null);
+    setIsVisible(false);
+  }, [studentKey]);
+
+  useEffect(() => {
+    if (!isStudent || !isPreferencesLoaded) {
+      if (!successMessage) {
+        setIsVisible(false);
+      }
       return;
     }
 
-    // Never show if already subscribed, dismissed, denied, or unsupported (unless iOS needs Home Screen)
+    // Never show if this student already enabled notifications on this device/account,
+    // dismissed onboarding, blocked permission, or browser is unsupported (unless iOS Home Screen)
+    const hasCompletedOnboarding = isSubscribedOnThisDevice || subscriptions.length > 0;
     if (
-      isSubscribedOnThisDevice ||
+      hasCompletedOnboarding ||
       isPromptDismissed ||
       permissionState === 'denied' ||
       (!isPushSupported && !isIosNeedsInstall)
@@ -70,7 +81,9 @@ export function StudentNotificationOnboardingModal() {
     return () => clearTimeout(timer);
   }, [
     isStudent,
+    isPreferencesLoaded,
     isSubscribedOnThisDevice,
+    subscriptions.length,
     isPromptDismissed,
     permissionState,
     isPushSupported,
