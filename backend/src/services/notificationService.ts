@@ -429,6 +429,14 @@ export class NotificationService {
       targetSectionId: input.targetSectionId,
     });
 
+    const roleDistribution = recipients.reduce<Record<string, number>>((acc, r) => {
+      acc[r.role] = (acc[r.role] || 0) + 1;
+      return acc;
+    }, {});
+    console.info(
+      `[NotificationService] Dispatching "${cleanTitle}" | target=${input.targetType} | resolved=${recipients.length} | roles=${JSON.stringify(roleDistribution)}`
+    );
+
     // Optionally create campaign audit record (always for admin manual broadcasts)
     let campaignId: string | null = options?.existingCampaignId || null;
     if (!campaignId && options?.createCampaignRecord) {
@@ -565,12 +573,62 @@ export class NotificationService {
     inAppCreated = createdEntries.length;
 
     // 5. Deliver Web Push independently for recipients with push enabled (never blocks in-app storage)
-    await Promise.all(
-      createdEntries.map(async ({ record, pushAllowed }) => {
-        if (!pushAllowed) {
-          return;
+    // Pre-fetch which recipients actually have active subscriptions to avoid N+1 queries on bulk broadcasts
+    const subscribedUserIdSet = new Set<string>();
+    const eligiblePushEntries = createdEntries.filter((e) => e.pushAllowed);
+    if (eligiblePushEntries.length > 0) {
+      if (!isDbEnabled()) {
+        for (const sub of PushService._getTestStore().values()) {
+          if (sub.is_active) subscribedUserIdSet.add(sub.user_id);
         }
+      } else {
+        const pushUserIds = eligiblePushEntries.map((e) => e.record.recipientUserId);
+        for (let i = 0; i < pushUserIds.length; i += 80) {
+          const chunk = pushUserIds.slice(i, i + 80);
+          const { data: activeSubRows } = await supabase
+            .from('push_subscriptions')
+            .select('user_id')
+            .in('user_id', chunk)
+            .eq('is_active', true);
+          if (Array.isArray(activeSubRows)) {
+            for (const row of activeSubRows) {
+              if (row.user_id) subscribedUserIdSet.add(row.user_id);
+            }
+          }
+        }
+      }
+    }
 
+    const noSubNotifIds: string[] = [];
+    const pushTargetEntries: typeof eligiblePushEntries = [];
+    for (const entry of eligiblePushEntries) {
+      if (subscribedUserIdSet.has(entry.record.recipientUserId)) {
+        pushTargetEntries.push(entry);
+      } else {
+        noSubNotifIds.push(entry.record.id);
+      }
+    }
+
+    // Batch-mark notifications with no active subscription
+    if (noSubNotifIds.length > 0) {
+      if (!isDbEnabled()) {
+        for (const nid of noSubNotifIds) {
+          await this.updateNotificationPushStatus(nid, 'no_subscription');
+        }
+      } else {
+        const nowIso = new Date().toISOString();
+        for (let i = 0; i < noSubNotifIds.length; i += 80) {
+          const chunk = noSubNotifIds.slice(i, i + 80);
+          await supabase
+            .from('notifications')
+            .update({ push_status: 'no_subscription', updated_at: nowIso })
+            .in('id', chunk);
+        }
+      }
+    }
+
+    await Promise.all(
+      pushTargetEntries.map(async ({ record }) => {
         const pushPayload = buildPrivacySafePushPayload({
           notificationId: record.id,
           title: cleanTitle,
@@ -1267,8 +1325,8 @@ export class NotificationService {
 
   static async getAdminTargetOptions(): Promise<{
     classes: Array<{ id: string; name: string }>;
-    students: Array<{ id: string; userId: string; name: string; admissionNumber: string; className: string }>;
-    teachers: Array<{ id: string; userId: string; name: string; designation: string }>;
+    students: Array<{ id: string; userId: string; name: string; admissionNumber: string; className: string; hasPushSubscription: boolean }>;
+    teachers: Array<{ id: string; userId: string; name: string; designation: string; hasPushSubscription: boolean }>;
   }> {
     if (!isDbEnabled()) {
       return {
@@ -1280,6 +1338,7 @@ export class NotificationService {
             name: 'Student User',
             admissionNumber: 'JPID001',
             className: '10',
+            hasPushSubscription: false,
           },
         ],
         teachers: [
@@ -1288,35 +1347,44 @@ export class NotificationService {
             userId: 'dev-teacher',
             name: 'School Teacher',
             designation: 'Senior Teacher',
+            hasPushSubscription: false,
           },
         ],
       };
     }
 
-    const [{ data: classesData }, { data: studentsData }, { data: teachersData }] = await Promise.all([
-      supabase.from('classes').select('id, name, numeric_order').order('numeric_order'),
-      supabase
-        .from('students')
-        .select(`
-          id,
-          user_id,
-          full_name,
-          admission_number,
-          student_enrollments (
-            classes (name),
-            academic_sessions (is_current)
-          )
-        `)
-        .eq('is_active', true)
-        .not('user_id', 'is', null)
-        .order('full_name'),
-      supabase
-        .from('teachers')
-        .select('id, user_id, name, designation')
-        .eq('is_active', true)
-        .not('user_id', 'is', null)
-        .order('name'),
-    ]);
+    const [{ data: classesData }, { data: studentsData }, { data: teachersData }, { data: activeSubs }] =
+      await Promise.all([
+        supabase.from('classes').select('id, name, numeric_order').order('numeric_order'),
+        supabase
+          .from('students')
+          .select(`
+            id,
+            user_id,
+            full_name,
+            admission_number,
+            student_enrollments (
+              classes (name),
+              academic_sessions (is_current)
+            )
+          `)
+          .eq('is_active', true)
+          .not('user_id', 'is', null)
+          .order('full_name')
+          .limit(5000),
+        supabase
+          .from('teachers')
+          .select('id, user_id, name, designation')
+          .eq('is_active', true)
+          .not('user_id', 'is', null)
+          .order('name')
+          .limit(500),
+        supabase.from('push_subscriptions').select('user_id').eq('is_active', true),
+      ]);
+
+    const pushUserSet = new Set<string>(
+      (activeSubs || []).map((s: any) => s.user_id).filter(Boolean)
+    );
 
     const students = (studentsData || []).map((s: any) => {
       const enrollments = Array.isArray(s.student_enrollments) ? s.student_enrollments : [];
@@ -1330,6 +1398,7 @@ export class NotificationService {
         name: s.full_name,
         admissionNumber: s.admission_number || '',
         className: clsName || '',
+        hasPushSubscription: pushUserSet.has(s.user_id),
       };
     });
 
@@ -1338,6 +1407,7 @@ export class NotificationService {
       userId: t.user_id,
       name: t.name,
       designation: t.designation || 'Teacher',
+      hasPushSubscription: pushUserSet.has(t.user_id),
     }));
 
     return {

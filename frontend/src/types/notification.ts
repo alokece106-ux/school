@@ -132,12 +132,14 @@ export interface AdminNotificationTargets {
     name: string;
     admissionNumber: string;
     className: string;
+    hasPushSubscription?: boolean;
   }>;
   teachers: Array<{
     id: string;
     userId: string;
     name: string;
     designation: string;
+    hasPushSubscription?: boolean;
   }>;
 }
 

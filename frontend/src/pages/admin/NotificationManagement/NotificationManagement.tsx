@@ -173,7 +173,11 @@ export function NotificationManagement() {
         scheduledFor: scheduledIso,
       });
 
-      setSuccessMsg(res.message || 'Notification processed successfully.');
+      const statsSummary = res.data?.scheduled
+        ? 'Notification scheduled successfully.'
+        : `Sent to ${res.data?.totalRecipients ?? 0} recipient(s): ${res.data?.inAppCreated ?? 0} in-app created, ${res.data?.pushAttempted ?? 0} push attempted, ${res.data?.pushSent ?? 0} push delivered, ${res.data?.pushFailed ?? 0} push failed.`;
+
+      setSuccessMsg(statsSummary || res.message || 'Notification processed successfully.');
       setTitle('');
       setMessage('');
       setRedirectUrl('');
@@ -252,6 +256,17 @@ export function NotificationManagement() {
       s.className.toLowerCase().includes(q)
     );
   });
+
+  // Keep selectedStudentUserId synchronized with filtered search results so searching never submits a hidden student
+  useEffect(() => {
+    if (targetType !== 'student') return;
+    if (
+      filteredStudents.length > 0 &&
+      !filteredStudents.some((s) => s.userId === selectedStudentUserId)
+    ) {
+      setSelectedStudentUserId(filteredStudents[0].userId);
+    }
+  }, [targetType, studentSearch, targets.students]);
 
   return (
     <div className="admin-notif">
@@ -471,7 +486,7 @@ export function NotificationManagement() {
                 >
                   {filteredStudents.map((st) => (
                     <option key={st.userId} value={st.userId}>
-                      {st.name} — {st.admissionNumber} {st.className ? `(Class ${st.className})` : ''}
+                      {st.name} — {st.admissionNumber} {st.className ? `(Class ${st.className})` : ''} {st.hasPushSubscription ? '[Push Ready]' : '[In-App Only]'}
                     </option>
                   ))}
                 </select>
@@ -492,7 +507,7 @@ export function NotificationManagement() {
                 >
                   {targets.teachers.map((tch) => (
                     <option key={tch.userId} value={tch.userId}>
-                      {tch.name} ({tch.designation})
+                      {tch.name} ({tch.designation}) {tch.hasPushSubscription ? '[Push Ready]' : '[In-App Only]'}
                     </option>
                   ))}
                 </select>
