@@ -213,12 +213,22 @@ export function buildPrivacySafePushPayload(params: {
     }
   }
 
+  let resolvedUrl = redirectUrl && redirectUrl.startsWith('/') ? redirectUrl : '';
+  if (!resolvedUrl || resolvedUrl === '/') {
+    if (category === 'fees') resolvedUrl = '/fee-portal';
+    else if (category === 'attendance') resolvedUrl = '/student/attendance';
+    else if (category === 'complaints') resolvedUrl = '/complaints';
+    else if (category === 'admissions') resolvedUrl = '/admin/admissions';
+    else if (category === 'system') resolvedUrl = '/admin/notifications';
+    else resolvedUrl = '/student/dashboard';
+  }
+
   return {
     notificationId,
     title: safeTitle.slice(0, 90),
     body: safeBody.slice(0, 180),
     category,
-    url: redirectUrl && redirectUrl.startsWith('/') ? redirectUrl : '/',
+    url: resolvedUrl,
     icon: '/favicon.png',
     badge: '/favicon.png',
     tag: notificationId ? `jpid-notif-${notificationId}` : `jpid-${category}-${Date.now()}`,

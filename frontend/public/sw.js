@@ -6,7 +6,41 @@
 // when the website is closed or backgrounded.
 // ============================================
 
-self.addEventListener('install', (event) => {
+const CATEGORY_DEFAULT_ROUTES = {
+  fees: '/fee-portal',
+  attendance: '/student/attendance',
+  examinations: '/student/dashboard',
+  academics: '/student/dashboard',
+  announcements: '/student/dashboard',
+  events: '/student/dashboard',
+  complaints: '/complaints',
+  security: '/student/dashboard',
+  administrative: '/student/dashboard',
+};
+
+function resolveSameOriginPath(rawUrl, category) {
+  let candidate = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+
+  if (!candidate || candidate === '/') {
+    if (category && CATEGORY_DEFAULT_ROUTES[category]) {
+      candidate = CATEGORY_DEFAULT_ROUTES[category];
+    } else {
+      candidate = '/student/dashboard';
+    }
+  }
+
+  try {
+    const parsed = new URL(candidate, self.location.origin);
+    if (parsed.origin !== self.location.origin) {
+      return '/student/dashboard';
+    }
+    return parsed.pathname + parsed.search + parsed.hash;
+  } catch {
+    return '/student/dashboard';
+  }
+}
+
+self.addEventListener('install', () => {
   self.skipWaiting();
 });
 
@@ -18,7 +52,7 @@ self.addEventListener('push', (event) => {
   let payload = {
     title: 'JPID Public School',
     body: 'You have a new school notification.',
-    url: '/',
+    url: '/student/dashboard',
     icon: '/favicon.png',
     badge: '/favicon.png',
     tag: 'jpid-school-notification',
@@ -42,8 +76,7 @@ self.addEventListener('push', (event) => {
     }
   }
 
-  const safeUrl =
-    typeof payload.url === 'string' && payload.url.startsWith('/') ? payload.url : '/';
+  const safePath = resolveSameOriginPath(payload.url, payload.category);
 
   const notificationOptions = {
     body: payload.body,
@@ -53,7 +86,7 @@ self.addEventListener('push', (event) => {
     renotify: true,
     vibrate: [150, 75, 150],
     data: {
-      url: safeUrl,
+      url: safePath,
       notificationId: payload.notificationId || null,
       category: payload.category || 'announcements',
     },
@@ -72,7 +105,7 @@ self.addEventListener('push', (event) => {
                 payload: {
                   notificationId: payload.notificationId,
                   category: payload.category,
-                  url: safeUrl,
+                  url: safePath,
                 },
               });
             } catch {
@@ -88,8 +121,7 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
 
   const data = event.notification.data || {};
-  const relativePath =
-    typeof data.url === 'string' && data.url.startsWith('/') ? data.url : '/';
+  const relativePath = resolveSameOriginPath(data.url, data.category);
   const targetUrl = new URL(relativePath, self.location.origin).href;
 
   event.waitUntil(
@@ -99,15 +131,25 @@ self.addEventListener('notificationclick', (event) => {
         for (const client of clientList) {
           if (client.url.startsWith(self.location.origin) && 'focus' in client) {
             try {
-              if ('navigate' in client) {
-                await client.navigate(targetUrl);
+              const focusedClient = await client.focus();
+              try {
+                focusedClient.postMessage({
+                  type: 'JPID_NAVIGATE',
+                  url: relativePath,
+                });
+              } catch {
+                // Ignore postMessage failure
               }
-              return await client.focus();
+              if ('navigate' in focusedClient && focusedClient.url !== targetUrl) {
+                await focusedClient.navigate(targetUrl).catch(() => undefined);
+              }
+              return focusedClient;
             } catch {
-              // Fall back to opening a new window if navigate fails
+              // Fall through to openWindow if focusing/navigating existing client fails
             }
           }
         }
+
         if (self.clients.openWindow) {
           return self.clients.openWindow(targetUrl);
         }
