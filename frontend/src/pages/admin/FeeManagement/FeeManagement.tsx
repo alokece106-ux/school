@@ -297,80 +297,7 @@ export function FeeManagement() {
           </p>
         </div>
 
-        <div className="fee-dashboard-header__right">
-          <button
-            type="button"
-            className="fee-btn-refresh"
-            onClick={handleRefreshAll}
-            disabled={loadingMetrics}
-            title={t('admin.fees.actions.refresh', 'Refresh Live Data')}
-          >
-            <RefreshCw size={15} className={loadingMetrics ? 'fee-spin' : ''} />
-            <span>{t('admin.fees.actions.refresh', 'Refresh Live Data')}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Quick Actions Toolbar */}
-      <div className="fee-quick-actions-bar" aria-label="Quick Navigation Actions">
-        <span className="fee-quick-actions-label">{t('admin.fees.quickActions.title', 'Quick Actions')}:</span>
-        <div className="fee-quick-actions-pills">
-          <button
-            type="button"
-            className="fee-action-pill"
-            onClick={() => {
-              setActiveTab('overview');
-              setTimeout(() => searchInputRef.current?.focus(), 100);
-            }}
-          >
-            <Search size={14} />
-            <span>{t('admin.fees.quickActions.searchStudent', 'Search Student')}</span>
-          </button>
-
-          <button
-            type="button"
-            className={`fee-action-pill ${activeTab === 'directory' ? 'fee-action-pill--active' : ''}`}
-            onClick={() => {
-              setClassFilter('ALL');
-              setStatusFilter('ALL');
-              setActiveTab('directory');
-            }}
-          >
-            <Users size={14} />
-            <span>{t('admin.fees.quickActions.viewAllStudents', 'View All Students')} (283)</span>
-          </button>
-
-          <button
-            type="button"
-            className={`fee-action-pill ${activeTab === 'defaulters' ? 'fee-action-pill--active' : ''}`}
-            onClick={() => setActiveTab('defaulters')}
-          >
-            <AlertTriangle size={14} />
-            <span>
-              {t('admin.fees.quickActions.viewDefaulters', 'View Defaulters')} (
-              {metrics?.defaulterCount || defaulters.length || 0})
-            </span>
-          </button>
-
-          <button
-            type="button"
-            className={`fee-action-pill ${activeTab === 'payments' ? 'fee-action-pill--active' : ''}`}
-            onClick={() => setActiveTab('payments')}
-          >
-            <Receipt size={14} />
-            <span>{t('admin.fees.quickActions.recentPayments', 'Recent Payments')} (338)</span>
-          </button>
-
-          <button
-            type="button"
-            className={`fee-action-pill ${activeTab === 'analytics' ? 'fee-action-pill--active' : ''}`}
-            onClick={() => setActiveTab('analytics')}
-          >
-            <BarChart3 size={14} />
-            <span>{t('admin.fees.quickActions.feeReports', 'Fee Reports')}</span>
-          </button>
-
-          {/* ── Collect Fee CTA — prominent primary pill ── */}
+        <div className="fee-dashboard-header__right" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
           <button
             type="button"
             className="fee-action-pill fee-action-pill--collect"
@@ -380,6 +307,17 @@ export function FeeManagement() {
           >
             <CreditCard size={14} />
             <span>Collect Fee</span>
+          </button>
+
+          <button
+            type="button"
+            className="fee-btn-refresh"
+            onClick={handleRefreshAll}
+            disabled={loadingMetrics}
+            title={t('admin.fees.actions.refresh', 'Refresh Live Data')}
+          >
+            <RefreshCw size={15} className={loadingMetrics ? 'fee-spin' : ''} />
+            <span>{t('admin.fees.actions.refresh', 'Refresh Live Data')}</span>
           </button>
         </div>
       </div>
