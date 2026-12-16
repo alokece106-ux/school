@@ -574,7 +574,7 @@ export function CollectFeeModal({ onClose, onSuccess }: CollectFeeModalProps) {
                           <div className="cfm-receipt__fee-subheader">CURRENT FEE</div>
                           {monthly.map((a, i) => (
                             <div key={i} className="cfm-receipt__fee-row">
-                              <span>{a.billingMonthName ? `${a.billingMonthName} ${a.billingYear || 2026}` : 'Monthly Tuition Fee'}</span>
+                              <span>{a.billingMonthName ? `${a.billingMonthName} ${a.billingYear || ''}`.trim() : 'Monthly Tuition Fee'}</span>
                               <span>₹{a.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
                             </div>
                           ))}

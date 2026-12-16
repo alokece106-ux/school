@@ -292,6 +292,9 @@ export function FeeManagement() {
   const dynamicStudentsCount = metrics?.totalStudents ?? totalStudents;
   const dynamicPaymentsCount = metrics?.totalPaymentsCount ?? paymentsTotal ?? paymentsList.length;
   const dynamicMonthlyCollected = metrics?.totalMonthlyTuitionCollected ?? 0;
+  const activeSessionDisplay = (metrics?.activeSessionName || '2027-28').replace('-', '–');
+  const sessionStartYear = metrics?.monthWiseSummary?.[0]?.billingYear ?? 2027;
+  const sessionEndYear = sessionStartYear + 1;
 
   return (
     <div className="fee-dashboard-root">
@@ -308,14 +311,11 @@ export function FeeManagement() {
             </div>
             <div className="fee-status-badge fee-status-badge--session">
               <Calendar size={13} />
-              <span>{t('admin.fees.sessionBadge', 'Session 2026–27')}</span>
+              <span>Session {activeSessionDisplay}</span>
             </div>
           </div>
           <p className="fee-dashboard-subtitle">
-            {t(
-              'admin.fees.dashboardSubtitle',
-              'Academic Session 2026–27 (April 2026 – March 2027) • Live Supabase Financial Sync'
-            )}
+            Academic Session {activeSessionDisplay} (April {sessionStartYear} – March {sessionEndYear}) • Live Supabase Financial Sync
           </p>
         </div>
 
@@ -948,7 +948,7 @@ export function FeeManagement() {
             <div className="fee-section-header">
               <div>
                 <h3 className="fee-section-title">
-                  {t('admin.fees.classSummary.title', 'Class-Wise Fee Summary (2026–27)')}
+                  Class-Wise Fee Summary ({activeSessionDisplay})
                 </h3>
                 <p className="fee-section-subtitle">
                   {t(
@@ -1527,7 +1527,7 @@ export function FeeManagement() {
             <div className="fee-analytics-panel">
               <div className="fee-panel-header-row">
                 <h3 className="fee-panel-title">
-                  {t('admin.fees.classSummary.title', 'Class-Wise Financial Breakdown (2026–27)')}
+                  Class-Wise Financial Breakdown ({activeSessionDisplay})
                 </h3>
                 <div className="fee-filter-select-wrap">
                   <Filter size={13} />
@@ -1612,7 +1612,7 @@ export function FeeManagement() {
                     {selectedMonthModal.monthName} {selectedMonthModal.billingYear} Fee Ledger
                   </h3>
                   <p className="fee-month-drilldown-sub">
-                    Academic Session 2026–27 Billing Cycle
+                    Academic Session {activeSessionDisplay} Billing Cycle
                   </p>
                 </div>
               </div>

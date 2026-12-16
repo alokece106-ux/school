@@ -209,7 +209,7 @@ export async function login(credentials: LoginCredentials): Promise<LoginResult>
         class: '10',
         section: 'A',
         rollNumber: 15,
-        academicSession: '2026–27',
+        academicSession: '2027–28',
         profilePhotoUrl: null,
         parentName: 'Ramesh Sharma',
         mobileNumber: '9876543210',

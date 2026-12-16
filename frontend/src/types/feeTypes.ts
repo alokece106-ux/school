@@ -48,6 +48,7 @@ export interface FeePaymentRecord {
   paymentMode: PaymentMode;
   transactionReference?: string | null;
   status: 'completed' | 'cancelled' | 'void';
+  academicSessionName?: string;
   notes?: string | null;
   allocations: PaymentAllocationItem[];
 }
@@ -90,6 +91,7 @@ export interface StudentFeeProfile {
   components: FeeComponentItem[];
   ledger: MonthlyLedgerItem[];
   payments: FeePaymentRecord[];
+  activeSessionName?: string;
 }
 
 export interface DefaulterRecord {

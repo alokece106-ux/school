@@ -239,7 +239,9 @@ export function StudentFeeView() {
           <div className="student-fee-card__header">
             <div className="student-fee-card__title-wrap">
               <Calendar size={18} />
-              <h4 className="student-fee-card__title">Monthly Fee Ledger (Session 2026–27)</h4>
+              <h4 className="student-fee-card__title">
+                Monthly Fee Ledger (Session {(profile.activeSessionName || '2027-28').replace('-', '–')})
+              </h4>
             </div>
             <span className="student-fee-card__subtitle">April to March Billing Cycle</span>
           </div>

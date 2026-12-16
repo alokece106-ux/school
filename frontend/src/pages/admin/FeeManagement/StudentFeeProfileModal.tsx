@@ -48,6 +48,7 @@ export function StudentFeeProfileModal({
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
+  const sessionLabel = (profile.activeSessionName || '2027-28').replace('-', '–');
 
   const student = profile.student;
 
@@ -85,7 +86,9 @@ export function StudentFeeProfileModal({
             amount: amt,
             allocationType,
             billingMonth: allocationType === 'monthly_fee' ? allocationMonth : undefined,
-            billingYear: 2026,
+            billingYear:
+              profile.ledger.find((m) => m.monthNumber === allocationMonth)?.billingYear ??
+              (allocationMonth >= 1 && allocationMonth <= 3 ? 2028 : 2027),
             notes: paymentNotes.trim() || undefined,
           },
         ],
@@ -205,7 +208,7 @@ export function StudentFeeProfileModal({
             onClick={() => setActiveSubTab('ledger')}
           >
             <Calendar size={16} />
-            <span>Month-wise Ledger (2026–27)</span>
+            <span>Month-wise Ledger ({sessionLabel})</span>
           </button>
 
           <button
@@ -359,7 +362,7 @@ export function StudentFeeProfileModal({
                                             : 'Advance Fee'}
                                         </span>
                                       </td>
-                                      <td>{a.billingMonthName ? `${a.billingMonthName} ${a.billingYear || 2026}` : '—'}</td>
+                                      <td>{a.billingMonthName ? `${a.billingMonthName} ${a.billingYear || ''}`.trim() : '—'}</td>
                                       <td className="fee-text-bold">₹{a.amount.toLocaleString('en-IN')}</td>
                                     </tr>
                                   ))}
@@ -466,25 +469,18 @@ export function StudentFeeProfileModal({
 
                   {allocationType === 'monthly_fee' && (
                     <div className="fee-form-group">
-                      <label htmlFor="allocationMonth">Billing Month (2026–27) *</label>
+                      <label htmlFor="allocationMonth">Billing Month ({sessionLabel}) *</label>
                       <select
                         id="allocationMonth"
                         className="fee-select"
                         value={allocationMonth}
                         onChange={(e) => setAllocationMonth(parseInt(e.target.value, 10))}
                       >
-                        <option value={4}>April 2026</option>
-                        <option value={5}>May 2026</option>
-                        <option value={6}>June 2026</option>
-                        <option value={7}>July 2026</option>
-                        <option value={8}>August 2026</option>
-                        <option value={9}>September 2026</option>
-                        <option value={10}>October 2026</option>
-                        <option value={11}>November 2026</option>
-                        <option value={12}>December 2026</option>
-                        <option value={1}>January 2027</option>
-                        <option value={2}>February 2027</option>
-                        <option value={3}>March 2027</option>
+                        {profile.ledger.map((item) => (
+                          <option key={item.monthNumber} value={item.monthNumber}>
+                            {item.monthName} {item.billingYear}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   )}

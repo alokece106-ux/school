@@ -212,8 +212,8 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
                       </td>
                       <td>
                         {alloc.billingMonthName
-                          ? `${alloc.billingMonthName} ${alloc.billingYear || 2026}`
-                          : 'General Session 2026–27'}
+                          ? `${alloc.billingMonthName} ${alloc.billingYear || 2027}`
+                          : `General Session ${(receiptData.academicSessionName || '2027-28').replace('-', '–')}`}
                       </td>
                       <td style={{ textAlign: 'right' }} className="fee-receipt-amt">
                         ₹{alloc.amount.toLocaleString('en-IN')}
@@ -224,7 +224,7 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
                   <tr>
                     <td>1</td>
                     <td>Fee Deposit</td>
-                    <td>Academic Session 2026–27</td>
+                    <td>Academic Session {(receiptData.academicSessionName || '2027-28').replace('-', '–')}</td>
                     <td style={{ textAlign: 'right' }} className="fee-receipt-amt">
                       ₹{receiptData.amount.toLocaleString('en-IN')}
                     </td>

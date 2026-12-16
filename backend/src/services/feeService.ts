@@ -167,14 +167,27 @@ export function getAcademicMonthIndex(monthNum: number): number {
   return idx >= 0 ? idx : 0;
 }
 
-export function getBillingStartMonthIndex(dateOfAdmission?: string): number {
+export function getBillingStartMonthIndex(
+  dateOfAdmission?: string,
+  sessionStartYear: number = activeSessionStartYearCache
+): number {
   if (!dateOfAdmission) return 0;
   try {
     const parts = dateOfAdmission.split('-');
     if (parts.length >= 2) {
-      const monthNum = parseInt(parts[1], 10);
-      if (monthNum >= 1 && monthNum <= 12) {
-        return getAcademicMonthIndex(monthNum);
+      const admYear = parseInt(parts[0], 10);
+      const admMonth = parseInt(parts[1], 10);
+      if (!isNaN(admYear) && admMonth >= 1 && admMonth <= 12) {
+        // Any student admitted prior to the current academic session start (April <sessionStartYear>)
+        // is billed for the full 12-month session (starting index 0 = April).
+        if (admYear < sessionStartYear || (admYear === sessionStartYear && admMonth < 4)) {
+          return 0;
+        }
+        // Admitted after the current session ended (March <sessionStartYear + 1>)
+        if (admYear > sessionStartYear + 1 || (admYear === sessionStartYear + 1 && admMonth > 3)) {
+          return 12;
+        }
+        return getAcademicMonthIndex(admMonth);
       }
     }
   } catch {
@@ -317,7 +330,8 @@ let lastAllocatedSequence = 0;
 let sequenceMutex: Promise<any> = Promise.resolve();
 let dbSyncPromise: Promise<void> | null = null;
 let lastFullSyncAt = 0;
-let activeSessionNameCache = '2026-27';
+let activeSessionNameCache = '2027-28';
+let activeSessionStartYearCache = 2027;
 const FULL_SYNC_TTL_MS = 15_000;
 
 async function acquireSequenceLock<T>(fn: () => Promise<T>): Promise<T> {
@@ -468,10 +482,14 @@ export class FeeService {
     if (!session) return null;
 
     const yearMatch = (session.name || '').match(/(\d{4})/);
-    const startYear = yearMatch ? parseInt(yearMatch[1], 10) : 2026;
+    const startYear = yearMatch
+      ? parseInt(yearMatch[1], 10)
+      : session.start_date
+      ? new Date(session.start_date).getFullYear()
+      : 2027;
     return {
       id: session.id,
-      name: session.name || '2026-27',
+      name: session.name || `${startYear}-${String((startYear + 1) % 100).padStart(2, '0')}`,
       startYear,
     };
   }
@@ -715,8 +733,9 @@ export class FeeService {
     try {
       const activeSession = await this.resolveActiveSession();
       const sessionId = activeSession?.id || null;
-      const sessionStartYear = activeSession?.startYear || 2026;
-      activeSessionNameCache = activeSession?.name || '2026-27';
+      const sessionStartYear = activeSession?.startYear || 2027;
+      activeSessionStartYearCache = sessionStartYear;
+      activeSessionNameCache = activeSession?.name || '2027-28';
 
       const [dbStudents, dbEnrollments, dbStructures, dbAssignments, dbPayments] = await Promise.all([
         this.fetchAllRows<any>((from, to) =>
@@ -740,19 +759,21 @@ export class FeeService {
             .eq('is_active', true)
             .range(from, to)
         ),
-        this.fetchAllRows<any>((from, to) =>
-          supabase
+        this.fetchAllRows<any>((from, to) => {
+          let q = supabase
             .from('student_fee_assignments')
-            .select('student_id, structure_id, session_id')
-            .range(from, to)
-        ),
-        this.fetchAllRows<any>((from, to) =>
-          supabase
+            .select('student_id, structure_id, session_id');
+          if (sessionId) q = q.eq('session_id', sessionId);
+          return q.range(from, to);
+        }),
+        this.fetchAllRows<any>((from, to) => {
+          let q = supabase
             .from('fee_payments')
             .select(`
               id,
               receipt_number,
               student_id,
+              session_id,
               amount,
               payment_date,
               payment_mode,
@@ -770,9 +791,10 @@ export class FeeService {
                 created_at
               )
             `)
-            .order('created_at', { ascending: true })
-            .range(from, to)
-        ),
+            .order('created_at', { ascending: true });
+          if (sessionId) q = q.eq('session_id', sessionId);
+          return q.range(from, to);
+        }),
       ]);
 
       // Build fee structures & components maps (prefer active session, keep global structures too)
@@ -1184,11 +1206,15 @@ export class FeeService {
           let monthlyFee = 0;
 
           try {
-            const { data: assignments } = await supabase
+            const activeSess = await this.resolveActiveSession();
+            let assignQuery = supabase
               .from('student_fee_assignments')
               .select('structure_id, fee_structures (id, name, fee_components (amount, component_type))')
-              .eq('student_id', dbStudent.id)
-              .limit(1);
+              .eq('student_id', dbStudent.id);
+            if (activeSess?.id) {
+              assignQuery = assignQuery.eq('session_id', activeSess.id);
+            }
+            const { data: assignments } = await assignQuery.limit(1);
 
             const curAssignment = assignments?.[0];
             structureId = curAssignment?.structure_id || '';
@@ -1257,12 +1283,12 @@ export class FeeService {
         sortOrder: c.component_type === 'monthly' ? 1 : 2,
       }));
 
-    // Build Month-wise Ledger for Academic Session 2026-27 (April 2026 to March 2027)
+    // Build Month-wise Ledger for Active Academic Session (April to March)
     // Respects admission month: pre-admission months have expected = 0, due = 0, status = 'PAID'.
     // Admission month and subsequent months charge full monthly tuition.
-    const startBillingIdx = getBillingStartMonthIndex(student.date_of_admission);
+    const startBillingIdx = getBillingStartMonthIndex(student.date_of_admission, activeSessionStartYearCache);
     const rawAllocations = store.allocationsByStudent.get(student.student_id) || [];
-    const baseYear = 2026;
+    const baseYear = activeSessionStartYearCache;
 
     const ledger: MonthlyLedgerItem[] = ACADEMIC_MONTHS.map((m, mIdx) => {
       const isBeforeAdmission = mIdx < startBillingIdx;
@@ -1326,6 +1352,7 @@ export class FeeService {
         components,
         ledger,
         payments,
+        activeSessionName: activeSessionNameCache,
       },
     };
   }
@@ -1505,6 +1532,7 @@ export class FeeService {
       paymentMode: (p.payment_mode as any) || 'cash',
       transactionReference: p.transaction_reference_no || null,
       status: (p.payment_status as any) || 'completed',
+      academicSessionName: p.academic_session_id || activeSessionNameCache,
       notes: p.remarks || null,
       allocations: pAllocations.map((a) => ({
         id: a.allocation_id,
@@ -1645,7 +1673,7 @@ export class FeeService {
       return {
         monthNumber: m.num,
         monthName: m.name,
-        billingYear: 2026 + m.yearOffset,
+        billingYear: activeSessionStartYearCache + m.yearOffset,
         totalExpected: mExpected,
         totalCollected: collected,
         totalOutstanding: outstanding,
@@ -1874,12 +1902,12 @@ export class FeeService {
     const student = store.studentMap.get(studentId);
     if (!student) return [];
 
-    const startBillingIdx = getBillingStartMonthIndex(student.date_of_admission);
+    const startBillingIdx = getBillingStartMonthIndex(student.date_of_admission, activeSessionStartYearCache);
     const rawAllocations = store.allocationsByStudent.get(student.student_id) || [];
     const assignment = store.assignmentMap.get(student.student_id);
     const structure = assignment ? store.structureMap.get(assignment.fee_structure_id) : null;
     const monthlyTuition = structure ? parseFloat(structure.monthly_fee) || 0 : 0;
-    const baseYear = 2026;
+    const baseYear = activeSessionStartYearCache;
 
     let remaining = amount;
     const result: Array<{
@@ -2178,7 +2206,7 @@ export class FeeService {
       receipt_number: finalReceiptNum,
       original_receipt_number: finalReceiptNum,
       transaction_reference_no: input.transactionReference || '',
-      academic_session_id: '2026-27',
+      academic_session_id: activeSessionNameCache,
       payment_status: 'completed',
       remarks: input.notes || '',
       created_by: 'admin',
@@ -2191,11 +2219,11 @@ export class FeeService {
       payment_id: newPaymentId,
       student_id: student.student_id,
       billing_month: a.billingMonth ? String(a.billingMonth) : '',
-      billing_year: a.billingYear ? String(a.billingYear) : '2026',
+      billing_year: a.billingYear ? String(a.billingYear) : String(activeSessionStartYearCache),
       allocated_amount: a.amount.toFixed(2),
       allocation_type: a.allocationType,
       fee_component_id: a.componentId || 'monthly_fee',
-      academic_session_id: '2026-27',
+      academic_session_id: activeSessionNameCache,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     }));
