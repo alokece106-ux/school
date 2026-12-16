@@ -103,7 +103,7 @@ export function StudentFeeView() {
         <h3 className="student-fee-gate-card__title">Administrator Mode Detected</h3>
         <p className="student-fee-gate-card__desc">
           You are currently logged in with administrator privileges. To search, inspect, and manage
-          all 283 student fee profiles, track defaulters, and record new payments, please use the Admin
+          all student fee profiles, track defaulters, and record new payments, please use the Admin
           Fee Management module.
         </p>
         <div style={{ marginTop: '1.5rem' }}>

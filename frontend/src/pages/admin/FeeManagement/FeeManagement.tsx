@@ -81,6 +81,7 @@ export function FeeManagement() {
 
   // Recent Payments State
   const [paymentsList, setPaymentsList] = useState<FeePaymentRecord[]>([]);
+  const [paymentsTotal, setPaymentsTotal] = useState<number>(0);
   const [loadingPayments, setLoadingPayments] = useState<boolean>(false);
   const [paymentSearch, setPaymentSearch] = useState<string>('');
 
@@ -105,6 +106,9 @@ export function FeeManagement() {
     try {
       const data = await FeeService.getDashboardMetrics();
       setMetrics(data);
+      if (typeof data.totalPaymentsCount === 'number') {
+        setPaymentsTotal(data.totalPaymentsCount);
+      }
       if (data.recentPayments && data.recentPayments.length > 0) {
         setPaymentsList(data.recentPayments);
       }
@@ -158,6 +162,7 @@ export function FeeManagement() {
     try {
       const res = await FeeService.getRecentPayments(50);
       setPaymentsList(res.data);
+      setPaymentsTotal(res.total);
     } catch (err: any) {
       console.error('Failed to load recent payments:', err);
     } finally {
@@ -232,12 +237,20 @@ export function FeeManagement() {
     setSelectedReceipt(payment);
   };
 
-  // Refresh entire data
-  const handleRefreshAll = () => {
-    loadMetrics();
-    loadStudents();
-    loadDefaulters();
-    loadPayments();
+  // Refresh entire data (triggers backend DB reconciliation + cache refresh)
+  const handleRefreshAll = async () => {
+    setLoadingMetrics(true);
+    try {
+      await FeeService.syncStudentsAndReconcile();
+    } catch (err) {
+      console.warn('Manual fee sync warning:', err);
+    }
+    await Promise.all([
+      loadMetrics(),
+      loadStudents(),
+      loadDefaulters(),
+      loadPayments(),
+    ]);
   };
 
   const handlePaymentSuccess = () => {
@@ -270,6 +283,15 @@ export function FeeManagement() {
       : (metrics?.classWiseSummary || []).filter(
           (c) => c.className.toUpperCase() === analyticsClassFilter.toUpperCase()
         );
+
+  // Derived dynamic counts and current billing month
+  const currentCalendarMonthNum = new Date().getMonth() + 1;
+  const activeMonthMetric =
+    metrics?.monthWiseSummary?.find((m) => m.monthNumber === currentCalendarMonthNum) ||
+    metrics?.monthWiseSummary?.[0];
+  const dynamicStudentsCount = metrics?.totalStudents ?? totalStudents;
+  const dynamicPaymentsCount = metrics?.totalPaymentsCount ?? paymentsTotal ?? paymentsList.length;
+  const dynamicMonthlyCollected = metrics?.totalMonthlyTuitionCollected ?? 0;
 
   return (
     <div className="fee-dashboard-root">
@@ -335,10 +357,12 @@ export function FeeManagement() {
             </div>
           </div>
           <div className="fee-kpi-card__value">
-            {loadingMetrics ? '—' : `₹${(metrics?.totalExpected || 1567200).toLocaleString('en-IN')}`}
+            {loadingMetrics ? '—' : `₹${(metrics?.totalExpected ?? 0).toLocaleString('en-IN')}`}
           </div>
           <div className="fee-kpi-card__sub">
-            {t('admin.fees.kpi.totalExpectedSub', 'Annual tuition across all 283 students')}
+            {t('admin.fees.kpi.totalExpectedSub', 'Annual tuition across all {{count}} active students', {
+              count: dynamicStudentsCount,
+            })}
           </div>
         </div>
 
@@ -351,10 +375,10 @@ export function FeeManagement() {
             </div>
           </div>
           <div className="fee-kpi-card__value fee-kpi-card__value--green">
-            {loadingMetrics ? '—' : `₹${(metrics?.totalCollected || 300535).toLocaleString('en-IN')}`}
+            {loadingMetrics ? '—' : `₹${(metrics?.totalCollected ?? 0).toLocaleString('en-IN')}`}
           </div>
           <div className="fee-kpi-card__sub">
-            Tuition: ₹1,22,700 • Old Dues: ₹1,23,900 • Composite: ₹53,935
+            Tuition: ₹{dynamicMonthlyCollected.toLocaleString('en-IN')} • Old Dues: ₹{(metrics?.totalOldDuesCollected ?? 0).toLocaleString('en-IN')} • Composite: ₹{(metrics?.totalAdmissionFeesCollected ?? 0).toLocaleString('en-IN')}
           </div>
         </div>
 
@@ -367,7 +391,7 @@ export function FeeManagement() {
             </div>
           </div>
           <div className="fee-kpi-card__value fee-kpi-card__value--red">
-            {loadingMetrics ? '—' : `₹${(metrics?.totalOutstanding || 1444500).toLocaleString('en-IN')}`}
+            {loadingMetrics ? '—' : `₹${(metrics?.totalOutstanding ?? 0).toLocaleString('en-IN')}`}
           </div>
           <div className="fee-kpi-card__sub">
             {t('admin.fees.kpi.totalPendingSub', 'Outstanding balance to collect')}
@@ -383,10 +407,10 @@ export function FeeManagement() {
             </div>
           </div>
           <div className="fee-kpi-card__value fee-kpi-card__value--amber">
-            {loadingMetrics ? '—' : `${metrics?.defaulterCount || defaulters.length || 281}`}
+            {loadingMetrics ? '—' : `${metrics?.defaulterCount ?? defaulters.length}`}
           </div>
           <div className="fee-kpi-card__sub">
-            {metrics?.pendingStudentsCount || 171} zero-paid • {metrics?.partiallyPaidStudentsCount || 110} partial
+            {metrics?.pendingStudentsCount ?? 0} zero-paid • {metrics?.partiallyPaidStudentsCount ?? 0} partial
           </div>
         </div>
       </div>
@@ -399,7 +423,8 @@ export function FeeManagement() {
           <div className="fee-month-highlight-badge">
             <Calendar size={14} />
             <span>
-              {t('admin.fees.kpi.currentMonth', 'Current Month')}: September 2026
+              {t('admin.fees.kpi.currentMonth', 'Current Month')}:{' '}
+              {activeMonthMetric ? `${activeMonthMetric.monthName} ${activeMonthMetric.billingYear}` : '—'}
             </span>
           </div>
           <div className="fee-month-highlight-stats">
@@ -408,7 +433,7 @@ export function FeeManagement() {
                 {t('admin.fees.kpi.currentMonthExpected', 'Month Expected')}
               </span>
               <strong className="fee-month-stat__val">
-                {loadingMetrics ? '—' : `₹${(metrics?.currentMonthExpected || 130600).toLocaleString('en-IN')}`}
+                {loadingMetrics ? '—' : `₹${(metrics?.currentMonthExpected ?? 0).toLocaleString('en-IN')}`}
               </strong>
             </div>
 
@@ -419,7 +444,7 @@ export function FeeManagement() {
                 {t('admin.fees.kpi.currentMonthCollected', 'Month Collected')}
               </span>
               <strong className="fee-month-stat__val fee-text-green">
-                {loadingMetrics ? '—' : `₹${(metrics?.currentMonthCollection || 20750).toLocaleString('en-IN')}`}
+                {loadingMetrics ? '—' : `₹${(metrics?.currentMonthCollection ?? 0).toLocaleString('en-IN')}`}
               </strong>
             </div>
 
@@ -430,7 +455,7 @@ export function FeeManagement() {
                 {t('admin.fees.kpi.currentMonthPending', 'Month Pending')}
               </span>
               <strong className="fee-month-stat__val fee-text-red">
-                {loadingMetrics ? '—' : `₹${(metrics?.currentMonthOutstanding || 109850).toLocaleString('en-IN')}`}
+                {loadingMetrics ? '—' : `₹${(metrics?.currentMonthOutstanding ?? 0).toLocaleString('en-IN')}`}
               </strong>
             </div>
           </div>
@@ -450,7 +475,7 @@ export function FeeManagement() {
             <div className="fee-efficiency-percent">
               {loadingMetrics
                 ? '—'
-                : `${metrics?.collectionEfficiency || (metrics?.totalExpected ? Math.round(((metrics.totalCollected || 300535) / metrics.totalExpected) * 1000) / 10 : 19.2)}%`}
+                : `${metrics?.collectionEfficiency ?? (metrics?.totalExpected ? Math.round(((metrics.totalCollected ?? 0) / metrics.totalExpected) * 1000) / 10 : 0)}%`}
             </div>
           </div>
 
@@ -460,10 +485,10 @@ export function FeeManagement() {
               style={{
                 width: `${Math.min(
                   100,
-                  metrics?.collectionEfficiency ||
+                  metrics?.collectionEfficiency ??
                     (metrics?.totalExpected
-                      ? Math.round(((metrics.totalCollected || 300535) / metrics.totalExpected) * 100)
-                      : 19.2)
+                      ? Math.round(((metrics.totalCollected ?? 0) / metrics.totalExpected) * 100)
+                      : 0)
                 )}%`,
               }}
             />
@@ -471,8 +496,8 @@ export function FeeManagement() {
 
           <div className="fee-efficiency-footer">
             <span>
-              Realized: ₹{(metrics?.totalCollected || 300535).toLocaleString('en-IN')} of ₹
-              {(metrics?.totalExpected || 1567200).toLocaleString('en-IN')}
+              Realized: ₹{(metrics?.totalCollected ?? 0).toLocaleString('en-IN')} of ₹
+              {(metrics?.totalExpected ?? 0).toLocaleString('en-IN')}
             </span>
             <span className="fee-efficiency-status">
               <ShieldCheck size={13} /> Active Academic Cycle
@@ -500,7 +525,9 @@ export function FeeManagement() {
           onClick={() => setActiveTab('directory')}
         >
           <Search size={16} />
-          <span>{t('admin.fees.tabs.directory', 'Student Fee Directory')} (283)</span>
+          <span>
+            {t('admin.fees.tabs.directory', 'Student Fee Directory')} ({dynamicStudentsCount})
+          </span>
         </button>
 
         <button
@@ -511,7 +538,7 @@ export function FeeManagement() {
           <AlertTriangle size={16} />
           <span>
             {t('admin.fees.tabs.defaulters', 'Defaulters List')} (
-            {metrics?.defaulterCount || defaulters.length || 281})
+            {metrics?.defaulterCount ?? defaulters.length})
           </span>
         </button>
 
@@ -521,7 +548,9 @@ export function FeeManagement() {
           onClick={() => setActiveTab('payments')}
         >
           <Receipt size={16} />
-          <span>{t('admin.fees.tabs.payments', 'Recent Payments & Receipts')} (338)</span>
+          <span>
+            {t('admin.fees.tabs.payments', 'Recent Payments & Receipts')} ({dynamicPaymentsCount})
+          </span>
         </button>
 
         <button
@@ -557,7 +586,7 @@ export function FeeManagement() {
 
             <div className="fee-month-tiles-grid">
               {(metrics?.monthWiseSummary || []).map((m) => {
-                const isCurrentMonth = m.monthNumber === 9; // September
+                const isCurrentMonth = m.monthNumber === currentCalendarMonthNum;
                 const rate =
                   m.totalExpected > 0 ? Math.round((m.totalCollected / m.totalExpected) * 100) : 0;
 
@@ -764,7 +793,7 @@ export function FeeManagement() {
                   className="fee-link-btn"
                   onClick={() => setActiveTab('payments')}
                 >
-                  View All (338) →
+                  View All ({dynamicPaymentsCount}) →
                 </button>
               </div>
 
@@ -935,7 +964,7 @@ export function FeeManagement() {
                   onChange={(e) => setAnalyticsClassFilter(e.target.value)}
                   className="fee-filter-select"
                 >
-                  <option value="ALL">All Classes (17)</option>
+                  <option value="ALL">All Classes ({metrics?.classWiseSummary?.length ?? 0})</option>
                   {(metrics?.classWiseSummary || []).map((c) => (
                     <option key={c.className} value={c.className}>
                       Class {c.className}

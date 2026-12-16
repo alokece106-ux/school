@@ -33,4 +33,7 @@ router.get('/payments/:id', requireAuth, FeeController.getPaymentDetails);
 // 5. Admin Payment Recording
 router.post('/payments', requireAdminAuth, FeeController.recordPayment);
 
+// 6. Admin Database Synchronization & Fee Assignment Reconciliation
+router.post('/sync', requireAdminAuth, FeeController.syncAndReconcile);
+
 export default router;

@@ -717,7 +717,7 @@
       },
       "kpi": {
         "totalExpected": "कुल अपेक्षित शुल्क",
-        "totalExpectedSub": "सभी 283 छात्रों की वार्षिक शिक्षण शुल्क",
+        "totalExpectedSub": "सभी {{count}} सक्रिय छात्रों की वार्षिक शिक्षण शुल्क",
         "totalCollected": "कुल संगृहीत",
         "totalCollectedSub": "मासिक शिक्षण, पुराना बकाया और प्रवेश शुल्क",
         "totalPending": "कुल बकाया राशि",

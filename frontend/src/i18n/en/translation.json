@@ -706,7 +706,7 @@
       },
       "kpi": {
         "totalExpected": "Total Expected",
-        "totalExpectedSub": "Annual tuition across all 283 students",
+        "totalExpectedSub": "Annual tuition across all {{count}} active students",
         "totalCollected": "Total Collected",
         "totalCollectedSub": "Tuition, old dues & composite fees",
         "totalPending": "Total Pending",

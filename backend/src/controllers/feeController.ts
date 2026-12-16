@@ -297,4 +297,27 @@ export class FeeController {
       });
     }
   }
+
+  /**
+   * POST /api/fees/sync
+   * Admin-only endpoint to reconcile any missing active student fee assignments
+   * and force a fresh sync of the fee engine store from Supabase.
+   */
+  static async syncAndReconcile(_req: AuthenticatedRequest, res: Response): Promise<void> {
+    try {
+      const reconcileResult = await FeeService.reconcileMissingFeeRecords();
+      await FeeService.ensureDatabaseSynced(true);
+      res.status(200).json({
+        success: true,
+        message: 'Fee management synchronized with active student database.',
+        data: reconcileResult,
+      });
+    } catch (error) {
+      console.error('Error syncing fee records:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Failed to synchronize fee management records.',
+      });
+    }
+  }
 }

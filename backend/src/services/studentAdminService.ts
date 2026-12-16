@@ -1022,22 +1022,33 @@ export class StudentAdminService {
       }
       createdEnrollmentId = enrollment.id;
 
-      // Step E: Create Fee Assignment
-      const { data: feeAssignment, error: feeAssignErr } = await supabase
+      // Step E: Create Fee Assignment idempotently
+      const { data: existingFeeAssignment } = await supabase
         .from('student_fee_assignments')
-        .insert({
-          student_id: newStudent.id,
-          structure_id: feeStructure.id,
-          session_id: sessionId,
-          custom_discount: 0,
-        })
         .select('id')
-        .single();
+        .eq('student_id', newStudent.id)
+        .eq('session_id', sessionId)
+        .maybeSingle();
 
-      if (feeAssignErr || !feeAssignment) {
-        throw new Error(`Failed to assign fee structure: ${feeAssignErr?.message || 'Fee assignment failed'}`);
+      if (existingFeeAssignment) {
+        createdAssignmentId = existingFeeAssignment.id;
+      } else {
+        const { data: feeAssignment, error: feeAssignErr } = await supabase
+          .from('student_fee_assignments')
+          .insert({
+            student_id: newStudent.id,
+            structure_id: feeStructure.id,
+            session_id: sessionId,
+            custom_discount: 0,
+          })
+          .select('id')
+          .single();
+
+        if (feeAssignErr || !feeAssignment) {
+          throw new Error(`Failed to assign fee structure: ${feeAssignErr?.message || 'Fee assignment failed'}`);
+        }
+        createdAssignmentId = feeAssignment.id;
       }
-      createdAssignmentId = feeAssignment.id;
 
       // Step F: Register with FeeService so Fee Portal immediately includes student
       FeeService.registerStudent({
@@ -1265,36 +1276,51 @@ export class StudentAdminService {
             const monthlyFee = tuitionComp ? parseFloat(tuitionComp.amount) || 0 : 0;
 
             // Sync with FeeService
-            FeeService.registerStudent({
-              id: studentId,
-              admissionNumber: currentStudent.admission_number,
-              admissionId: currentStudent.admission_id,
-              fullName: updatedStudent.full_name,
-              className: targetClassName,
-              sectionName: targetSectionName,
-              rollNumber: updates.rollNumber,
-              mobileNumber: updatedStudent.contact_phone,
-              dateOfAdmission: updatedStudent.date_of_admission,
-              structureId: feeStructure.id,
-              feeStructureName: feeStructure.name,
-              monthlyFee,
-              userId: currentStudent.user_id,
-            });
+            if (updatedStudent.is_active === false) {
+              FeeService.unregisterStudent(studentId);
+            } else {
+              FeeService.registerStudent({
+                id: studentId,
+                admissionNumber: currentStudent.admission_number,
+                admissionId: currentStudent.admission_id,
+                fullName: updatedStudent.full_name,
+                className: targetClassName,
+                sectionName: targetSectionName,
+                rollNumber: updates.rollNumber,
+                mobileNumber: updatedStudent.contact_phone,
+                dateOfAdmission: updatedStudent.date_of_admission,
+                structureId: feeStructure.id,
+                feeStructureName: feeStructure.name,
+                monthlyFee,
+                userId: currentStudent.user_id,
+              });
+              if (updates.isActive === true) {
+                FeeService.invalidateStoreCache();
+              }
+            }
           }
         }
       } else {
-        // Sync updated basic student profile with FeeService
-        FeeService.registerStudent({
-          id: studentId,
-          admissionNumber: currentStudent.admission_number,
-          admissionId: currentStudent.admission_id,
-          fullName: updatedStudent.full_name,
-          className: targetClassName || '',
-          sectionName: targetSectionName || '',
-          mobileNumber: updatedStudent.contact_phone,
-          dateOfAdmission: updatedStudent.date_of_admission,
-          userId: currentStudent.user_id,
-        });
+        if (updatedStudent.is_active === false) {
+          FeeService.unregisterStudent(studentId);
+        } else {
+          // Ensure fee assignment exists in DB if missing and sync profile with FeeService without blanking class/section
+          await FeeService.ensureStudentFeeAssignment(studentId);
+          FeeService.registerStudent({
+            id: studentId,
+            admissionNumber: currentStudent.admission_number,
+            admissionId: currentStudent.admission_id,
+            fullName: updatedStudent.full_name,
+            className: targetClassName,
+            sectionName: targetSectionName,
+            mobileNumber: updatedStudent.contact_phone,
+            dateOfAdmission: updatedStudent.date_of_admission,
+            userId: currentStudent.user_id,
+          });
+          if (updates.isActive === true) {
+            FeeService.invalidateStoreCache();
+          }
+        }
       }
 
       // 4. Update linked profile display_name and phone (Password is untouched)
@@ -1345,6 +1371,8 @@ export class StudentAdminService {
       if (updateErr) {
         return { success: false, error: updateErr.message };
       }
+
+      FeeService.unregisterStudent(studentId);
 
       // 3. If linked to an auth profile, deactivate profile & ban auth user
       if (student.user_id) {
@@ -1517,6 +1545,8 @@ export class StudentAdminService {
           error: `Failed to delete student record: ${deleteStudentErr.message}`,
         };
       }
+
+      FeeService.unregisterStudent(cleanId);
 
       // 6. Auth User & Profile Cleanup (if linked)
       // Strictly verify role === 'student' and no teacher/admin account linkage

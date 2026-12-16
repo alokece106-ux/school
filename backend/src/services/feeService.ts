@@ -286,9 +286,39 @@ function getMigrationStore(): CachedDataStore {
   return cachedStore;
 }
 
+const CLASS_SORT_ORDER: Record<string, number> = {
+  NUR: 0,
+  LKG: 1,
+  UKG: 2,
+  '1': 3,
+  '2': 4,
+  '3': 5,
+  '4': 6,
+  '5': 7,
+  '6': 8,
+  '7': 9,
+  '8': 10,
+  '9': 11,
+  '10': 12,
+  '11A': 13,
+  '11S': 14,
+  '12A': 15,
+  '12S': 16,
+};
+
+function compareClassNames(a: string, b: string): number {
+  const rankA = CLASS_SORT_ORDER[a.toUpperCase()] ?? 999;
+  const rankB = CLASS_SORT_ORDER[b.toUpperCase()] ?? 999;
+  if (rankA !== rankB) return rankA - rankB;
+  return a.localeCompare(b);
+}
+
 let lastAllocatedSequence = 0;
 let sequenceMutex: Promise<any> = Promise.resolve();
 let dbSyncPromise: Promise<void> | null = null;
+let lastFullSyncAt = 0;
+let activeSessionNameCache = '2026-27';
+const FULL_SYNC_TTL_MS = 15_000;
 
 async function acquireSequenceLock<T>(fn: () => Promise<T>): Promise<T> {
   let release: () => void;
@@ -383,44 +413,538 @@ export class FeeService {
   }
 
   /**
-   * Synchronize Supabase database payments and allocations into in-memory migration store.
-   * Ensures receipts created in past server sessions (or by concurrent workers) are reflected
-   * in store.payments, student profiles, and sequential receipt generator.
+   * Invalidates the cached Supabase store so the next read pulls authoritative DB state.
    */
-  static async syncDatabasePaymentsToStore(): Promise<void> {
-    if (!isSupabaseConfigured) return;
-    try {
-      const store = getMigrationStore();
-      const { data: dbPayments, error } = await supabase
-        .from('fee_payments')
-        .select(`
-          id,
-          receipt_number,
-          student_id,
-          amount,
-          payment_date,
-          payment_mode,
-          transaction_reference,
-          notes,
-          status,
-          created_at,
-          students ( admission_number, full_name ),
-          payment_allocations (
-            id,
-            for_month,
-            amount,
-            allocation_type,
-            component_id,
-            created_at
-          )
-        `)
-        .order('created_at', { ascending: true });
+  static invalidateStoreCache(): void {
+    lastFullSyncAt = 0;
+    dbSyncPromise = null;
+  }
 
-      if (error || !dbPayments) return;
+  /**
+   * Paginates Supabase queries in batches of 1000 rows so large tables never truncate silently.
+   */
+  private static async fetchAllRows<T = any>(
+    queryFactory: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: any }>
+  ): Promise<T[]> {
+    const PAGE_SIZE = 1000;
+    const rows: T[] = [];
+    let from = 0;
+
+    while (true) {
+      const { data, error } = await queryFactory(from, from + PAGE_SIZE - 1);
+      if (error) {
+        throw new Error(error.message || 'Supabase paginated query failed');
+      }
+      if (!data || data.length === 0) break;
+      rows.push(...data);
+      if (data.length < PAGE_SIZE) break;
+      from += PAGE_SIZE;
+    }
+
+    return rows;
+  }
+
+  /**
+   * Resolves the active academic session from Supabase (is_current = true, fallback latest).
+   */
+  private static async resolveActiveSession(): Promise<{ id: string; name: string; startYear: number } | null> {
+    const { data: currentSession } = await supabase
+      .from('academic_sessions')
+      .select('id, name, start_date')
+      .eq('is_current', true)
+      .maybeSingle();
+
+    let session = currentSession;
+    if (!session) {
+      const { data: fallbackSession } = await supabase
+        .from('academic_sessions')
+        .select('id, name, start_date')
+        .order('start_date', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      session = fallbackSession;
+    }
+
+    if (!session) return null;
+
+    const yearMatch = (session.name || '').match(/(\d{4})/);
+    const startYear = yearMatch ? parseInt(yearMatch[1], 10) : 2026;
+    return {
+      id: session.id,
+      name: session.name || '2026-27',
+      startYear,
+    };
+  }
+
+  /**
+   * Idempotently ensures a student has an active fee assignment for the current academic session
+   * without modifying any existing assignment, custom discount, or payment history.
+   */
+  static async ensureStudentFeeAssignment(
+    studentId: string,
+    options?: { sessionId?: string; className?: string }
+  ): Promise<{
+    created: boolean;
+    structureId?: string;
+    structureName?: string;
+    monthlyFee?: number;
+  }> {
+    if (!isSupabaseConfigured) return { created: false };
+
+    let sessionId = options?.sessionId;
+    if (!sessionId) {
+      const activeSession = await this.resolveActiveSession();
+      sessionId = activeSession?.id;
+    }
+    if (!sessionId) return { created: false };
+
+    // Check existing assignment first — never overwrite custom discounts or historical assignments
+    const { data: existingAssign } = await supabase
+      .from('student_fee_assignments')
+      .select('id, structure_id, fee_structures (id, name, fee_components (amount, component_type))')
+      .eq('student_id', studentId)
+      .eq('session_id', sessionId)
+      .maybeSingle();
+
+    if (existingAssign) {
+      const struct = existingAssign.fee_structures as any;
+      const comps = Array.isArray(struct?.fee_components) ? struct.fee_components : [];
+      const tuitionComp = comps.find((c: any) => c.component_type === 'monthly');
+      return {
+        created: false,
+        structureId: existingAssign.structure_id,
+        structureName: struct?.name,
+        monthlyFee: tuitionComp ? parseFloat(tuitionComp.amount) || 0 : 0,
+      };
+    }
+
+    // Resolve class name from options or student's current enrollment
+    let className = options?.className?.trim() || '';
+    if (!className) {
+      const { data: enrollment } = await supabase
+        .from('student_enrollments')
+        .select('classes (name)')
+        .eq('student_id', studentId)
+        .eq('session_id', sessionId)
+        .maybeSingle();
+      className = (enrollment as any)?.classes?.name || '';
+    }
+
+    if (!className) return { created: false };
+
+    const feeStructureName = `Monthly Fee - Class ${className}`;
+    const { data: feeStructure } = await supabase
+      .from('fee_structures')
+      .select('id, name, fee_components (amount, component_type)')
+      .eq('session_id', sessionId)
+      .eq('name', feeStructureName)
+      .maybeSingle();
+
+    if (!feeStructure) return { created: false };
+
+    const comps = Array.isArray(feeStructure.fee_components) ? feeStructure.fee_components : [];
+    const tuitionComp = comps.find((c: any) => c.component_type === 'monthly');
+    const monthlyFee = tuitionComp ? parseFloat(tuitionComp.amount) || 0 : 0;
+
+    const { error: insertErr } = await supabase.from('student_fee_assignments').insert({
+      student_id: studentId,
+      structure_id: feeStructure.id,
+      session_id: sessionId,
+      custom_discount: 0,
+    });
+
+    if (insertErr) {
+      const isUniqueConflict =
+        insertErr.code === '23505' ||
+        insertErr.message?.toLowerCase().includes('duplicate') ||
+        insertErr.message?.toLowerCase().includes('unique');
+
+      if (!isUniqueConflict) {
+        throw new Error(`Failed to initialize fee assignment: ${insertErr.message}`);
+      }
+      return {
+        created: false,
+        structureId: feeStructure.id,
+        structureName: feeStructure.name,
+        monthlyFee,
+      };
+    }
+
+    return {
+      created: true,
+      structureId: feeStructure.id,
+      structureName: feeStructure.name,
+      monthlyFee,
+    };
+  }
+
+  /**
+   * Safely initializes missing fee assignments for any active students who do not yet
+   * have a `student_fee_assignments` row in the current academic session.
+   * Never modifies existing assignments, custom discounts, balances, or payment history.
+   */
+  static async reconcileMissingFeeRecords(): Promise<{
+    checkedStudents: number;
+    reconciledAssignments: number;
+    skippedCount: number;
+    errors: string[];
+  }> {
+    if (!isSupabaseConfigured) {
+      return { checkedStudents: 0, reconciledAssignments: 0, skippedCount: 0, errors: [] };
+    }
+
+    const activeSession = await this.resolveActiveSession();
+    if (!activeSession) {
+      return {
+        checkedStudents: 0,
+        reconciledAssignments: 0,
+        skippedCount: 0,
+        errors: ['No active academic session found.'],
+      };
+    }
+
+    const [activeStudents, enrollments, assignments, structures] = await Promise.all([
+      this.fetchAllRows<any>((from, to) =>
+        supabase.from('students').select('id').eq('is_active', true).range(from, to)
+      ),
+      this.fetchAllRows<any>((from, to) =>
+        supabase
+          .from('student_enrollments')
+          .select('student_id, session_id, classes (name)')
+          .eq('session_id', activeSession.id)
+          .range(from, to)
+      ),
+      this.fetchAllRows<any>((from, to) =>
+        supabase
+          .from('student_fee_assignments')
+          .select('student_id')
+          .eq('session_id', activeSession.id)
+          .range(from, to)
+      ),
+      this.fetchAllRows<any>((from, to) =>
+        supabase
+          .from('fee_structures')
+          .select('id, name')
+          .eq('session_id', activeSession.id)
+          .eq('is_active', true)
+          .range(from, to)
+      ),
+    ]);
+
+    const assignedSet = new Set<string>(assignments.map((a) => a.student_id));
+    const enrollmentClassByStudent = new Map<string, string>();
+    for (const e of enrollments) {
+      const cName = (Array.isArray(e.classes) ? e.classes[0]?.name : e.classes?.name) || '';
+      if (cName) enrollmentClassByStudent.set(e.student_id, cName);
+    }
+
+    const structIdByName = new Map<string, string>();
+    for (const st of structures) {
+      if (st.name) structIdByName.set(st.name.trim().toLowerCase(), st.id);
+    }
+
+    const rowsToInsert: Array<{
+      student_id: string;
+      structure_id: string;
+      session_id: string;
+      custom_discount: number;
+    }> = [];
+    let skippedCount = 0;
+
+    for (const st of activeStudents) {
+      if (assignedSet.has(st.id)) continue;
+      const className = enrollmentClassByStudent.get(st.id);
+      if (!className) {
+        skippedCount++;
+        continue;
+      }
+      const structId = structIdByName.get(`monthly fee - class ${className}`.toLowerCase());
+      if (!structId) {
+        skippedCount++;
+        continue;
+      }
+      rowsToInsert.push({
+        student_id: st.id,
+        structure_id: structId,
+        session_id: activeSession.id,
+        custom_discount: 0,
+      });
+    }
+
+    const errors: string[] = [];
+    let reconciledAssignments = 0;
+
+    if (rowsToInsert.length > 0) {
+      // Insert safely in batches; fall back row-by-row on unique race
+      const BATCH = 100;
+      for (let i = 0; i < rowsToInsert.length; i += BATCH) {
+        const chunk = rowsToInsert.slice(i, i + BATCH);
+        const { error: batchErr } = await supabase.from('student_fee_assignments').insert(chunk);
+        if (!batchErr) {
+          reconciledAssignments += chunk.length;
+        } else {
+          for (const row of chunk) {
+            const { error: rowErr } = await supabase.from('student_fee_assignments').insert(row);
+            if (!rowErr) {
+              reconciledAssignments++;
+            } else if (rowErr.code !== '23505') {
+              errors.push(`Student ${row.student_id}: ${rowErr.message}`);
+            }
+          }
+        }
+      }
+      this.invalidateStoreCache();
+    }
+
+    return {
+      checkedStudents: activeStudents.length,
+      reconciledAssignments,
+      skippedCount,
+      errors,
+    };
+  }
+
+  /**
+   * Synchronizes the authoritative Supabase database (students, enrollments,
+   * fee structures, fee assignments, payments, and itemized allocations) into
+   * the fee engine store. Keeps Supabase as the single source of truth.
+   */
+  static async syncDatabaseToStore(): Promise<void> {
+    if (!isSupabaseConfigured) return;
+
+    try {
+      const activeSession = await this.resolveActiveSession();
+      const sessionId = activeSession?.id || null;
+      const sessionStartYear = activeSession?.startYear || 2026;
+      activeSessionNameCache = activeSession?.name || '2026-27';
+
+      const [dbStudents, dbEnrollments, dbStructures, dbAssignments, dbPayments] = await Promise.all([
+        this.fetchAllRows<any>((from, to) =>
+          supabase
+            .from('students')
+            .select('id, admission_number, admission_id, full_name, contact_phone, date_of_admission, user_id, created_at')
+            .eq('is_active', true)
+            .order('full_name', { ascending: true })
+            .range(from, to)
+        ),
+        this.fetchAllRows<any>((from, to) =>
+          supabase
+            .from('student_enrollments')
+            .select('student_id, session_id, roll_number, enrollment_status, classes (id, name), sections (id, name)')
+            .range(from, to)
+        ),
+        this.fetchAllRows<any>((from, to) =>
+          supabase
+            .from('fee_structures')
+            .select('id, name, session_id, description, is_active, fee_components (id, name, component_type, amount)')
+            .eq('is_active', true)
+            .range(from, to)
+        ),
+        this.fetchAllRows<any>((from, to) =>
+          supabase
+            .from('student_fee_assignments')
+            .select('student_id, structure_id, session_id')
+            .range(from, to)
+        ),
+        this.fetchAllRows<any>((from, to) =>
+          supabase
+            .from('fee_payments')
+            .select(`
+              id,
+              receipt_number,
+              student_id,
+              amount,
+              payment_date,
+              payment_mode,
+              transaction_reference,
+              notes,
+              status,
+              created_at,
+              students ( admission_number, full_name ),
+              payment_allocations (
+                id,
+                for_month,
+                amount,
+                allocation_type,
+                component_id,
+                created_at
+              )
+            `)
+            .order('created_at', { ascending: true })
+            .range(from, to)
+        ),
+      ]);
+
+      // Build fee structures & components maps (prefer active session, keep global structures too)
+      const structures: ExportFeeStructure[] = [];
+      const structureMap = new Map<string, ExportFeeStructure>();
+      const structureByClassName = new Map<string, ExportFeeStructure>();
+      const components: ExportFeeComponent[] = [];
+
+      const relevantStructures = sessionId
+        ? dbStructures.filter((fs) => !fs.session_id || fs.session_id === sessionId)
+        : dbStructures;
+
+      for (const fsRow of relevantStructures) {
+        const comps = Array.isArray(fsRow.fee_components) ? fsRow.fee_components : [];
+        const tuitionComp = comps.find((c: any) => c.component_type === 'monthly');
+        const monthlyFeeVal = tuitionComp ? String(parseFloat(tuitionComp.amount) || 0) : '0';
+
+        const expStruct: ExportFeeStructure = {
+          fee_structure_id: fsRow.id,
+          fee_structure_name: fsRow.name,
+          monthly_fee: monthlyFeeVal,
+          description: fsRow.description || undefined,
+          active: fsRow.is_active === false ? 'f' : 't',
+        };
+        structures.push(expStruct);
+        structureMap.set(expStruct.fee_structure_id, expStruct);
+
+        const matchClass = String(fsRow.name || '').match(/^Monthly Fee - Class\s+(.+)$/i);
+        if (matchClass) {
+          structureByClassName.set(matchClass[1].trim().toUpperCase(), expStruct);
+        }
+
+        const isGlobalStruct = String(fsRow.name || '').toLowerCase().includes('global');
+        for (const comp of comps) {
+          components.push({
+            fee_component_id: comp.id,
+            fee_structure_id: isGlobalStruct ? '*' : fsRow.id,
+            component_name: comp.name,
+            component_type: comp.component_type,
+            amount: String(parseFloat(comp.amount) || 0),
+          });
+        }
+      }
+
+      // Build enrollment lookup per student (prefer active session)
+      const enrollmentByStudentId = new Map<string, { className: string; sectionName: string; rollNumber: string }>();
+      for (const e of dbEnrollments) {
+        const isCurrentSession = !sessionId || e.session_id === sessionId;
+        if (!isCurrentSession && enrollmentByStudentId.has(e.student_id)) continue;
+        const cObj = Array.isArray(e.classes) ? e.classes[0] : e.classes;
+        const sObj = Array.isArray(e.sections) ? e.sections[0] : e.sections;
+        enrollmentByStudentId.set(e.student_id, {
+          className: cObj?.name || '',
+          sectionName: sObj?.name || 'A',
+          rollNumber: e.roll_number !== null && e.roll_number !== undefined ? String(e.roll_number) : '',
+        });
+      }
+
+      // Build fee assignment lookup per student (prefer active session)
+      const assignmentMap = new Map<string, ExportFeeAssignment>();
+      const assignments: ExportFeeAssignment[] = [];
+      for (const a of dbAssignments) {
+        const isCurrentSession = !sessionId || a.session_id === sessionId;
+        if (!isCurrentSession && assignmentMap.has(a.student_id)) continue;
+        const expAssign: ExportFeeAssignment = {
+          student_id: a.student_id,
+          fee_structure_id: a.structure_id,
+        };
+        assignmentMap.set(a.student_id, expAssign);
+        assignments.push(expAssign);
+      }
+
+      // Safely reconcile any active student who has an enrollment but is missing a DB fee assignment
+      const missingAssignmentRows: Array<{
+        student_id: string;
+        structure_id: string;
+        session_id: string;
+        custom_discount: number;
+      }> = [];
+
+      const students: ExportStudent[] = [];
+      const studentMap = new Map<string, ExportStudent>();
+      const studentByAdmMap = new Map<string, ExportStudent>();
+      const enrollments: ExportEnrollment[] = [];
+      const enrollmentMap = new Map<string, ExportEnrollment>();
+
+      for (const ds of dbStudents) {
+        const enr = enrollmentByStudentId.get(ds.id);
+        const className = enr?.className || '';
+        const sectionName = enr?.sectionName || 'A';
+        const rollNumber = enr?.rollNumber || '';
+
+        const expStudent: ExportStudent = {
+          student_id: ds.id,
+          admission_number: ds.admission_number || '',
+          admission_id: ds.admission_id || ds.admission_number || '',
+          student_name: ds.full_name || '',
+          class: className,
+          section: sectionName,
+          roll_number: rollNumber,
+          mobile_number: ds.contact_phone || '',
+          date_of_admission: ds.date_of_admission || undefined,
+          user_id: ds.user_id || null,
+        };
+
+        students.push(expStudent);
+        studentMap.set(expStudent.student_id, expStudent);
+        if (expStudent.admission_number) {
+          studentByAdmMap.set(expStudent.admission_number.trim().toUpperCase(), expStudent);
+        }
+
+        const expEnroll: ExportEnrollment = {
+          student_id: ds.id,
+          class: className,
+          section: sectionName,
+        };
+        enrollments.push(expEnroll);
+        enrollmentMap.set(ds.id, expEnroll);
+
+        // If fee assignment is missing for this active student, auto-bind & queue safe DB reconciliation
+        if (!assignmentMap.has(ds.id) && className) {
+          const matchedStruct = structureByClassName.get(className.toUpperCase());
+          if (matchedStruct) {
+            const fallbackAssign: ExportFeeAssignment = {
+              student_id: ds.id,
+              fee_structure_id: matchedStruct.fee_structure_id,
+            };
+            assignmentMap.set(ds.id, fallbackAssign);
+            assignments.push(fallbackAssign);
+            if (sessionId) {
+              missingAssignmentRows.push({
+                student_id: ds.id,
+                structure_id: matchedStruct.fee_structure_id,
+                session_id: sessionId,
+                custom_discount: 0,
+              });
+            }
+          }
+        }
+      }
+
+      // Persist reconciled missing assignments idempotently in background
+      if (missingAssignmentRows.length > 0) {
+        const BATCH = 100;
+        for (let i = 0; i < missingAssignmentRows.length; i += BATCH) {
+          const chunk = missingAssignmentRows.slice(i, i + BATCH);
+          const { error: recErr } = await supabase.from('student_fee_assignments').insert(chunk);
+          if (recErr) {
+            for (const row of chunk) {
+              await supabase.from('student_fee_assignments').insert(row);
+            }
+          }
+        }
+      }
+
+      // Map all historical & live payments and itemized allocations
+      const payments: ExportPayment[] = [];
+      const allocations: ExportAllocation[] = [];
+      const paymentsByStudent = new Map<string, ExportPayment[]>();
+      const allocationsByPayment = new Map<string, ExportAllocation[]>();
+      const allocationsByStudent = new Map<string, ExportAllocation[]>();
+      const seenPaymentKeys = new Set<string>();
 
       for (const dp of dbPayments) {
         if (!dp.receipt_number) continue;
+        if (dp.status === 'cancelled' || dp.status === 'void') continue;
+
         const receiptUpper = dp.receipt_number.toUpperCase();
+        if (seenPaymentKeys.has(dp.id) || seenPaymentKeys.has(receiptUpper)) continue;
+        seenPaymentKeys.add(dp.id);
+        seenPaymentKeys.add(receiptUpper);
+
         const match = receiptUpper.match(/RCP-(\d+)$/i);
         if (match) {
           const seq = parseInt(match[1], 10);
@@ -429,20 +953,11 @@ export class FeeService {
           }
         }
 
-        const existingIndex = store.payments.findIndex(
-          (p) => p.payment_id === dp.id || p.receipt_number.toUpperCase() === receiptUpper
-        );
-
-        if (existingIndex >= 0) {
-          store.payments[existingIndex].receipt_number = dp.receipt_number;
-          continue;
-        }
-
         const studentData = (Array.isArray(dp.students) ? dp.students[0] : dp.students) as any;
         const student =
-          store.studentMap.get(dp.student_id) ||
+          studentMap.get(dp.student_id) ||
           (studentData?.admission_number
-            ? store.studentByAdmMap.get(String(studentData.admission_number).trim().toUpperCase())
+            ? studentByAdmMap.get(String(studentData.admission_number).trim().toUpperCase())
             : null);
 
         const studentId = student?.student_id || dp.student_id;
@@ -462,7 +977,7 @@ export class FeeService {
           receipt_number: dp.receipt_number,
           original_receipt_number: dp.receipt_number,
           transaction_reference_no: dp.transaction_reference || '',
-          academic_session_id: '2026-27',
+          academic_session_id: activeSessionNameCache,
           payment_status: dp.status || 'completed',
           remarks: dp.notes || '',
           created_by: 'admin',
@@ -470,47 +985,99 @@ export class FeeService {
           updated_at: dp.created_at || new Date().toISOString(),
         };
 
-        store.payments.push(expPayment);
-        const sPayList = store.paymentsByStudent.get(studentId) || [];
+        payments.push(expPayment);
+        const sPayList = paymentsByStudent.get(studentId) || [];
         sPayList.push(expPayment);
-        store.paymentsByStudent.set(studentId, sPayList);
+        paymentsByStudent.set(studentId, sPayList);
 
         const rawDbAllocs = Array.isArray(dp.payment_allocations) ? dp.payment_allocations : [];
-        const expAllocs: ExportAllocation[] = rawDbAllocs.map((da: any, idx: number) => ({
-          allocation_id: da.id || `db_alloc_${dp.id}_${idx}`,
-          payment_id: dp.id,
-          student_id: studentId,
-          billing_month: da.for_month ? String(da.for_month) : '',
-          billing_year: '2026',
-          allocated_amount: Number(da.amount).toFixed(2),
-          allocation_type: da.allocation_type === 'fee' ? 'monthly_fee' : (da.allocation_type || 'monthly_fee'),
-          fee_component_id: da.component_id || 'monthly_fee',
-          academic_session_id: '2026-27',
-          created_at: da.created_at || new Date().toISOString(),
-          updated_at: da.created_at || new Date().toISOString(),
-        }));
+        const expAllocs: ExportAllocation[] = rawDbAllocs.map((da: any, idx: number) => {
+          const mNum = da.for_month ? Number(da.for_month) : 0;
+          const billingYear =
+            mNum >= 1 && mNum <= 3
+              ? String(sessionStartYear + 1)
+              : mNum >= 4
+              ? String(sessionStartYear)
+              : '';
 
-        store.allocations.push(...expAllocs);
-        store.allocationsByPayment.set(dp.id, expAllocs);
-        const sAllocList = store.allocationsByStudent.get(studentId) || [];
+          return {
+            allocation_id: da.id || `db_alloc_${dp.id}_${idx}`,
+            payment_id: dp.id,
+            student_id: studentId,
+            billing_month: da.for_month ? String(da.for_month) : '',
+            billing_year: billingYear,
+            allocated_amount: Number(da.amount).toFixed(2),
+            allocation_type:
+              da.allocation_type === 'fee' ? 'monthly_fee' : da.allocation_type || 'monthly_fee',
+            fee_component_id: da.component_id || 'monthly_fee',
+            academic_session_id: activeSessionNameCache,
+            created_at: da.created_at || new Date().toISOString(),
+            updated_at: da.created_at || new Date().toISOString(),
+          };
+        });
+
+        allocations.push(...expAllocs);
+        allocationsByPayment.set(dp.id, expAllocs);
+        const sAllocList = allocationsByStudent.get(studentId) || [];
         sAllocList.push(...expAllocs);
-        store.allocationsByStudent.set(studentId, sAllocList);
+        allocationsByStudent.set(studentId, sAllocList);
       }
+
+      // Atomic reference swap so concurrent reads never observe half-synced maps
+      cachedStore = {
+        students,
+        enrollments,
+        structures,
+        components,
+        assignments,
+        payments,
+        allocations,
+        studentMap,
+        studentByAdmMap,
+        enrollmentMap,
+        assignmentMap,
+        structureMap,
+        paymentsByStudent,
+        allocationsByPayment,
+        allocationsByStudent,
+      };
+      lastFullSyncAt = Date.now();
     } catch (syncErr) {
       console.warn('[FeeService] Sync from database failed:', syncErr);
+      throw syncErr;
     }
   }
 
   /**
-   * Ensures database payments and receipts are loaded into store before servicing reads/writes.
+   * Backward-compatible alias for full Supabase synchronization.
    */
-  static async ensureDatabaseSynced(): Promise<void> {
+  static async syncDatabasePaymentsToStore(): Promise<void> {
+    return this.syncDatabaseToStore();
+  }
+
+  /**
+   * Ensures authoritative Supabase data (students, assignments, payments, receipts)
+   * is synchronized into the store before servicing reads or writes.
+   */
+  static async ensureDatabaseSynced(force = false): Promise<void> {
     if (!isSupabaseConfigured) return;
+
+    const isFresh =
+      !force &&
+      cachedStore !== null &&
+      lastFullSyncAt > 0 &&
+      Date.now() - lastFullSyncAt < FULL_SYNC_TTL_MS;
+
+    if (isFresh) return;
+
     if (!dbSyncPromise) {
-      dbSyncPromise = this.syncDatabasePaymentsToStore().catch((err) => {
-        console.warn('[FeeService] ensureDatabaseSynced error:', err);
-        dbSyncPromise = null;
-      });
+      dbSyncPromise = this.syncDatabaseToStore()
+        .catch((err) => {
+          console.warn('[FeeService] ensureDatabaseSynced error:', err);
+        })
+        .finally(() => {
+          dbSyncPromise = null;
+        });
     }
     await dbSyncPromise;
   }
@@ -786,17 +1353,22 @@ export class FeeService {
     }
 
     const existingStudent = store.studentMap.get(data.id) || store.studentByAdmMap.get(adm);
+    const resolvedClassName = data.className?.trim() || existingStudent?.class || '';
+    const resolvedSectionName = data.sectionName?.trim() || existingStudent?.section || 'A';
     const exportStudent: ExportStudent = {
       student_id: data.id,
       admission_number: data.admissionNumber.trim(),
       admission_id: data.admissionId || data.admissionNumber.trim(),
       student_name: data.fullName.trim(),
-      class: data.className,
-      section: data.sectionName,
-      roll_number: data.rollNumber !== undefined && data.rollNumber !== null ? String(data.rollNumber) : '',
-      mobile_number: data.mobileNumber || '',
-      date_of_admission: data.dateOfAdmission,
-      user_id: data.userId || null,
+      class: resolvedClassName,
+      section: resolvedSectionName,
+      roll_number:
+        data.rollNumber !== undefined && data.rollNumber !== null
+          ? String(data.rollNumber)
+          : existingStudent?.roll_number || '',
+      mobile_number: data.mobileNumber ?? existingStudent?.mobile_number ?? '',
+      date_of_admission: data.dateOfAdmission ?? existingStudent?.date_of_admission,
+      user_id: data.userId !== undefined ? data.userId : (existingStudent?.user_id || null),
     };
 
     if (existingStudent) {
@@ -805,14 +1377,14 @@ export class FeeService {
       store.students.push(exportStudent);
     }
 
-    store.studentMap.set(data.id, exportStudent);
-    store.studentByAdmMap.set(adm, exportStudent);
+    store.studentMap.set(data.id, existingStudent || exportStudent);
+    store.studentByAdmMap.set(adm, existingStudent || exportStudent);
 
     // Update enrollment map
     store.enrollmentMap.set(data.id, {
       student_id: data.id,
-      class: data.className,
-      section: data.sectionName,
+      class: resolvedClassName,
+      section: resolvedSectionName,
     });
 
     // Update assignment map
@@ -822,6 +1394,24 @@ export class FeeService {
         fee_structure_id: data.structureId,
       });
     }
+  }
+
+  /**
+   * Removes an inactive or deleted student from active fee directory/metrics maps
+   * while preserving historical payment rows in store.payments.
+   */
+  static unregisterStudent(studentId: string): void {
+    if (cachedStore) {
+      const existing = cachedStore.studentMap.get(studentId);
+      cachedStore.students = cachedStore.students.filter((s) => s.student_id !== studentId);
+      cachedStore.studentMap.delete(studentId);
+      if (existing?.admission_number) {
+        cachedStore.studentByAdmMap.delete(existing.admission_number.trim().toUpperCase());
+      }
+      cachedStore.enrollmentMap.delete(studentId);
+      cachedStore.assignmentMap.delete(studentId);
+    }
+    this.invalidateStoreCache();
   }
 
   /**
@@ -1004,12 +1594,21 @@ export class FeeService {
     // Defaulters: students with positive outstanding amount and zero or partial payments
     const defaulters = students.filter((s) => s.currentOutstandingDue > 0);
 
-    // Class-wise Summary
+    // Class-wise Summary & Expected Tuition (respecting each student's admission billing start month)
+    let totalExpected = 0;
     const classMap = new Map<string, { count: number; expected: number; collected: number; outstanding: number }>();
+    const studentStartIdxMap = new Map<string, number>();
+
     for (const s of students) {
+      const rawStudent = store.studentMap.get(s.studentId);
+      const startBillingIdx = getBillingStartMonthIndex(rawStudent?.date_of_admission);
+      studentStartIdxMap.set(s.studentId, startBillingIdx);
+      const activeBillingMonths = 12 - startBillingIdx;
+      const exp = s.monthlyTuitionFee * activeBillingMonths;
+      totalExpected += exp;
+
       const c = s.className || 'Unknown';
       const cur = classMap.get(c) || { count: 0, expected: 0, collected: 0, outstanding: 0 };
-      const exp = s.monthlyTuitionFee * 12;
       cur.count++;
       cur.expected += exp;
       cur.collected += s.monthlyFeePaid;
@@ -1026,19 +1625,20 @@ export class FeeService {
         totalOutstanding: m.outstanding,
         collectionRate: m.expected > 0 ? Math.round((m.collected / m.expected) * 100) : 0,
       }))
-      .sort((a, b) => a.className.localeCompare(b.className));
+      .sort((a, b) => compareClassNames(a.className, b.className));
 
-    // Annual Expected Fee across all enrolled students
-    const totalExpected = students.reduce((sum, s) => sum + s.monthlyTuitionFee * 12, 0);
     const collectionEfficiency = totalExpected > 0 ? Math.round((totalCollected / totalExpected) * 1000) / 10 : 0;
 
-    // Month-wise Summary across all students
-    const monthWiseSummary: MonthFeeMetric[] = ACADEMIC_MONTHS.map((m) => {
+    // Month-wise Summary across all active enrolled students (respecting admission month)
+    const monthWiseSummary: MonthFeeMetric[] = ACADEMIC_MONTHS.map((m, mIdx) => {
       const monthAllocs = store.allocations.filter(
         (a) => a.allocation_type === 'monthly_fee' && parseInt(a.billing_month, 10) === m.num
       );
       const collected = monthAllocs.reduce((sum, a) => sum + (parseFloat(a.allocated_amount) || 0), 0);
-      const mExpected = students.reduce((sum, s) => sum + s.monthlyTuitionFee, 0);
+      const mExpected = students.reduce((sum, s) => {
+        const startIdx = studentStartIdxMap.get(s.studentId) ?? 0;
+        return sum + (mIdx >= startIdx ? s.monthlyTuitionFee : 0);
+      }, 0);
       const outstanding = Math.max(0, mExpected - collected);
       const collectionRate = mExpected > 0 ? Math.round((collected / mExpected) * 1000) / 10 : 0;
 
@@ -1053,7 +1653,7 @@ export class FeeService {
       };
     });
 
-    // Current month collection (matches current calendar month or fallback to September = 9)
+    // Current month collection (matches current calendar month or fallback to first available)
     const currentMonthNum = new Date().getMonth() + 1;
     const currentMonthMetric =
       monthWiseSummary.find((m) => m.monthNumber === currentMonthNum) ||
@@ -1081,9 +1681,12 @@ export class FeeService {
         partiallyPaidStudentsCount,
         pendingStudentsCount,
         defaulterCount: defaulters.length,
+        totalMonthlyTuitionCollected: totalMonthlyTuition,
         totalOldDuesCollected: totalOldDues,
         totalAdmissionFeesCollected: totalAdmissionFee,
         totalAdvanceCredit: totalAdvance,
+        totalPaymentsCount: store.payments.length,
+        activeSessionName: activeSessionNameCache,
         classWiseSummary,
         monthWiseSummary,
         recentPayments,
@@ -1099,6 +1702,7 @@ export class FeeService {
     total: number;
     data: FeePaymentRecord[];
   }> {
+    await this.ensureDatabaseSynced();
     const store = getMigrationStore();
     const safeLimit = Math.min(100, Math.max(1, limit));
     const sorted = [...store.payments]
@@ -1128,11 +1732,16 @@ export class FeeService {
 
     for (const s of students) {
       if (s.currentOutstandingDue > 0) {
-        // Calculate pending months
+        const rawStudent = store.studentMap.get(s.studentId);
+        const startBillingIdx = getBillingStartMonthIndex(rawStudent?.date_of_admission);
+
+        // Calculate pending months from admission month onwards
         const sAllocs = store.allocationsByStudent.get(s.studentId) || [];
         const pendingMonthsList: string[] = [];
 
-        for (const m of ACADEMIC_MONTHS) {
+        for (let mIdx = 0; mIdx < ACADEMIC_MONTHS.length; mIdx++) {
+          if (mIdx < startBillingIdx) continue;
+          const m = ACADEMIC_MONTHS[mIdx];
           const mPaid = sAllocs
             .filter((a) => a.allocation_type === 'monthly_fee' && parseInt(a.billing_month, 10) === m.num)
             .reduce((sum, a) => sum + (parseFloat(a.allocated_amount) || 0), 0);

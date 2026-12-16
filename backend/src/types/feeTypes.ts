@@ -138,9 +138,12 @@ export interface FeeDashboardMetrics {
   partiallyPaidStudentsCount: number;
   pendingStudentsCount: number;
   defaulterCount: number;
+  totalMonthlyTuitionCollected: number;
   totalOldDuesCollected: number;
   totalAdmissionFeesCollected: number;
   totalAdvanceCredit: number;
+  totalPaymentsCount: number;
+  activeSessionName?: string;
   classWiseSummary: ClassFeeMetric[];
   monthWiseSummary: MonthFeeMetric[];
   recentPayments?: FeePaymentRecord[];

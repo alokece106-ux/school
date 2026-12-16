@@ -208,4 +208,26 @@ export const FeeService = {
     const json = await response.json();
     return json.receiptNumber as string;
   },
+
+  /**
+   * 8. Synchronize active students and reconcile any missing fee assignments
+   */
+  async syncStudentsAndReconcile(): Promise<{
+    checkedStudents: number;
+    reconciledAssignments: number;
+    skippedCount: number;
+  }> {
+    const headers = await getAuthHeaders();
+    const response = await fetch(`${API_BASE_URL}/fees/sync`, {
+      method: 'POST',
+      headers,
+    });
+
+    if (!response.ok) {
+      throw new Error(`Failed to synchronize fee records (HTTP ${response.status})`);
+    }
+
+    const json = await response.json();
+    return json.data;
+  },
 };
