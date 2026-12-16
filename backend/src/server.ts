@@ -26,7 +26,8 @@ dotenv.config();
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = Number(process.env.PORT) || 10000;
+const HOST = '0.0.0.0';
 
 // Determine allowed origins for CORS
 const defaultLocalOrigins = [
@@ -114,8 +115,13 @@ if (process.env.NODE_ENV !== 'test') {
     );
   }, 60_000);
 
-  app.listen(PORT, () => {
-    console.log(`JPID Public School Backend running on http://localhost:${PORT}`);
+  const server = app.listen(PORT, HOST, () => {
+    console.log(`JPID Public School Backend running on ${HOST}:${PORT}`);
+  });
+
+  server.on('error', (err) => {
+    console.error('Server failed to start:', err);
+    process.exit(1);
   });
 }
 
