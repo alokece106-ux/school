@@ -641,6 +641,7 @@ export class StudentAdminService {
     className?: string;
     sectionId?: string;
     sectionName?: string;
+    sessionId?: string;
   }) {
     if (!isSupabaseConfigured) {
       return { success: false, error: 'Database is not configured.' };
@@ -713,7 +714,18 @@ export class StudentAdminService {
         });
       }
 
-      // 3. Query active student_enrollments
+      // 3. Resolve session filter (explicit sessionId or current active session)
+      let targetSessionId = options.sessionId;
+      if (!targetSessionId) {
+        const { data: currentSession } = await supabase
+          .from('academic_sessions')
+          .select('id')
+          .eq('is_current', true)
+          .maybeSingle();
+        targetSessionId = currentSession?.id;
+      }
+
+      // 4. Query active student_enrollments for target session
       let query = supabase
         .from('student_enrollments')
         .select(`
@@ -735,6 +747,10 @@ export class StudentAdminService {
         `)
         .eq('class_id', matchedClass.id)
         .eq('enrollment_status', 'active');
+
+      if (targetSessionId) {
+        query = query.eq('session_id', targetSessionId);
+      }
 
       if (matchedSection) {
         query = query.eq('section_id', matchedSection.id);

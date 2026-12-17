@@ -176,6 +176,100 @@ export class AttendanceService {
   }
 
   /**
+   * Resolves the academic session that covers a given YYYY-MM-DD attendance date
+   * using configured start_date and end_date bounds.
+   * Falls back to earliest session if date precedes all sessions, or current/latest session.
+   */
+  private static async resolveSessionForDate(
+    date: string
+  ): Promise<{ id: string; name: string } | null> {
+    if (!isSupabaseConfigured) return null;
+    try {
+      const { data: sessions, error } = await supabase
+        .from('academic_sessions')
+        .select('id, name, start_date, end_date, is_current')
+        .order('start_date', { ascending: true });
+
+      if (error || !sessions || sessions.length === 0) {
+        return null;
+      }
+
+      const cleanDate = (date || '').slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) {
+        const matched = sessions.find(
+          (s) =>
+            s.start_date &&
+            s.end_date &&
+            cleanDate >= String(s.start_date).slice(0, 10) &&
+            cleanDate <= String(s.end_date).slice(0, 10)
+        );
+        if (matched) {
+          return { id: matched.id, name: matched.name };
+        }
+
+        if (sessions[0].start_date && cleanDate < String(sessions[0].start_date).slice(0, 10)) {
+          return { id: sessions[0].id, name: sessions[0].name };
+        }
+      }
+
+      const current = sessions.find((s) => s.is_current) || sessions[sessions.length - 1];
+      return current ? { id: current.id, name: current.name } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Fetches distinct active student enrollments for a specific academic session,
+   * ensuring each eligible active student is counted at most once.
+   */
+  private static async getEligibleSessionEnrollments(
+    sessionId: string | null
+  ): Promise<Array<{ student_id: string; class_id: string; section_id: string }>> {
+    if (!isSupabaseConfigured) return [];
+
+    const PAGE_SIZE = 1000;
+    const rawRows: any[] = [];
+    let from = 0;
+
+    while (true) {
+      let query = supabase
+        .from('student_enrollments')
+        .select('student_id, class_id, section_id, students!inner(id, is_active)')
+        .eq('enrollment_status', 'active')
+        .eq('students.is_active', true);
+
+      if (sessionId) {
+        query = query.eq('session_id', sessionId);
+      }
+
+      const { data, error } = await query.range(from, from + PAGE_SIZE - 1);
+      if (error) {
+        throw new Error(`Failed to fetch eligible enrollments: ${error.message}`);
+      }
+      if (!data || data.length === 0) break;
+      rawRows.push(...data);
+      if (data.length < PAGE_SIZE) break;
+      from += PAGE_SIZE;
+    }
+
+    // Deduplicate strictly by student_id so multi-row joins or duplicate enrollments never double-count
+    const seen = new Set<string>();
+    const uniqueEnrollments: Array<{ student_id: string; class_id: string; section_id: string }> = [];
+    for (const row of rawRows) {
+      if (!row.student_id || seen.has(row.student_id)) continue;
+      seen.add(row.student_id);
+      uniqueEnrollments.push({
+        student_id: row.student_id,
+        class_id: row.class_id,
+        section_id: row.section_id,
+      });
+    }
+
+    return uniqueEnrollments;
+  }
+
+  /**
    * Resolves current active academic session ID
    */
   private static async getActiveSessionId(): Promise<string | null> {
@@ -238,17 +332,15 @@ export class AttendanceService {
    * - Percentage: (totalPresent / (totalPresent + totalAbsent)) * 100.
    */
   static async getSchoolSummary(date: string): Promise<SchoolAttendanceSummary> {
-    // 1. Get total active enrolled students from Supabase
+    // 1. Resolve the academic session for the selected date and count eligible active students once
     let totalStudents = 0;
     let classesCount = 0;
 
     if (isSupabaseConfigured) {
       try {
-        const { count: studentCount } = await supabase
-          .from('student_enrollments')
-          .select('id', { count: 'exact', head: true })
-          .eq('enrollment_status', 'active');
-        totalStudents = studentCount || 0;
+        const targetSession = await this.resolveSessionForDate(date);
+        const eligibleEnrollments = await this.getEligibleSessionEnrollments(targetSession?.id || null);
+        totalStudents = eligibleEnrollments.length;
 
         const { count: classCount } = await supabase
           .from('classes')
@@ -259,22 +351,24 @@ export class AttendanceService {
       }
     }
 
-    // Fallback counts if Supabase counts could not be retrieved
-    if (totalStudents === 0) {
-      totalStudents = 286;
-    }
     if (classesCount === 0) {
-      classesCount = 17;
+      classesCount = CANONICAL_CLASSES.length;
     }
 
-    // 2. Fetch recorded attendance for this date directly from Supabase
-    const records = await this.getRecordsForDate(date);
+    // 2. Fetch recorded attendance for this date directly from Supabase (deduplicated by student_id)
+    const rawRecords = await this.getRecordsForDate(date);
+    const recordsByStudent = new Map<string, AttendanceRecord>();
+    for (const r of rawRecords) {
+      if (r.student_id && !recordsByStudent.has(r.student_id)) {
+        recordsByStudent.set(r.student_id, r);
+      }
+    }
 
     let totalPresent = 0;
     let totalAbsent = 0;
     const submittedClassIds = new Set<string>();
 
-    for (const r of records) {
+    for (const r of recordsByStudent.values()) {
       if (r.status === 'present') {
         totalPresent += 1;
         submittedClassIds.add(r.class_id);
@@ -332,30 +426,32 @@ export class AttendanceService {
       classes = CANONICAL_CLASSES;
     }
 
-    // 2. Query enrolled counts per class
+    // 2. Query date-session-scoped eligible active enrolled counts per class
+    const targetSession = await this.resolveSessionForDate(date);
     const enrolledByClass: Record<string, number> = {};
     if (isSupabaseConfigured) {
       try {
-        const { data: enrollments, error: enrollErr } = await supabase
-          .from('student_enrollments')
-          .select('class_id')
-          .eq('enrollment_status', 'active');
-
-        if (!enrollErr && Array.isArray(enrollments)) {
-          for (const e of enrollments) {
-            enrolledByClass[e.class_id] = (enrolledByClass[e.class_id] || 0) + 1;
-          }
+        const eligibleEnrollments = await this.getEligibleSessionEnrollments(targetSession?.id || null);
+        for (const e of eligibleEnrollments) {
+          enrolledByClass[e.class_id] = (enrolledByClass[e.class_id] || 0) + 1;
         }
       } catch (err) {
         console.warn('[AttendanceService] Failed to query enrollment counts:', err);
       }
     }
 
-    // 3. Query all attendance records for this date from Supabase
-    const dateRecords = await this.getRecordsForDate(date);
+    // 3. Query all attendance records for this date from Supabase (deduplicated by student_id)
+    const rawDateRecords = await this.getRecordsForDate(date);
+    const dedupRecordsByStudent = new Map<string, AttendanceRecord>();
+    for (const r of rawDateRecords) {
+      if (r.student_id && !dedupRecordsByStudent.has(r.student_id)) {
+        dedupRecordsByStudent.set(r.student_id, r);
+      }
+    }
+
     const recordsByClass: Record<string, { present: number; absent: number }> = {};
 
-    for (const r of dateRecords) {
+    for (const r of dedupRecordsByStudent.values()) {
       let targetClassId = r.class_id;
       const matched = classes.find(
         (c) =>
@@ -441,10 +537,13 @@ export class AttendanceService {
       admissionNumber: string;
     }> = [];
 
+    const targetSession = await this.resolveSessionForDate(date);
+
     try {
       const studentResult = await StudentAdminService.getStudentsByClassAndSection({
         classId: resolvedClassId,
         sectionId: resolvedSectionId,
+        sessionId: targetSession?.id,
       });
 
       if (studentResult.success && Array.isArray(studentResult.data) && studentResult.data.length > 0) {
@@ -479,6 +578,9 @@ export class AttendanceService {
           .eq('class_id', resolvedClassId)
           .eq('enrollment_status', 'active');
 
+        if (targetSession?.id) {
+          query = query.eq('session_id', targetSession.id);
+        }
         if (resolvedSectionId) {
           query = query.eq('section_id', resolvedSectionId);
         }
@@ -585,7 +687,8 @@ export class AttendanceService {
       ? (await this.resolveCanonicalSectionId(resolvedClassId, sectionId)) || sectionId
       : null;
 
-    const sessionId = await this.getActiveSessionId();
+    const targetSession = await this.resolveSessionForDate(date);
+    const sessionId = targetSession?.id || (await this.getActiveSessionId());
     const now = new Date().toISOString();
 
     // Ensure markedByUserId is a valid UUID before inserting into marked_by foreign key
