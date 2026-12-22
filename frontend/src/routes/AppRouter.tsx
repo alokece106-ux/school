@@ -28,6 +28,9 @@ import { Teachers } from '../pages/student/Teachers';
 import { StudentDashboard } from '../pages/student/StudentDashboard';
 import { StudentAttendance } from '../pages/student/StudentAttendance';
 import { ChangePassword } from '../pages/student/ChangePassword';
+import { SelfTestPortal } from '../pages/student/SelfTest/SelfTestPortal';
+import { SelfTestRunner } from '../pages/student/SelfTest/SelfTestRunner';
+import { SelfTestResult } from '../pages/student/SelfTest/SelfTestResult';
 import { AdminPortal } from '../pages/admin/AdminPortal';
 import { ComplaintPage } from '../pages/public/Complaint/ComplaintPage';
 
@@ -97,6 +100,30 @@ const router = createBrowserRouter([
         element: (
           <ProtectedRoute allowedRoles={['student']}>
             <StudentAttendance />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/student/self-test',
+        element: (
+          <ProtectedRoute allowedRoles={['student']}>
+            <SelfTestPortal />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/student/self-test/attempt/:attemptId',
+        element: (
+          <ProtectedRoute allowedRoles={['student']}>
+            <SelfTestRunner />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/student/self-test/result/:attemptId',
+        element: (
+          <ProtectedRoute allowedRoles={['student']}>
+            <SelfTestResult />
           </ProtectedRoute>
         ),
       },
@@ -216,6 +243,14 @@ const router = createBrowserRouter([
       },
       {
         path: '/admin/notifications',
+        element: (
+          <ProtectedRoute allowedRoles={['admin']}>
+            <AdminPortal />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/admin/self-tests',
         element: (
           <ProtectedRoute allowedRoles={['admin']}>
             <AdminPortal />

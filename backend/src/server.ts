@@ -17,6 +17,7 @@ import teacherRoutes from './routes/teacherRoutes.js';
 import attendanceRoutes from './routes/attendanceRoutes.js';
 import studentAttendanceRoutes from './routes/studentAttendanceRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
+import selfTestRoutes from './routes/selfTestRoutes.js';
 import { NotificationService } from './services/notificationService.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -86,6 +87,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/complaints', complaintRoutes);
 app.use('/api/teachers', teacherRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/self-tests', selfTestRoutes);
 
 // Global Error Handler
 app.use((err: Error, req: express.Request, res: express.Response, _next: express.NextFunction) => {

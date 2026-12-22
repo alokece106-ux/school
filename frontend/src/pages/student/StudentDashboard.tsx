@@ -32,6 +32,7 @@ import {
   ArrowUpRight,
   CreditCard,
   KeyRound,
+  ClipboardList,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { studentService } from '../../services/students/studentService';
@@ -760,6 +761,55 @@ export function StudentDashboard() {
               </div>
             </div>
             <FeePortalIllustration />
+          </div>
+
+          {/* Card 5 — Self Test */}
+          <div
+            className="student-corner-card"
+            id="student-corner-card-self-test"
+            role="button"
+            tabIndex={0}
+            onClick={() => navigate('/student/self-test')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                navigate('/student/self-test');
+              }
+            }}
+            aria-label="Self Test - Practice chapter-wise MCQs"
+          >
+            <CardDotPattern />
+            <div className="student-corner-card__content-row">
+              <div className="student-corner-card__icon-container" aria-hidden="true">
+                <ClipboardList size={26} />
+              </div>
+              <div className="student-corner-card__details">
+                <h3 className="student-corner-card__title">
+                  {t('student.corner.selfTest.title', 'Self Test')}
+                </h3>
+                <p className="student-corner-card__desc">
+                  {t(
+                    'student.corner.selfTest.desc',
+                    'Chapter-wise 20 MCQ practice tests with instant results and review.'
+                  )}
+                </p>
+                <button
+                  type="button"
+                  className="student-corner-card__fee-btn"
+                  style={{ background: 'var(--color-primary)', color: '#fff' }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate('/student/self-test');
+                  }}
+                  id="student-corner-open-self-test-btn"
+                >
+                  <span className="student-corner-card__fee-btn-icon" aria-hidden="true">
+                    <ArrowUpRight size={13} strokeWidth={2.8} />
+                  </span>
+                  <span>{t('student.corner.selfTest.open', 'OPEN SELF TEST')}</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </section>

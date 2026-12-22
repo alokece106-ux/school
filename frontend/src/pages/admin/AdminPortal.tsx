@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Users, FileText, Shield, CreditCard, UserCog, MessageSquareWarning, CalendarCheck, BellRing } from 'lucide-react';
+import { Users, FileText, Shield, CreditCard, UserCog, MessageSquareWarning, CalendarCheck, BellRing, ClipboardList } from 'lucide-react';
 import { TeacherManagement } from './TeacherManagement';
 import { AdmissionEnquiries } from './AdmissionEnquiries/AdmissionEnquiries';
 import { FeeManagement } from './FeeManagement/FeeManagement';
@@ -8,9 +8,10 @@ import { StudentAccountManagement } from './StudentAccountManagement/StudentAcco
 import { ComplaintManagement } from './ComplaintManagement/ComplaintManagement';
 import { AttendanceManagement } from './AttendanceManagement/AttendanceManagement';
 import { NotificationManagement } from './NotificationManagement/NotificationManagement';
+import { SelfTestManagement } from './SelfTestManagement/SelfTestManagement';
 import './AdminPortal.css';
 
-type AdminTab = 'teachers' | 'admissions' | 'fees' | 'attendance' | 'student-accounts' | 'complaints' | 'notifications';
+type AdminTab = 'teachers' | 'admissions' | 'fees' | 'attendance' | 'student-accounts' | 'complaints' | 'notifications' | 'self-tests';
 
 export function AdminPortal() {
   const location = useLocation();
@@ -18,6 +19,7 @@ export function AdminPortal() {
 
   // Determine active tab from URL path
   const getInitialTab = (): AdminTab => {
+    if (location.pathname.includes('/self-tests')) return 'self-tests';
     if (location.pathname.includes('/notifications')) return 'notifications';
     if (location.pathname.includes('/attendance')) return 'attendance';
     if (location.pathname.includes('/complaints')) return 'complaints';
@@ -36,6 +38,7 @@ export function AdminPortal() {
     complaints: null,
     'student-accounts': null,
     notifications: null,
+    'self-tests': null,
   });
 
   useEffect(() => {
@@ -65,6 +68,8 @@ export function AdminPortal() {
       navigate('/admin/complaints', { replace: true });
     } else if (tab === 'notifications') {
       navigate('/admin/notifications', { replace: true });
+    } else if (tab === 'self-tests') {
+      navigate('/admin/self-tests', { replace: true });
     } else {
       navigate('/admin/students', { replace: true });
     }
@@ -178,6 +183,20 @@ export function AdminPortal() {
               <BellRing size={18} />
               <span>Notifications</span>
             </button>
+
+            <button
+              ref={(el) => { tabRefs.current['self-tests'] = el; }}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'self-tests'}
+              className={`admin-portal-tab ${
+                activeTab === 'self-tests' ? 'admin-portal-tab--active' : ''
+              }`}
+              onClick={() => handleTabChange('self-tests')}
+            >
+              <ClipboardList size={18} />
+              <span>Self Test Management</span>
+            </button>
           </div>
         </div>
       </div>
@@ -196,6 +215,8 @@ export function AdminPortal() {
           <ComplaintManagement />
         ) : activeTab === 'notifications' ? (
           <NotificationManagement />
+        ) : activeTab === 'self-tests' ? (
+          <SelfTestManagement />
         ) : (
           <StudentAccountManagement />
         )}

@@ -1,0 +1,365 @@
+/* ============================================
+   JPID PUBLIC SCHOOL — Admin Self Test Management
+   ============================================ */
+
+.st-admin {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.st-admin__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border, rgba(18, 30, 54, 0.12));
+  border-radius: 14px;
+}
+
+.st-admin__title {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--color-primary);
+  margin: 0;
+}
+
+.st-admin__subtitle {
+  margin: 0.3rem 0 0;
+  font-size: 0.9rem;
+  color: var(--color-text-muted, #64748b);
+}
+
+.st-admin__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--color-border, rgba(18, 30, 54, 0.1));
+  padding-bottom: 0.65rem;
+}
+
+.st-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1rem;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-text, #334155);
+  background: var(--color-surface-alt, #f1f5f9);
+  transition: all 0.2s ease;
+}
+
+.st-tab:hover {
+  background: var(--color-primary-light);
+  color: #fff;
+}
+
+.st-tab--active {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.st-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.9rem;
+}
+
+.st-kpi {
+  padding: 1rem 1.15rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border, rgba(18, 30, 54, 0.1));
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.st-kpi__label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-muted, #64748b);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.st-kpi__value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--color-primary);
+}
+
+.st-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border, rgba(18, 30, 54, 0.12));
+  border-radius: 14px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.st-card__title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.st-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.st-alert--error {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.st-alert--success {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+.st-alert--info {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.st-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.85rem;
+  align-items: end;
+}
+
+.st-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.st-field label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text, #334155);
+}
+
+.st-input,
+.st-select,
+.st-textarea {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--color-border, #cbd5e1);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.9rem;
+  width: 100%;
+}
+
+.st-textarea {
+  min-height: 70px;
+  resize: vertical;
+}
+
+.st-class-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.st-chip {
+  padding: 0.32rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 1px solid var(--color-border, #cbd5e1);
+  background: var(--color-surface-alt, #f1f5f9);
+  color: var(--color-text, #334155);
+  cursor: pointer;
+}
+
+.st-chip--selected {
+  background: var(--color-primary);
+  color: #fff;
+  border-color: var(--color-primary);
+}
+
+.st-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.52rem 0.95rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.1s ease;
+}
+
+.st-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.st-btn--primary {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.st-btn--success {
+  background: #059669;
+  color: #fff;
+}
+
+.st-btn--warn {
+  background: #d97706;
+  color: #fff;
+}
+
+.st-btn--danger {
+  background: #dc2626;
+  color: #fff;
+}
+
+.st-btn--ghost {
+  background: var(--color-surface-alt, #f1f5f9);
+  color: var(--color-text, #334155);
+  border: 1px solid var(--color-border, #cbd5e1);
+}
+
+.st-btn--sm {
+  padding: 0.35rem 0.65rem;
+  font-size: 0.78rem;
+}
+
+.st-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.st-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.87rem;
+}
+
+.st-table th,
+.st-table td {
+  padding: 0.7rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border, rgba(18, 30, 54, 0.08));
+  vertical-align: middle;
+}
+
+.st-table th {
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted, #64748b);
+  background: var(--color-surface-alt, #f8fafc);
+}
+
+.st-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.73rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.st-badge--published { background: #dcfce7; color: #166534; }
+.st-badge--ready { background: #dbeafe; color: #1e40af; }
+.st-badge--warn { background: #fef3c7; color: #92400e; }
+.st-badge--muted { background: #e2e8f0; color: #475569; }
+.st-badge--danger { background: #fee2e2; color: #991b1b; }
+
+.st-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.st-empty {
+  text-align: center;
+  padding: 2rem 1rem;
+  color: var(--color-text-muted, #64748b);
+  font-size: 0.9rem;
+}
+
+.st-question-card {
+  border: 1px solid var(--color-border, #cbd5e1);
+  border-radius: 10px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  background: var(--color-surface-alt, #f8fafc);
+}
+
+.st-question-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.st-options-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.5rem;
+}
+
+.st-opt-pill {
+  padding: 0.45rem 0.7rem;
+  border-radius: 8px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border, #cbd5e1);
+  font-size: 0.85rem;
+}
+
+.st-opt-pill--correct {
+  border-color: #059669;
+  background: #ecfdf5;
+  color: #065f46;
+  font-weight: 600;
+}
+
+.st-spin {
+  animation: st-spin 0.9s linear infinite;
+}
+
+@keyframes st-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 768px) {
+  .st-admin__header {
+    padding: 1rem;
+  }
+  .st-card {
+    padding: 1rem;
+  }
+}
