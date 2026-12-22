@@ -68,7 +68,16 @@ app.use(
     allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'X-Requested-With'],
   })
 );
-app.use(express.json());
+// Global JSON parser for standard routes (default 100kb limit).
+// Skip the global 100kb parser on the Self Test PDF import endpoint so
+// multipart/form-data (Multer) and its 35mb JSON fallback work cleanly.
+const defaultJsonParser = express.json();
+app.use((req, res, next) => {
+  if (/^\/api\/self-tests\/admin\/tests\/[^/]+\/imports\/?$/.test(req.path)) {
+    return next();
+  }
+  return defaultJsonParser(req, res, next);
+});
 
 // Health check route
 app.get('/api/health', (_req, res) => {
@@ -90,7 +99,26 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/self-tests', selfTestRoutes);
 
 // Global Error Handler
-app.use((err: Error, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+app.use((err: any, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  if (err?.type === 'entity.too.large' || err?.code === 'LIMIT_FILE_SIZE' || err?.status === 413) {
+    return res.status(413).json({
+      success: false,
+      message: 'Uploaded file or request payload is too large. Each PDF must be 15 MB or smaller.',
+    });
+  }
+  if (err?.type === 'entity.parse.failed' || err?.name === 'MulterError') {
+    return res.status(400).json({
+      success: false,
+      message: err?.message || 'Invalid request payload or multipart file upload.',
+    });
+  }
+  if (typeof err?.statusCode === 'number' && err.statusCode >= 400 && err.statusCode < 500) {
+    return res.status(err.statusCode).json({
+      success: false,
+      message: err?.message || 'Bad request.',
+    });
+  }
+
   console.error('Unhandled Server Error:', err);
   const hourBucket = new Date().toISOString().slice(0, 13);
   void NotificationService.dispatchNotification({
@@ -103,7 +131,7 @@ app.use((err: Error, req: express.Request, res: express.Response, _next: express
     eventKey: `system_error:${req.path}:${hourBucket}`,
     skipAdminErrorAlert: true,
   });
-  res.status(500).json({
+  return res.status(500).json({
     success: false,
     message: 'Internal server error occurred.',
   });

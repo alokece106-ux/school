@@ -21,10 +21,12 @@
     "@supabase/supabase-js": "^2.116.0",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
     "@types/node": "^22.20.5",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
+    "multer": "^2.5.0",
     "typescript": "^5.8.2",
     "unpdf": "^3.1.0",
     "web-push": "^4.0.0"

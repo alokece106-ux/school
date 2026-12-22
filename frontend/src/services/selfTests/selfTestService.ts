@@ -230,7 +230,18 @@ export interface StudentPerformanceResponse {
 }
 
 async function apiJson<T = any>(path: string, init?: RequestInit): Promise<T> {
-  const res = await authenticatedFetch(`${API_BASE_URL}/self-tests${path}`, init);
+  let res: Response;
+  try {
+    res = await authenticatedFetch(`${API_BASE_URL}/self-tests${path}`, init);
+  } catch (networkErr: any) {
+    const raw = String(networkErr?.message || networkErr || 'Network error');
+    const isFetchFail = /failed to fetch|networkerror|load failed/i.test(raw);
+    throw new Error(
+      isFetchFail
+        ? `Could not reach the backend server (${API_BASE_URL}). Please verify the server is running, CORS allows this origin, the file size is within 15 MB per PDF, and your connection is stable.`
+        : raw
+    );
+  }
   const body = await res.json().catch(() => ({}));
   if (!res.ok || body.success === false) {
     throw new Error(body.message || `Request failed (HTTP ${res.status})`);
@@ -311,17 +322,32 @@ export const SelfTestApi = {
   uploadImport: (
     selfTestId: string,
     payload: {
-      questionPdfName: string;
-      questionPdfBase64: string;
-      answerPdfName?: string;
-      answerPdfBase64?: string;
+      questionPdf: File;
+      answerPdf?: File | null;
+      classId?: string;
+      subjectId?: string;
+      chapterId?: string;
       notes?: string;
+      forceReimport?: boolean;
     }
-  ) =>
-    apiJson<any>(`/admin/tests/${selfTestId}/imports`, {
+  ) => {
+    const formData = new FormData();
+    formData.append('questionPdf', payload.questionPdf, payload.questionPdf.name);
+    if (payload.answerPdf) {
+      formData.append('answerPdf', payload.answerPdf, payload.answerPdf.name);
+    }
+    if (payload.classId) formData.append('classId', payload.classId);
+    if (payload.subjectId) formData.append('subjectId', payload.subjectId);
+    if (payload.chapterId) formData.append('chapterId', payload.chapterId);
+    if (payload.notes) formData.append('notes', payload.notes);
+    if (payload.forceReimport) formData.append('forceReimport', 'true');
+
+    // Do NOT set Content-Type header; authenticatedFetch preserves FormData multipart boundary
+    return apiJson<any>(`/admin/tests/${selfTestId}/imports`, {
       method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+      body: formData,
+    });
+  },
   listQuestions: (versionId: string, params?: { status?: string; onlyFlagged?: boolean }) => {
     const p = new URLSearchParams();
     if (params?.status && params.status !== 'all') p.set('status', params.status);

@@ -153,15 +153,26 @@ export class SelfTestController {
   static async uploadImport(req: AuthenticatedRequest, res: Response) {
     try {
       const selfTestId = String(req.params.selfTestId);
-      const { questionPdfName, questionPdfBase64, answerPdfName, answerPdfBase64, notes } =
-        req.body || {};
+      const files = (req.files || {}) as Record<string, Express.Multer.File[] | undefined>;
+      const qFile = files.questionPdf?.[0];
+      const aFile = files.answerPdf?.[0];
+      const body = req.body || {};
+
+      const forceReimport = body.forceReimport === true || body.forceReimport === 'true';
+
       const data = await SelfTestService.uploadAndProcessImport({
         selfTestId,
-        questionPdfName,
-        questionPdfBase64,
-        answerPdfName,
-        answerPdfBase64,
-        notes,
+        classId: typeof body.classId === 'string' ? body.classId : undefined,
+        subjectId: typeof body.subjectId === 'string' ? body.subjectId : undefined,
+        chapterId: typeof body.chapterId === 'string' ? body.chapterId : undefined,
+        questionPdfName: qFile?.originalname || body.questionPdfName,
+        questionPdfBuffer: qFile?.buffer,
+        questionPdfBase64: qFile ? undefined : body.questionPdfBase64,
+        answerPdfName: aFile?.originalname || body.answerPdfName,
+        answerPdfBuffer: aFile?.buffer,
+        answerPdfBase64: aFile ? undefined : body.answerPdfBase64,
+        notes: typeof body.notes === 'string' ? body.notes : undefined,
+        forceReimport,
         adminUserId: req.user?.id,
       });
       res.status(201).json({ success: true, data });

@@ -24,7 +24,6 @@ import {
 } from 'lucide-react';
 import {
   SelfTestApi,
-  fileToBase64,
   type SelfTestClass,
   type SelfTestSubject,
   type ChapterOverviewItem,
@@ -92,6 +91,11 @@ export function SelfTestManagement() {
   const [aPdfFile, setAPdfFile] = useState<File | null>(null);
   const [impNotes, setImpNotes] = useState('');
   const [uploadingPdf, setUploadingPdf] = useState(false);
+  const [uploadStage, setUploadStage] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const uploadingRef = useRef(false);
+  const qFileInputRef = useRef<HTMLInputElement | null>(null);
+  const aFileInputRef = useRef<HTMLInputElement | null>(null);
   const [versions, setVersions] = useState<QuestionBankVersion[]>([]);
   const [selectedVersionId, setSelectedVersionId] = useState('');
   const [questions, setQuestions] = useState<SelfTestQuestionRow[]>([]);
@@ -448,8 +452,11 @@ export function SelfTestManagement() {
   // ---------------- IMPORT & PUBLISH HANDLERS ----------------
   const handleUploadPdfImport = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (uploadingRef.current) return; // Guard against double submit
+
     setErrorMsg(null);
     setSuccessMsg(null);
+    setUploadError(null);
     setLastImportSummary(null);
 
     if (!selectedImportChapter?.selfTestId) {
@@ -460,30 +467,70 @@ export function SelfTestManagement() {
       setErrorMsg('Please select a Question Bank PDF file.');
       return;
     }
+    if (!/\.pdf$/i.test(qPdfFile.name) && qPdfFile.type !== 'application/pdf') {
+      setUploadError(`"${qPdfFile.name}" is not a PDF file. Please select a .pdf file.`);
+      return;
+    }
+    if (qPdfFile.size === 0 || qPdfFile.size > 15 * 1024 * 1024) {
+      setUploadError('Question Bank PDF must be between 1 byte and 15 MB.');
+      return;
+    }
+    if (aPdfFile) {
+      if (!/\.pdf$/i.test(aPdfFile.name) && aPdfFile.type !== 'application/pdf') {
+        setUploadError(`"${aPdfFile.name}" is not a PDF file. Please select a .pdf file.`);
+        return;
+      }
+      if (aPdfFile.size === 0 || aPdfFile.size > 15 * 1024 * 1024) {
+        setUploadError('Answer Key PDF must be between 1 byte and 15 MB.');
+        return;
+      }
+    }
 
+    uploadingRef.current = true;
     setUploadingPdf(true);
+    setUploadStage('Upload started — sending PDF files to server...');
     try {
-      const qB64 = await fileToBase64(qPdfFile);
-      const aB64 = aPdfFile ? await fileToBase64(aPdfFile) : undefined;
-      const result = await SelfTestApi.uploadImport(selectedImportChapter.selfTestId, {
-        questionPdfName: qPdfFile.name,
-        questionPdfBase64: qB64,
-        answerPdfName: aPdfFile?.name,
-        answerPdfBase64: aB64,
-        notes: impNotes.trim() || undefined,
-      });
+      const stageTimer1 = window.setTimeout(() => {
+        if (uploadingRef.current) {
+          setUploadStage('Files received — PDF processing started on server...');
+        }
+      }, 1200);
+
+      let result: any;
+      try {
+        result = await SelfTestApi.uploadImport(selectedImportChapter.selfTestId, {
+          questionPdf: qPdfFile,
+          answerPdf: aPdfFile,
+          classId: impClassId || undefined,
+          subjectId: impSubjectId || undefined,
+          chapterId: impChapterId || undefined,
+          notes: impNotes.trim() || undefined,
+        });
+      } finally {
+        window.clearTimeout(stageTimer1);
+      }
+
+      setUploadStage('Extraction completed — import saved successfully.');
       setLastImportSummary(result.parseSummary);
       setQPdfFile(null);
       setAPdfFile(null);
       setImpNotes('');
+      if (qFileInputRef.current) qFileInputRef.current.value = '';
+      if (aFileInputRef.current) aFileInputRef.current.value = '';
+
+      const storageNote = result.storage?.warning ? ` (Note: ${result.storage.warning})` : '';
       setSuccessMsg(
-        `Processed v${result.version.version_number}: ${result.parseSummary.extractedQuestionCount} question(s) extracted. Review and verify before publishing.`
+        `Import saved (v${result.version.version_number}): ${result.parseSummary.extractedQuestionCount} question(s) extracted, ${result.parseSummary.matchedCount} answer(s) mapped. Review and verify before publishing.${storageNote}`
       );
       await loadAll();
       await loadVersionsAndQuestions(selectedImportChapter.selfTestId, result.version.id);
     } catch (err: any) {
-      setErrorMsg(err?.message || 'PDF import failed.');
+      const message = err?.message || 'PDF import failed. Please check the files and try again.';
+      setUploadStage(null);
+      setUploadError(message);
+      setErrorMsg(message);
     } finally {
+      uploadingRef.current = false;
       setUploadingPdf(false);
     }
   };
@@ -1012,29 +1059,95 @@ export function SelfTestManagement() {
             <div className="st-form-grid">
               <div className="st-field">
                 <label>Question Bank PDF (max 15 MB) *</label>
-                <input type="file" accept="application/pdf" className="st-input" onChange={(e) => setQPdfFile(e.target.files?.[0] || null)} />
+                <input
+                  ref={qFileInputRef}
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  className="st-input"
+                  disabled={uploadingPdf}
+                  onChange={(e) => {
+                    setQPdfFile(e.target.files?.[0] || null);
+                    setUploadError(null);
+                    setUploadStage(null);
+                  }}
+                />
               </div>
               <div className="st-field">
                 <label>Answer Key PDF (optional if answers are inline)</label>
-                <input type="file" accept="application/pdf" className="st-input" onChange={(e) => setAPdfFile(e.target.files?.[0] || null)} />
+                <input
+                  ref={aFileInputRef}
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  className="st-input"
+                  disabled={uploadingPdf}
+                  onChange={(e) => {
+                    setAPdfFile(e.target.files?.[0] || null);
+                    setUploadError(null);
+                    setUploadStage(null);
+                  }}
+                />
               </div>
               <div className="st-field">
                 <label>Version Notes (Optional)</label>
-                <input className="st-input" value={impNotes} onChange={(e) => setImpNotes(e.target.value)} placeholder="e.g. Initial 100 MCQ import" />
+                <input
+                  className="st-input"
+                  value={impNotes}
+                  disabled={uploadingPdf}
+                  onChange={(e) => setImpNotes(e.target.value)}
+                  placeholder="e.g. Initial 100 MCQ import"
+                />
               </div>
             </div>
 
             <div>
-              <button type="submit" className="st-btn st-btn--primary" disabled={uploadingPdf || !impChapterId}>
-                {uploadingPdf ? <><RefreshCw size={15} className="st-spin" /> Processing PDFs...</> : <><Upload size={15} /> Upload & Process PDFs</>}
+              <button
+                type="submit"
+                className="st-btn st-btn--primary"
+                disabled={uploadingPdf || !impChapterId || !qPdfFile}
+              >
+                {uploadingPdf ? (
+                  <>
+                    <RefreshCw size={15} className="st-spin" /> Uploading & Processing PDFs...
+                  </>
+                ) : (
+                  <>
+                    <Upload size={15} /> Upload & Process PDFs
+                  </>
+                )}
               </button>
             </div>
 
+            {uploadStage && (
+              <div className={`st-alert ${uploadingPdf ? 'st-alert--info' : 'st-alert--success'}`} role="status">
+                <span style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  {uploadingPdf ? <RefreshCw size={15} className="st-spin" /> : <CheckCircle2 size={15} />}
+                  {uploadStage}
+                </span>
+              </div>
+            )}
+
+            {uploadError && (
+              <div className="st-alert st-alert--error" role="alert">
+                <span style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <AlertCircle size={15} /> {uploadError}
+                </span>
+                <button type="button" onClick={() => setUploadError(null)} aria-label="Close">
+                  <X size={16} />
+                </button>
+              </div>
+            )}
+
             {lastImportSummary && (
-              <div className="st-alert st-alert--info">
+              <div className="st-alert st-alert--info" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '0.4rem' }}>
                 <span>
                   Extracted: <strong>{lastImportSummary.extractedQuestionCount}</strong> • Answers Mapped: <strong>{lastImportSummary.matchedCount}</strong> • Duplicates: <strong>{lastImportSummary.duplicateCount}</strong> • Issues: <strong>{lastImportSummary.issueCount}</strong>
                 </span>
+                {Array.isArray(lastImportSummary.issues) && lastImportSummary.issues.length > 0 && (
+                  <small style={{ color: '#475569' }}>
+                    {lastImportSummary.issues.slice(0, 3).map((i: any) => i.message).join(' | ')}
+                    {lastImportSummary.issues.length > 3 ? ` (+${lastImportSummary.issues.length - 3} more in Review Questions below)` : ''}
+                  </small>
+                )}
               </div>
             )}
           </form>

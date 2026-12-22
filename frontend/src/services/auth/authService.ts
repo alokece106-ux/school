@@ -729,14 +729,22 @@ export async function getValidAuthToken(): Promise<string | null> {
 
 /**
  * Generates unified HTTP headers for API requests including verified Authorization Bearer token.
+ * When `isFormData` is true, Content-Type is omitted so the browser sets the proper multipart boundary.
  */
 export async function getAuthHeaders(
-  customHeaders?: Record<string, string>
+  customHeaders?: Record<string, string>,
+  isFormData = false
 ): Promise<Record<string, string>> {
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     ...(customHeaders || {}),
   };
+
+  if (isFormData) {
+    // Ensure caller/default never overrides the browser's multipart boundary header
+    delete headers['Content-Type'];
+    delete headers['content-type'];
+  }
 
   const token = await getValidAuthToken();
   if (token) {
@@ -753,8 +761,9 @@ export async function authenticatedFetch(
   url: string,
   init?: RequestInit
 ): Promise<Response> {
+  const isFormData = typeof FormData !== 'undefined' && init?.body instanceof FormData;
   const customHeaders = (init?.headers as Record<string, string>) || {};
-  const headers = await getAuthHeaders(customHeaders);
+  const headers = await getAuthHeaders(customHeaders, isFormData);
   const reqInit: RequestInit = {
     ...init,
     headers,
@@ -768,7 +777,7 @@ export async function authenticatedFetch(
       const { data, error } = await supabase.auth.refreshSession();
       if (!error && data?.session?.access_token) {
         localStorage.setItem('jpid_auth_token', data.session.access_token);
-        const retryHeaders = await getAuthHeaders(customHeaders);
+        const retryHeaders = await getAuthHeaders(customHeaders, isFormData);
         response = await fetch(url, {
           ...init,
           headers: retryHeaders,

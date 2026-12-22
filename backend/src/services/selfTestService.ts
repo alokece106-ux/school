@@ -1044,35 +1044,65 @@ export class SelfTestService {
 
   static async uploadAndProcessImport(params: {
     selfTestId: string;
-    questionPdfName: string;
-    questionPdfBase64: string;
+    classId?: string;
+    subjectId?: string;
+    chapterId?: string;
+    questionPdfName?: string;
+    questionPdfBuffer?: Buffer;
+    questionPdfBase64?: string;
     answerPdfName?: string;
+    answerPdfBuffer?: Buffer;
     answerPdfBase64?: string;
     notes?: string;
+    forceReimport?: boolean;
     adminUserId?: string;
   }) {
     assertConfigured();
     const selfTestId = assertUuid(params.selfTestId, 'self test');
     const qName = (params.questionPdfName || 'question_bank.pdf').trim();
-    if (!params.questionPdfBase64) {
+
+    const stripDataUrl = (b64: string) => b64.replace(/^data:application\/pdf;base64,/i, '').trim();
+
+    let qBuf: Buffer;
+    if (params.questionPdfBuffer && Buffer.isBuffer(params.questionPdfBuffer)) {
+      qBuf = params.questionPdfBuffer;
+    } else if (params.questionPdfBase64 && params.questionPdfBase64.trim()) {
+      qBuf = Buffer.from(stripDataUrl(params.questionPdfBase64), 'base64');
+    } else {
       throw Object.assign(new Error('Question Bank PDF file is required.'), { statusCode: 400 });
     }
 
-    const stripDataUrl = (b64: string) => b64.replace(/^data:application\/pdf;base64,/i, '').trim();
-    const qBuf = Buffer.from(stripDataUrl(params.questionPdfBase64), 'base64');
     if (qBuf.length === 0 || qBuf.length > MAX_PDF_BYTES) {
       throw Object.assign(new Error('Question Bank PDF must be between 1 byte and 15 MB.'), {
-        statusCode: 400,
+        statusCode: qBuf.length > MAX_PDF_BYTES ? 413 : 400,
       });
+    }
+    if (qBuf.length < 5 || !qBuf.subarray(0, 5).toString('ascii').startsWith('%PDF-')) {
+      throw Object.assign(
+        new Error(`"${qName}" is not a valid PDF document (missing %PDF- header).`),
+        { statusCode: 400 }
+      );
     }
 
     let aBuf: Buffer | null = null;
-    if (params.answerPdfBase64 && params.answerPdfBase64.trim()) {
+    const aName = params.answerPdfName?.trim() || null;
+    if (params.answerPdfBuffer && Buffer.isBuffer(params.answerPdfBuffer)) {
+      aBuf = params.answerPdfBuffer;
+    } else if (params.answerPdfBase64 && params.answerPdfBase64.trim()) {
       aBuf = Buffer.from(stripDataUrl(params.answerPdfBase64), 'base64');
-      if (aBuf.length > MAX_PDF_BYTES) {
-        throw Object.assign(new Error('Answer Key PDF must not exceed 15 MB.'), {
-          statusCode: 400,
+    }
+
+    if (aBuf) {
+      if (aBuf.length === 0 || aBuf.length > MAX_PDF_BYTES) {
+        throw Object.assign(new Error('Answer Key PDF must be between 1 byte and 15 MB.'), {
+          statusCode: aBuf.length > MAX_PDF_BYTES ? 413 : 400,
         });
+      }
+      if (aBuf.length < 5 || !aBuf.subarray(0, 5).toString('ascii').startsWith('%PDF-')) {
+        throw Object.assign(
+          new Error(`"${aName || 'Answer Key PDF'}" is not a valid PDF document (missing %PDF- header).`),
+          { statusCode: 400 }
+        );
       }
     }
 
@@ -1086,7 +1116,76 @@ export class SelfTestService {
       throw Object.assign(new Error('Chapter Self Test record not found.'), { statusCode: 404 });
     }
 
-    // Create a NEW immutable draft version (never overwrites existing published/historical versions!)
+    // Optional consistency check when frontend supplies chapter/class/subject IDs
+    if (params.chapterId && UUID_REGEX.test(params.chapterId.trim()) && params.chapterId.trim() !== selfTest.chapter_id) {
+      throw Object.assign(
+        new Error('Selected chapter does not match the target Self Test record.'),
+        { statusCode: 400 }
+      );
+    }
+
+    // Duplicate-submission protection (prevents accidental double-clicks or retries creating duplicate versions)
+    if (!params.forceReimport) {
+      const twoMinAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+      const { data: recentSame } = await supabase
+        .from('self_test_imports')
+        .select('id, version_id, status, created_at')
+        .eq('self_test_id', selfTestId)
+        .eq('question_pdf_name', qName)
+        .eq('question_pdf_size', qBuf.length)
+        .gte('created_at', twoMinAgo)
+        .in('status', ['processing', 'preview_ready', 'verification_required'])
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      if (recentSame && recentSame.length > 0) {
+        const dup = recentSame[0];
+        throw Object.assign(
+          new Error(
+            dup.status === 'processing'
+              ? `This file ("${qName}") is already being processed. Please wait a moment.`
+              : `This file ("${qName}") was already imported moments ago. Refresh the review list or retry later if you intend to create a new version.`
+          ),
+          { statusCode: 409 }
+        );
+      }
+    }
+
+    // Step 1: Extract & parse PDFs BEFORE creating any DB version record
+    // (Prevents creating empty Question Bank versions when extraction fails!)
+    let qText = '';
+    let aText = '';
+    try {
+      qText = await extractPdfText(qBuf);
+    } catch (qErr: any) {
+      throw Object.assign(
+        new Error(`Could not extract text from Question Bank PDF ("${qName}"): ${qErr?.message || 'Corrupt or unsupported PDF.'}`),
+        { statusCode: 422 }
+      );
+    }
+
+    if (aBuf) {
+      try {
+        aText = await extractPdfText(aBuf);
+      } catch (aErr: any) {
+        throw Object.assign(
+          new Error(`Could not extract text from Answer Key PDF ("${aName || 'answer_key.pdf'}"): ${aErr?.message || 'Corrupt or unsupported PDF.'}`),
+          { statusCode: 422 }
+        );
+      }
+    }
+
+    const parsed = buildValidatedImportResult(qText, aText);
+    if (parsed.extractedQuestionCount === 0) {
+      const charCount = qText.trim().length;
+      const reason =
+        charCount === 0
+          ? `No selectable text could be extracted from "${qName}". It may be a scanned/image-only PDF. Please upload a text-based PDF (searchable Unicode text).`
+          : `Text was extracted from "${qName}" (${charCount} characters), but no MCQ questions matching standard numbering/options (e.g. "1. ... (A) ... (B) ... (C) ... (D) ...") were detected. No empty Question Bank was created.`;
+      throw Object.assign(new Error(reason), { statusCode: 422 });
+    }
+
+    // Step 2: Create a NEW immutable draft version (never overwrites published/historical versions!)
     const { data: existingVersions } = await supabase
       .from('self_test_question_bank_versions')
       .select('version_number')
@@ -1113,7 +1212,6 @@ export class SelfTestService {
       throw new Error(`Failed to create Question Bank version: ${verErr?.message}`);
     }
 
-    // Mark import in progress if test isn't currently published
     if (!selfTest.is_published) {
       await supabase
         .from('self_tests')
@@ -1121,26 +1219,40 @@ export class SelfTestService {
         .eq('id', selfTestId);
     }
 
-    // Best-effort upload to private Supabase Storage bucket
+    // Step 3: Persist uploaded PDFs in private Supabase Storage bucket (log explicit warnings on failure)
     const ts = Date.now();
     let qPath: string | null = null;
     let aPath: string | null = null;
+    let storageWarning: string | null = null;
     try {
       const targetQPath = `${selfTestId}/v${nextVersionNumber}/${ts}_questions.pdf`;
       const upQ = await supabase.storage
         .from(STORAGE_BUCKET)
         .upload(targetQPath, qBuf, { contentType: 'application/pdf', upsert: false });
-      if (!upQ.error) qPath = targetQPath;
+      if (upQ.error) {
+        console.warn('[SelfTestService] Question PDF storage upload warning:', upQ.error.message);
+        storageWarning = `Question PDF could not be archived in storage: ${upQ.error.message}`;
+      } else {
+        qPath = targetQPath;
+      }
 
       if (aBuf) {
         const targetAPath = `${selfTestId}/v${nextVersionNumber}/${ts}_answers.pdf`;
         const upA = await supabase.storage
           .from(STORAGE_BUCKET)
           .upload(targetAPath, aBuf, { contentType: 'application/pdf', upsert: false });
-        if (!upA.error) aPath = targetAPath;
+        if (upA.error) {
+          console.warn('[SelfTestService] Answer PDF storage upload warning:', upA.error.message);
+          storageWarning = storageWarning
+            ? `${storageWarning}; Answer PDF: ${upA.error.message}`
+            : `Answer PDF could not be archived in storage: ${upA.error.message}`;
+        } else {
+          aPath = targetAPath;
+        }
       }
-    } catch (storageErr) {
+    } catch (storageErr: any) {
       console.warn('[SelfTestService] Private PDF storage upload note:', storageErr);
+      storageWarning = storageErr?.message || 'Storage archive warning.';
     }
 
     const { data: importRow, error: impErr } = await supabase
@@ -1151,7 +1263,7 @@ export class SelfTestService {
         question_pdf_name: qName,
         question_pdf_path: qPath,
         question_pdf_size: qBuf.length,
-        answer_pdf_name: params.answerPdfName?.trim() || null,
+        answer_pdf_name: aName,
         answer_pdf_path: aPath,
         answer_pdf_size: aBuf ? aBuf.length : null,
         status: 'processing',
@@ -1161,48 +1273,39 @@ export class SelfTestService {
       .single();
 
     if (impErr || !importRow) {
+      // Roll back empty draft version so no orphan record remains
+      await supabase.from('self_test_question_bank_versions').delete().eq('id', version.id);
       throw new Error(`Failed to create import record: ${impErr?.message}`);
     }
 
+    // Step 4: Save extracted questions in batches (rollback version/import if DB insert fails)
     try {
-      const qText = await extractPdfText(qBuf);
-      const aText = aBuf ? await extractPdfText(aBuf) : '';
-      const parsed = buildValidatedImportResult(qText, aText);
+      const insertRows = parsed.questions.map((q) => ({
+        self_test_id: selfTestId,
+        version_id: version.id,
+        import_id: importRow.id,
+        source_question_no: q.sourceQuestionNo,
+        question_text: q.questionText || `[Extraction pending for Q${q.sourceQuestionNo}]`,
+        option_a: q.optionA,
+        option_b: q.optionB,
+        option_c: q.optionC,
+        option_d: q.optionD,
+        correct_option: q.correctOption,
+        explanation: q.explanation,
+        verification_status: 'needs_review' as QuestionVerificationStatus,
+        validation_flags: q.validationFlags,
+        content_hash: q.contentHash,
+        is_active: true,
+      }));
 
-      // Insert extracted questions (ALL start as `needs_review` — never auto-published!)
-      if (parsed.questions.length > 0) {
-        const insertRows = parsed.questions.map((q) => ({
-          self_test_id: selfTestId,
-          version_id: version.id,
-          import_id: importRow.id,
-          source_question_no: q.sourceQuestionNo,
-          question_text: q.questionText || `[Extraction pending for Q${q.sourceQuestionNo}]`,
-          option_a: q.optionA,
-          option_b: q.optionB,
-          option_c: q.optionC,
-          option_d: q.optionD,
-          correct_option: q.correctOption,
-          explanation: q.explanation,
-          verification_status: 'needs_review' as QuestionVerificationStatus,
-          validation_flags: q.validationFlags,
-          content_hash: q.contentHash,
-          is_active: true,
-        }));
-
-        const BATCH = 100;
-        for (let i = 0; i < insertRows.length; i += BATCH) {
-          const chunk = insertRows.slice(i, i + BATCH);
-          const { error: qInsErr } = await supabase.from('self_test_questions').insert(chunk);
-          if (qInsErr) throw new Error(`Failed saving extracted questions: ${qInsErr.message}`);
-        }
+      const BATCH = 100;
+      for (let i = 0; i < insertRows.length; i += BATCH) {
+        const chunk = insertRows.slice(i, i + BATCH);
+        const { error: qInsErr } = await supabase.from('self_test_questions').insert(chunk);
+        if (qInsErr) throw new Error(`Failed saving extracted questions: ${qInsErr.message}`);
       }
 
-      const importStatus =
-        parsed.extractedQuestionCount === 0
-          ? 'failed'
-          : parsed.issueCount > 0
-          ? 'verification_required'
-          : 'preview_ready';
+      const importStatus = parsed.issueCount > 0 ? 'verification_required' : 'preview_ready';
 
       const { data: updatedImport } = await supabase
         .from('self_test_imports')
@@ -1214,10 +1317,7 @@ export class SelfTestService {
           duplicate_count: parsed.duplicateCount,
           issue_count: parsed.issueCount,
           issue_summary: parsed.issues,
-          error_message:
-            parsed.extractedQuestionCount === 0
-              ? 'No questions could be extracted from the uploaded PDF. Check whether the PDF contains selectable text.'
-              : null,
+          error_message: null,
           processed_at: new Date().toISOString(),
         })
         .eq('id', importRow.id)
@@ -1237,21 +1337,36 @@ export class SelfTestService {
           issueCount: parsed.issueCount,
           issues: parsed.issues,
         },
+        storage: {
+          bucket: STORAGE_BUCKET,
+          questionPdfStored: Boolean(qPath),
+          answerPdfStored: aBuf ? Boolean(aPath) : null,
+          warning: storageWarning,
+        },
+        stages: [
+          'Files received',
+          'PDF processing started',
+          'Extraction completed',
+          'Import saved successfully',
+        ],
       };
     } catch (procErr: any) {
-      await supabase
-        .from('self_test_imports')
-        .update({
-          status: 'failed',
-          error_message: procErr?.message || 'PDF processing failed.',
-          processed_at: new Date().toISOString(),
-        })
-        .eq('id', importRow.id);
+      // Clean up partial draft version & import row on save failure so we never leave an empty Question Bank
+      await supabase.from('self_test_questions').delete().eq('version_id', version.id);
+      await supabase.from('self_test_imports').delete().eq('id', importRow.id);
+      await supabase.from('self_test_question_bank_versions').delete().eq('id', version.id);
 
-      await this.recomputeVersionAndTestStats(version.id);
-      throw Object.assign(new Error(procErr?.message || 'Failed to process PDF files.'), {
-        statusCode: 400,
-      });
+      // Restore test status if not published
+      if (!selfTest.is_published) {
+        await supabase
+          .from('self_tests')
+          .update({ status: 'question_bank_pending' })
+          .eq('id', selfTestId);
+      }
+      throw Object.assign(
+        new Error(procErr?.message || 'Failed to save extracted questions to the database.'),
+        { statusCode: 500 }
+      );
     }
   }
 
