@@ -337,6 +337,110 @@ export class SelfTestService {
   // ADMIN: CLASSES, SUBJECTS & CHAPTERS MANAGEMENT
   // ==========================================================================
 
+  private static handleSchemaError(err: any): never {
+    const msg = String(err?.message || err || '');
+    if (
+      err?.code === 'PGRST205' ||
+      err?.code === '42P01' ||
+      /Could not find the table 'public\.self_test_/i.test(msg)
+    ) {
+      throw Object.assign(
+        new Error(
+          `Self Test database tables are not created yet (${msg}). Please run backend/database/migrations/016_self_test_system.sql in Supabase SQL Editor and reload the schema cache.`
+        ),
+        { statusCode: 503 }
+      );
+    }
+    throw Object.assign(new Error(msg || 'Database operation failed.'), {
+      statusCode: typeof err?.statusCode === 'number' ? err.statusCode : 500,
+    });
+  }
+
+  /**
+   * Maps existing public.classes rows into the canonical 12 grade options (Class 1 .. Class 12).
+   * Streams like 11A/11S map together under Class 11, and 12A/12S map under Class 12.
+   */
+  private static buildGradeOptions(
+    rawClasses: Array<{ id: string; name: string; numeric_order: number }>
+  ): Array<{
+    id: string;
+    primaryClassId: string;
+    name: string;
+    label: string;
+    grade: number;
+    numeric_order: number;
+    classIds: string[];
+    streamNames: string[];
+  }> {
+    const groups = new Map<number, Array<{ id: string; name: string; numeric_order: number }>>();
+    for (const c of rawClasses) {
+      const m = String(c.name || '').trim().match(/^(\d{1,2})/);
+      if (!m) continue; // Skip NUR, LKG, UKG for 1-12 Self Test dropdown
+      const grade = parseInt(m[1], 10);
+      if (grade < 1 || grade > 12) continue;
+      const list = groups.get(grade) || [];
+      list.push(c);
+      groups.set(grade, list);
+    }
+
+    const result = [];
+    for (let grade = 1; grade <= 12; grade++) {
+      const rows = (groups.get(grade) || []).sort((a, b) => a.numeric_order - b.numeric_order);
+      // Prefer exact numeric name or Science/first stream row as primaryClassId
+      const primary =
+        rows.find((r) => r.name.trim() === String(grade)) ||
+        rows.find((r) => r.name.trim().toUpperCase().endsWith('S')) ||
+        rows[0];
+      result.push({
+        id: primary?.id || `class-${grade}`,
+        primaryClassId: primary?.id || `class-${grade}`,
+        name: String(grade),
+        label: `Class ${grade}`,
+        grade,
+        numeric_order: grade,
+        classIds: rows.map((r) => r.id),
+        streamNames: rows.map((r) => r.name),
+      });
+    }
+    return result;
+  }
+
+  private static async resolveClassGroupIds(classIdOrGrade: string): Promise<string[]> {
+    const clean = (classIdOrGrade || '').trim();
+    if (!clean) return [];
+    const { data: rawClasses, error } = await supabase
+      .from('classes')
+      .select('id, name, numeric_order')
+      .order('numeric_order', { ascending: true });
+    if (error) throw new Error(error.message);
+
+    const rows = rawClasses || [];
+    // Direct numeric grade match ("1".."12" or "class-12")
+    const gradeMatch = clean.match(/^(?:class[-_\s]*)?(\d{1,2})$/i);
+    if (gradeMatch) {
+      const grade = parseInt(gradeMatch[1], 10);
+      return rows
+        .filter((c) => {
+          const m = String(c.name || '').trim().match(/^(\d{1,2})/);
+          return m && parseInt(m[1], 10) === grade;
+        })
+        .map((c) => c.id);
+    }
+
+    // UUID match -> expand to entire grade group (e.g. 11S -> [11A, 11S])
+    const found = rows.find((c) => c.id === clean);
+    if (!found) return UUID_REGEX.test(clean) ? [clean] : [];
+    const m = String(found.name || '').trim().match(/^(\d{1,2})/);
+    if (!m) return [found.id];
+    const grade = parseInt(m[1], 10);
+    return rows
+      .filter((c) => {
+        const cm = String(c.name || '').trim().match(/^(\d{1,2})/);
+        return cm && parseInt(cm[1], 10) === grade;
+      })
+      .map((c) => c.id);
+  }
+
   static async listClasses() {
     assertConfigured();
     const { data, error } = await supabase
@@ -344,7 +448,119 @@ export class SelfTestService {
       .select('id, name, numeric_order')
       .order('numeric_order', { ascending: true });
     if (error) throw new Error(error.message);
-    return data || [];
+    return this.buildGradeOptions(data || []);
+  }
+
+  static async getSubjectsForClass(classIdOrGrade: string) {
+    assertConfigured();
+    const classIds = await this.resolveClassGroupIds(classIdOrGrade);
+    if (classIds.length === 0) return [];
+
+    const { data, error } = await supabase
+      .from('self_test_class_subjects')
+      .select('subject_id, sort_order, is_active, self_test_subjects(id, name, code, description, is_active, sort_order)')
+      .in('class_id', classIds)
+      .eq('is_active', true)
+      .order('sort_order', { ascending: true });
+
+    if (error) this.handleSchemaError(error);
+
+    const seen = new Map<string, any>();
+    for (const row of data || []) {
+      const sub = Array.isArray(row.self_test_subjects)
+        ? row.self_test_subjects[0]
+        : (row.self_test_subjects as any);
+      if (!sub || sub.is_active === false || seen.has(sub.id)) continue;
+      seen.set(sub.id, {
+        id: sub.id,
+        name: sub.name,
+        code: sub.code,
+        description: sub.description,
+        sort_order: sub.sort_order ?? row.sort_order ?? 0,
+        is_active: sub.is_active,
+      });
+    }
+
+    return Array.from(seen.values()).sort(
+      (a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name)
+    );
+  }
+
+  static async getChaptersForClassAndSubject(classIdOrGrade: string, subjectId: string) {
+    assertConfigured();
+    const sid = assertUuid(subjectId, 'subject');
+    const classIds = await this.resolveClassGroupIds(classIdOrGrade);
+    if (classIds.length === 0) return [];
+
+    const { data: chapters, error } = await supabase
+      .from('self_test_chapters')
+      .select('id, class_id, subject_id, name, description, sort_order, is_active, classes(id, name, numeric_order), self_test_subjects(id, name, code)')
+      .in('class_id', classIds)
+      .eq('subject_id', sid)
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: true });
+
+    if (error) this.handleSchemaError(error);
+    if (!chapters || chapters.length === 0) return [];
+
+    const chapterIds = chapters.map((c: any) => c.id);
+    const { data: tests } = await supabase
+      .from('self_tests')
+      .select('*')
+      .in('chapter_id', chapterIds);
+    const testByChapter = new Map<string, any>((tests || []).map((t: any) => [t.chapter_id, t]));
+
+    const testIds = (tests || []).map((t: any) => t.id);
+    const { data: versions } =
+      testIds.length > 0
+        ? await supabase
+            .from('self_test_question_bank_versions')
+            .select('*')
+            .in('self_test_id', testIds)
+            .order('version_number', { ascending: false })
+        : { data: [] };
+
+    const latestByTest = new Map<string, any>();
+    for (const v of versions || []) {
+      if (!latestByTest.has(v.self_test_id)) latestByTest.set(v.self_test_id, v);
+    }
+
+    return chapters.map((c: any) => {
+      const cls = Array.isArray(c.classes) ? c.classes[0] : c.classes;
+      const sub = Array.isArray(c.self_test_subjects) ? c.self_test_subjects[0] : c.self_test_subjects;
+      const test = testByChapter.get(c.id);
+      const latestVer = test ? latestByTest.get(test.id) : null;
+      return {
+        chapterId: c.id,
+        chapterName: c.name,
+        chapterDescription: c.description,
+        chapterSortOrder: c.sort_order,
+        chapterIsActive: c.is_active,
+        classId: c.class_id,
+        className: cls?.name || '',
+        numericOrder: cls?.numeric_order ?? 999,
+        subjectId: c.subject_id,
+        subjectName: sub?.name || '',
+        subjectCode: sub?.code || null,
+        selfTestId: test?.id || null,
+        testTitle: test?.title || `${c.name} — Self Test`,
+        totalQuestionsPerAttempt: test?.total_questions || TEST_QUESTION_COUNT,
+        totalMarks: Number(test?.total_marks || TEST_QUESTION_COUNT),
+        targetBankSize: test?.target_bank_size || 100,
+        instructions: test?.instructions || null,
+        publicationStatus: test?.is_published ? 'Published' : 'Unpublished',
+        isPublished: Boolean(test?.is_published),
+        questionBankStatus: (test?.status || 'not_configured') as SelfTestStatus,
+        latestVersionId: latestVer?.id || null,
+        latestVersionNumber: latestVer?.version_number || 0,
+        publishedVersionId: test?.published_version_id || null,
+        publishedVersionNumber: 0,
+        totalImportedQuestions: latestVer?.total_questions || 0,
+        verifiedQuestions: latestVer?.verified_questions || 0,
+        reviewRequiredQuestions: latestVer?.review_required_questions || 0,
+        totalStudentAttempts: 0,
+      };
+    });
   }
 
   static async listSubjects() {
@@ -360,8 +576,8 @@ export class SelfTestService {
         .select('id, class_id, subject_id, is_active, sort_order, classes(id, name, numeric_order)'),
     ]);
 
-    if (subjectsRes.error) throw new Error(subjectsRes.error.message);
-    if (linksRes.error) throw new Error(linksRes.error.message);
+    if (subjectsRes.error) this.handleSchemaError(subjectsRes.error);
+    if (linksRes.error) this.handleSchemaError(linksRes.error);
 
     const linksBySubject = new Map<string, any[]>();
     for (const l of linksRes.data || []) {
@@ -467,7 +683,16 @@ export class SelfTestService {
   static async assignSubjectToClasses(subjectId: string, classIds: string[]) {
     assertConfigured();
     const sid = assertUuid(subjectId, 'subject');
-    const validClassIds = Array.from(new Set(classIds.map((c) => assertUuid(c, 'class'))));
+    const expanded = new Set<string>();
+    for (const cid of classIds) {
+      const group = await this.resolveClassGroupIds(cid);
+      if (group.length > 0) {
+        group.forEach((id) => expanded.add(id));
+      } else {
+        expanded.add(assertUuid(cid, 'class'));
+      }
+    }
+    const validClassIds = Array.from(expanded);
 
     // Fetch existing links for this subject
     const { data: existingLinks } = await supabase
@@ -511,11 +736,15 @@ export class SelfTestService {
       .order('sort_order', { ascending: true })
       .order('created_at', { ascending: true });
 
-    if (filters.classId) query = query.eq('class_id', assertUuid(filters.classId, 'class'));
+    if (filters.classId) {
+      const groupIds = await this.resolveClassGroupIds(filters.classId);
+      if (groupIds.length > 0) query = query.in('class_id', groupIds);
+      else query = query.eq('class_id', assertUuid(filters.classId, 'class'));
+    }
     if (filters.subjectId) query = query.eq('subject_id', assertUuid(filters.subjectId, 'subject'));
 
     const { data, error } = await query;
-    if (error) throw new Error(error.message);
+    if (error) this.handleSchemaError(error);
     return data || [];
   }
 
@@ -1413,11 +1642,11 @@ export class SelfTestService {
     const { data: links, error: linkErr } = await supabase
       .from('self_test_class_subjects')
       .select('subject_id, sort_order, self_test_subjects(id, name, code, description, is_active)')
-      .eq('class_id', student.classId)
+      .in('class_id', await this.resolveClassGroupIds(student.classId))
       .eq('is_active', true)
       .order('sort_order', { ascending: true });
 
-    if (linkErr) throw new Error(linkErr.message);
+    if (linkErr) this.handleSchemaError(linkErr);
 
     const activeSubjects = (links || [])
       .map((l: any) => {
@@ -1441,10 +1670,11 @@ export class SelfTestService {
     }
 
     const subjectIds = activeSubjects.map((s) => s.id);
+    const studentClassGroupIds = await this.resolveClassGroupIds(student.classId);
     const { data: chapters, error: chErr } = await supabase
       .from('self_test_chapters')
       .select('*')
-      .eq('class_id', student.classId)
+      .in('class_id', studentClassGroupIds)
       .in('subject_id', subjectIds)
       .eq('is_active', true)
       .order('sort_order', { ascending: true });
@@ -1552,7 +1782,8 @@ export class SelfTestService {
     if (chErr || !chapter || !chapter.is_active) {
       throw Object.assign(new Error('Chapter not found or currently unavailable.'), { statusCode: 404 });
     }
-    if (!student.classId || chapter.class_id !== student.classId) {
+    const studentClassGroupIds = student.classId ? await this.resolveClassGroupIds(student.classId) : [];
+    if (!student.classId || !studentClassGroupIds.includes(chapter.class_id)) {
       throw Object.assign(new Error('Forbidden. This chapter does not belong to your class.'), {
         statusCode: 403,
       });

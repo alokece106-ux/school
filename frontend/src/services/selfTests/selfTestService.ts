@@ -19,8 +19,13 @@ export type McqOption = 'A' | 'B' | 'C' | 'D';
 
 export interface SelfTestClass {
   id: string;
+  primaryClassId?: string;
   name: string;
+  label?: string;
+  grade?: number;
   numeric_order: number;
+  classIds?: string[];
+  streamNames?: string[];
 }
 
 export interface SelfTestSubject {
@@ -236,6 +241,14 @@ async function apiJson<T = any>(path: string, init?: RequestInit): Promise<T> {
 export const SelfTestApi = {
   // ---- Admin ----
   listClasses: () => apiJson<SelfTestClass[]>('/admin/classes'),
+  listSubjectsForClass: (classIdOrGrade: string) =>
+    apiJson<Array<{ id: string; name: string; code: string | null; description: string | null; is_active: boolean }>>(
+      `/admin/classes/${encodeURIComponent(classIdOrGrade)}/subjects`
+    ),
+  listChaptersForClassAndSubject: (classIdOrGrade: string, subjectId: string) =>
+    apiJson<ChapterOverviewItem[]>(
+      `/admin/classes/${encodeURIComponent(classIdOrGrade)}/subjects/${encodeURIComponent(subjectId)}/chapters`
+    ),
   listSubjects: () => apiJson<SelfTestSubject[]>('/admin/subjects'),
   createSubject: (payload: {
     name: string;

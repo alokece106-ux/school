@@ -29,6 +29,27 @@ export class SelfTestController {
     }
   }
 
+  static async getSubjectsForClass(req: AuthenticatedRequest, res: Response) {
+    try {
+      const data = await SelfTestService.getSubjectsForClass(String(req.params.classId));
+      res.json({ success: true, data });
+    } catch (err) {
+      handleErr(res, err, 'Failed to fetch subjects for selected class.');
+    }
+  }
+
+  static async getChaptersForClassAndSubject(req: AuthenticatedRequest, res: Response) {
+    try {
+      const data = await SelfTestService.getChaptersForClassAndSubject(
+        String(req.params.classId),
+        String(req.params.subjectId)
+      );
+      res.json({ success: true, data });
+    } catch (err) {
+      handleErr(res, err, 'Failed to fetch chapters for selected class and subject.');
+    }
+  }
+
   static async listSubjects(_req: AuthenticatedRequest, res: Response) {
     try {
       const data = await SelfTestService.listSubjects();

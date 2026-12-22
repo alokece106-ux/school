@@ -570,3 +570,6 @@ DROP POLICY IF EXISTS st_history_student_select_own ON public.self_test_student_
 CREATE POLICY st_history_student_select_own ON public.self_test_student_question_history
     FOR SELECT TO authenticated
     USING (student_id = public.get_current_student_id());
+
+-- Reload PostgREST schema cache immediately so new tables are visible right away
+NOTIFY pgrst, 'reload schema';

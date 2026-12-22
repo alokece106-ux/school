@@ -15,6 +15,12 @@ const pdfBodyParser = express.json({ limit: '35mb' });
 
 // ---- Admin Routes ----
 router.get('/admin/classes', requireAdminAuth, SelfTestController.listClasses);
+router.get('/admin/classes/:classId/subjects', requireAdminAuth, SelfTestController.getSubjectsForClass);
+router.get(
+  '/admin/classes/:classId/subjects/:subjectId/chapters',
+  requireAdminAuth,
+  SelfTestController.getChaptersForClassAndSubject
+);
 router.get('/admin/subjects', requireAdminAuth, SelfTestController.listSubjects);
 router.post('/admin/subjects', requireAdminAuth, SelfTestController.createSubject);
 router.put('/admin/subjects/:subjectId', requireAdminAuth, SelfTestController.updateSubject);

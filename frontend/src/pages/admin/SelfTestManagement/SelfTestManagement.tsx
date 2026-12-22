@@ -2,7 +2,7 @@
 // JPID PUBLIC SCHOOL — Admin Self Test Management
 // ============================================
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   BookOpen,
   Layers,
@@ -76,10 +76,18 @@ export function SelfTestManagement() {
   const [chDesc, setChDesc] = useState('');
   const [savingChapter, setSavingChapter] = useState(false);
 
-  // PDF Import & Review state
+  // PDF Import & Review state (strict cascading Class -> Subject -> Chapter)
   const [impClassId, setImpClassId] = useState('');
   const [impSubjectId, setImpSubjectId] = useState('');
   const [impChapterId, setImpChapterId] = useState('');
+  const [impSubjects, setImpSubjects] = useState<Array<{ id: string; name: string; code: string | null; description: string | null; is_active: boolean }>>([]);
+  const [impSubjectsLoading, setImpSubjectsLoading] = useState(false);
+  const [impSubjectsError, setImpSubjectsError] = useState<string | null>(null);
+  const [impChapters, setImpChapters] = useState<ChapterOverviewItem[]>([]);
+  const [impChaptersLoading, setImpChaptersLoading] = useState(false);
+  const [impChaptersError, setImpChaptersError] = useState<string | null>(null);
+  const subjectsReqIdRef = useRef(0);
+  const chaptersReqIdRef = useRef(0);
   const [qPdfFile, setQPdfFile] = useState<File | null>(null);
   const [aPdfFile, setAPdfFile] = useState<File | null>(null);
   const [impNotes, setImpNotes] = useState('');
@@ -91,11 +99,112 @@ export function SelfTestManagement() {
   const [editingQuestion, setEditingQuestion] = useState<SelfTestQuestionRow | null>(null);
   const [lastImportSummary, setLastImportSummary] = useState<any>(null);
 
+  const getClassLabel = useCallback(
+    (classIdOrObj: string | SelfTestClass) => {
+      if (typeof classIdOrObj === 'object') {
+        return classIdOrObj.label || `Class ${classIdOrObj.name}`;
+      }
+      const match = classes.find((c) => c.id === classIdOrObj || c.classIds?.includes(classIdOrObj));
+      return match ? (match.label || `Class ${match.name}`) : 'Selected Class';
+    },
+    [classes]
+  );
+
+  const normalizeToGradeOptionId = useCallback(
+    (rawClassId: string) => {
+      const match = classes.find((c) => c.id === rawClassId || c.classIds?.includes(rawClassId));
+      return match ? match.id : rawClassId;
+    },
+    [classes]
+  );
+
+  const fetchImportSubjects = useCallback(async (classId: string) => {
+    const reqId = ++subjectsReqIdRef.current;
+    if (!classId) {
+      setImpSubjects([]);
+      setImpSubjectsLoading(false);
+      setImpSubjectsError(null);
+      return;
+    }
+    setImpSubjectsLoading(true);
+    setImpSubjectsError(null);
+    try {
+      const list = await SelfTestApi.listSubjectsForClass(classId);
+      if (reqId !== subjectsReqIdRef.current) return; // Ignore stale response
+      setImpSubjects(list || []);
+    } catch (err: any) {
+      if (reqId !== subjectsReqIdRef.current) return;
+      setImpSubjects([]);
+      setImpSubjectsError(err?.message || 'Failed to load subjects for the selected class.');
+    } finally {
+      if (reqId === subjectsReqIdRef.current) {
+        setImpSubjectsLoading(false);
+      }
+    }
+  }, []);
+
+  const fetchImportChapters = useCallback(async (classId: string, subjectId: string) => {
+    const reqId = ++chaptersReqIdRef.current;
+    if (!classId || !subjectId) {
+      setImpChapters([]);
+      setImpChaptersLoading(false);
+      setImpChaptersError(null);
+      return;
+    }
+    setImpChaptersLoading(true);
+    setImpChaptersError(null);
+    try {
+      const list = await SelfTestApi.listChaptersForClassAndSubject(classId, subjectId);
+      if (reqId !== chaptersReqIdRef.current) return; // Ignore stale response
+      setImpChapters(list || []);
+    } catch (err: any) {
+      if (reqId !== chaptersReqIdRef.current) return;
+      setImpChapters([]);
+      setImpChaptersError(err?.message || 'Failed to load chapters for the selected class and subject.');
+    } finally {
+      if (reqId === chaptersReqIdRef.current) {
+        setImpChaptersLoading(false);
+      }
+    }
+  }, []);
+
+  const handleImportClassChange = (newClassId: string) => {
+    // Immediately invalidate any in-flight subject/chapter requests
+    chaptersReqIdRef.current++;
+    setImpClassId(newClassId);
+    setImpSubjectId('');
+    setImpChapterId('');
+    setImpSubjects([]);
+    setImpChapters([]);
+    setImpSubjectsError(null);
+    setImpChaptersError(null);
+    setImpChaptersLoading(false);
+    setVersions([]);
+    setSelectedVersionId('');
+    setQuestions([]);
+    setLastImportSummary(null);
+    void fetchImportSubjects(newClassId);
+  };
+
+  const handleImportSubjectChange = (newSubjectId: string) => {
+    setImpSubjectId(newSubjectId);
+    setImpChapterId('');
+    setImpChapters([]);
+    setImpChaptersError(null);
+    setVersions([]);
+    setSelectedVersionId('');
+    setQuestions([]);
+    setLastImportSummary(null);
+    void fetchImportChapters(impClassId, newSubjectId);
+  };
+
   const loadAll = useCallback(async () => {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const [cls, subs, ov] = await Promise.all([
+      // Load Classes independently so the Class 1–12 dropdown always populates
+      // even if self_test_subjects / self_test_chapters are missing or failing.
+      const [clsRes, subsRes, ovRes] = await Promise.allSettled([
         SelfTestApi.listClasses(),
         SelfTestApi.listSubjects(),
         SelfTestApi.getOverview({
@@ -103,11 +212,34 @@ export function SelfTestManagement() {
           subjectId: filterSubjectId || undefined,
         }),
       ]);
-      setClasses(cls);
-      setSubjects(subs);
-      setOverview(ov);
-    } catch (err: any) {
-      setErrorMsg(err?.message || 'Failed to load Self Test Management data.');
+
+      const errors: string[] = [];
+      if (clsRes.status === 'fulfilled') {
+        setClasses(clsRes.value);
+      } else {
+        errors.push(clsRes.reason?.message || 'Failed to load classes.');
+      }
+
+      if (subsRes.status === 'fulfilled') {
+        setSubjects(subsRes.value);
+      } else {
+        setSubjects([]);
+        errors.push(subsRes.reason?.message || 'Failed to load subjects.');
+      }
+
+      if (ovRes.status === 'fulfilled') {
+        setOverview(ovRes.value);
+      } else {
+        setOverview([]);
+        const ovErr = ovRes.reason?.message || 'Failed to load chapter overview.';
+        if (!errors.some((e) => e === ovErr)) {
+          errors.push(ovErr);
+        }
+      }
+
+      if (errors.length > 0) {
+        setErrorMsg(errors[0]);
+      }
     } finally {
       setLoading(false);
     }
@@ -125,8 +257,11 @@ export function SelfTestManagement() {
     }
   }, [subTab]);
 
-  // Selected chapter for Import tab
-  const selectedImportChapter = overview.find((c) => c.chapterId === impChapterId) || null;
+  // Selected chapter for Import tab (prefer freshly fetched cascading chapters)
+  const selectedImportChapter =
+    impChapters.find((c) => c.chapterId === impChapterId) ||
+    overview.find((c) => c.chapterId === impChapterId) ||
+    null;
 
   const loadVersionsAndQuestions = useCallback(async (selfTestId: string, preferVersionId?: string) => {
     try {
@@ -422,11 +557,17 @@ export function SelfTestManagement() {
   };
 
   const openImportForChapter = (ch: ChapterOverviewItem) => {
-    setImpClassId(ch.classId);
+    const gradeOptionId = normalizeToGradeOptionId(ch.classId);
+    setImpClassId(gradeOptionId);
     setImpSubjectId(ch.subjectId);
     setImpChapterId(ch.chapterId);
     setSelectedVersionId(ch.latestVersionId || '');
+    setImpSubjectsError(null);
+    setImpChaptersError(null);
+    setLastImportSummary(null);
     setSubTab('import');
+    void fetchImportSubjects(gradeOptionId);
+    void fetchImportChapters(gradeOptionId, ch.subjectId);
   };
 
   // KPIs
@@ -505,7 +646,7 @@ export function SelfTestManagement() {
                 <label>Filter by Class</label>
                 <select className="st-select" value={filterClassId} onChange={(e) => setFilterClassId(e.target.value)}>
                   <option value="">All Classes</option>
-                  {classes.map((c) => <option key={c.id} value={c.id}>Class {c.name}</option>)}
+                  {classes.map((c) => <option key={c.id} value={c.id}>{c.label || `Class ${c.name}`}</option>)}
                 </select>
               </div>
               <div className="st-field">
@@ -608,7 +749,7 @@ export function SelfTestManagement() {
                     className={`st-chip ${subjectClassIds.includes(c.id) ? 'st-chip--selected' : ''}`}
                     onClick={() => toggleClassChip(c.id)}
                   >
-                    Class {c.name}
+                    {c.label || `Class ${c.name}`}
                   </button>
                 ))}
               </div>
@@ -664,7 +805,10 @@ export function SelfTestManagement() {
                                 setSubjectName(sub.name);
                                 setSubjectCode(sub.code || '');
                                 setSubjectDesc(sub.description || '');
-                                setSubjectClassIds(sub.assignedClasses.filter((c) => c.isActive).map((c) => c.classId));
+                                const mappedClassIds = sub.assignedClasses
+                                  .filter((c) => c.isActive)
+                                  .map((c) => normalizeToGradeOptionId(c.classId));
+                                setSubjectClassIds(Array.from(new Set(mappedClassIds)));
                               }}
                             >
                               <Edit3 size={13} /> Edit
@@ -694,7 +838,7 @@ export function SelfTestManagement() {
                 <label>Class *</label>
                 <select className="st-select" value={chClassId} onChange={(e) => setChClassId(e.target.value)}>
                   <option value="">Select Class</option>
-                  {classes.map((c) => <option key={c.id} value={c.id}>Class {c.name}</option>)}
+                  {classes.map((c) => <option key={c.id} value={c.id}>{c.label || `Class ${c.name}`}</option>)}
                 </select>
               </div>
               <div className="st-field">
@@ -773,27 +917,95 @@ export function SelfTestManagement() {
             <h2 className="st-card__title"><FileUp size={18} /> Import Chapter Question Bank PDF & Answer Key PDF</h2>
             <div className="st-form-grid">
               <div className="st-field">
-                <label>Class</label>
-                <select className="st-select" value={impClassId} onChange={(e) => { setImpClassId(e.target.value); setImpSubjectId(''); setImpChapterId(''); }}>
-                  <option value="">Select Class</option>
-                  {classes.map((c) => <option key={c.id} value={c.id}>Class {c.name}</option>)}
+                <label>Class *</label>
+                <select
+                  className="st-select"
+                  value={impClassId}
+                  onChange={(e) => handleImportClassChange(e.target.value)}
+                >
+                  <option value="">Select Class (Class 1–12)</option>
+                  {classes.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.label || `Class ${c.name}`}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div className="st-field">
-                <label>Subject</label>
-                <select className="st-select" value={impSubjectId} onChange={(e) => { setImpSubjectId(e.target.value); setImpChapterId(''); }}>
-                  <option value="">Select Subject</option>
-                  {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                <label>Subject *</label>
+                <select
+                  className="st-select"
+                  value={impSubjectId}
+                  disabled={!impClassId || impSubjectsLoading}
+                  onChange={(e) => handleImportSubjectChange(e.target.value)}
+                >
+                  <option value="">
+                    {!impClassId
+                      ? 'Select a class first'
+                      : impSubjectsLoading
+                        ? 'Loading subjects...'
+                        : impSubjectsError
+                          ? 'Unable to load subjects'
+                          : impSubjects.length === 0
+                            ? `No subjects configured for ${getClassLabel(impClassId)}`
+                            : 'Select Subject'}
+                  </option>
+                  {impSubjects.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
                 </select>
+                {impSubjectsError && (
+                  <small style={{ color: '#dc2626', display: 'block', marginTop: '0.3rem' }}>
+                    {impSubjectsError}
+                  </small>
+                )}
+                {!impSubjectsLoading && !impSubjectsError && impClassId && impSubjects.length === 0 && (
+                  <small style={{ color: '#64748b', display: 'block', marginTop: '0.3rem' }}>
+                    No subjects are assigned to {getClassLabel(impClassId)} yet. Configure them in the Subjects tab.
+                  </small>
+                )}
               </div>
               <div className="st-field">
                 <label>Chapter *</label>
-                <select className="st-select" value={impChapterId} onChange={(e) => setImpChapterId(e.target.value)}>
-                  <option value="">Select Chapter</option>
-                  {overview
-                    .filter((c) => (!impClassId || c.classId === impClassId) && (!impSubjectId || c.subjectId === impSubjectId))
-                    .map((c) => <option key={c.chapterId} value={c.chapterId}>{c.chapterName} (Class {c.className} • {c.subjectName})</option>)}
+                <select
+                  className="st-select"
+                  value={impChapterId}
+                  disabled={!impSubjectId || impChaptersLoading}
+                  onChange={(e) => {
+                    setImpChapterId(e.target.value);
+                    setSelectedVersionId('');
+                    setLastImportSummary(null);
+                  }}
+                >
+                  <option value="">
+                    {!impSubjectId
+                      ? 'Select a subject first'
+                      : impChaptersLoading
+                        ? 'Loading chapters...'
+                        : impChaptersError
+                          ? 'Unable to load chapters'
+                          : impChapters.length === 0
+                            ? 'No chapters configured for this selection'
+                            : 'Select Chapter'}
+                  </option>
+                  {impChapters.map((c) => (
+                    <option key={c.chapterId} value={c.chapterId}>
+                      {c.chapterName}
+                    </option>
+                  ))}
                 </select>
+                {impChaptersError && (
+                  <small style={{ color: '#dc2626', display: 'block', marginTop: '0.3rem' }}>
+                    {impChaptersError}
+                  </small>
+                )}
+                {!impChaptersLoading && !impChaptersError && impSubjectId && impChapters.length === 0 && (
+                  <small style={{ color: '#64748b', display: 'block', marginTop: '0.3rem' }}>
+                    No chapters exist for {getClassLabel(impClassId)} and this subject yet. Add one in the Chapters tab.
+                  </small>
+                )}
               </div>
             </div>
 
