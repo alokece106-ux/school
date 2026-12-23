@@ -27,8 +27,14 @@ const DEVANAGARI_OPTION_MAP: Record<string, McqOption> = {
 
 const DEVANAGARI_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
 
+function normalizeUnicodeText(input: string): string {
+  // Safe NFC normalization preserves all Devanagari vowels, consonants, matras,
+  // halant/virama, chandrabindu, anusvara, nukta, math symbols, and punctuation.
+  return (input || '').normalize('NFC');
+}
+
 function normalizeDigits(input: string): string {
-  let out = input;
+  let out = normalizeUnicodeText(input);
   for (let i = 0; i < DEVANAGARI_DIGITS.length; i++) {
     out = out.replaceAll(DEVANAGARI_DIGITS[i], String(i));
   }
@@ -36,12 +42,90 @@ function normalizeDigits(input: string): string {
 }
 
 export function normalizeQuestionHash(text: string): string {
-  const normalized = (text || '')
+  const normalized = normalizeUnicodeText(text || '')
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .replace(/[^\p{L}\p{N}]+/gu, '')
     .trim();
   return crypto.createHash('sha256').update(normalized).digest('hex');
+}
+
+export interface TextCorruptionReport {
+  isCorrupted: boolean;
+  replacementCount: number;
+  puaCount: number;
+  boxCount: number;
+  controlCharCount: number;
+  latinExtendedInDevanagariCount: number;
+  visualIMatraCount: number;
+  sampleBadCodepoints: string[];
+  reasons: string[];
+}
+
+/**
+ * Detects distorted / corrupted Hindi & Unicode text produced by scanned PDFs
+ * or broken subsetted CID /ToUnicode CMaps (common with "Microsoft: Print To PDF").
+ */
+export function detectTextCorruption(input: string): TextCorruptionReport {
+  const text = input || '';
+  const hasDevanagari = /[\u0900-\u097F]/.test(text);
+
+  let replacementCount = 0;
+  let puaCount = 0;
+  let boxCount = 0;
+  let controlCharCount = 0;
+  let latinExtendedInDevanagariCount = 0;
+  const badSet = new Set<string>();
+
+  for (const ch of Array.from(text)) {
+    const cp = ch.codePointAt(0)!;
+    if (cp === 0xfffd) {
+      replacementCount++;
+      badSet.add('U+FFFD');
+    } else if (cp >= 0xe000 && cp <= 0xf8ff) {
+      puaCount++;
+      if (badSet.size < 12) badSet.add(`U+${cp.toString(16).toUpperCase().padStart(4, '0')}`);
+    } else if ((cp >= 0x25a0 && cp <= 0x25ff) || cp === 0x2b1b || cp === 0x2b1c) {
+      boxCount++;
+      if (badSet.size < 12) badSet.add(`U+${cp.toString(16).toUpperCase().padStart(4, '0')}`);
+    } else if ((cp < 0x20 && cp !== 0x0a && cp !== 0x0d && cp !== 0x09) || (cp >= 0x7f && cp <= 0x9f)) {
+      controlCharCount++;
+      if (badSet.size < 12) badSet.add(`U+${cp.toString(16).toUpperCase().padStart(4, '0')}`);
+    } else if (hasDevanagari && cp >= 0x0100 && cp <= 0x036f) {
+      // Latin-Extended / IPA / Spacing Modifier / Combining Diacritical glyphs appearing
+      // inside Devanagari text are the hallmark of corrupted PDF /ToUnicode CMaps.
+      latinExtendedInDevanagariCount++;
+      if (badSet.size < 12) badSet.add(`U+${cp.toString(16).toUpperCase().padStart(4, '0')}`);
+    }
+  }
+
+  // Visual-order short-i matra (U+093F) at word boundary cannot occur in valid logical Unicode Hindi
+  const visualIMatches = text.match(/(?:^|[\s(\-–—"‘“'"/])\u093F/g);
+  const visualIMatraCount = visualIMatches ? visualIMatches.length : 0;
+
+  const reasons: string[] = [];
+  if (replacementCount > 0) reasons.push(`${replacementCount} replacement character(s) ()`);
+  if (puaCount > 0) reasons.push(`${puaCount} private-use glyph(s)`);
+  if (boxCount > 0) reasons.push(`${boxCount} box/placeholder symbol(s)`);
+  if (controlCharCount > 0) reasons.push(`${controlCharCount} unexpected control character(s)`);
+  if (latinExtendedInDevanagariCount > 0) {
+    reasons.push(`${latinExtendedInDevanagariCount} corrupted font-mapped character(s) inside Hindi text`);
+  }
+  if (visualIMatraCount > 0) {
+    reasons.push(`${visualIMatraCount} visually reordered Devanagari i-matra(s)`);
+  }
+
+  return {
+    isCorrupted: reasons.length > 0,
+    replacementCount,
+    puaCount,
+    boxCount,
+    controlCharCount,
+    latinExtendedInDevanagariCount,
+    visualIMatraCount,
+    sampleBadCodepoints: Array.from(badSet).slice(0, 10),
+    reasons,
+  };
 }
 
 export function validateQuestionFields(input: {
@@ -67,6 +151,15 @@ export function validateQuestionFields(input: {
   if (!input.correctOption || !['A', 'B', 'C', 'D'].includes(input.correctOption)) {
     flags.push('missing_answer');
   }
+
+  const combined = [input.questionText, input.optionA, input.optionB, input.optionC, input.optionD]
+    .filter(Boolean)
+    .join(' ');
+  const quality = detectTextCorruption(combined);
+  if (quality.isCorrupted) {
+    flags.push('corrupted_text');
+  }
+
   return flags;
 }
 
@@ -85,7 +178,7 @@ export async function extractPdfText(pdfBuffer: Buffer): Promise<string> {
   const { extractText, getDocumentProxy } = await import('unpdf');
   const pdf = await getDocumentProxy(new Uint8Array(pdfBuffer));
   const { text } = await extractText(pdf, { mergePages: true });
-  return normalizeDigits(Array.isArray(text) ? text.join('\n') : String(text || ''));
+  return normalizeUnicodeText(normalizeDigits(Array.isArray(text) ? text.join('\n') : String(text || '')));
 }
 
 /**
@@ -243,20 +336,50 @@ export function buildValidatedImportResult(
   const issues: Array<{ type: string; questionNo?: number; message: string }> = [];
   let matchedCount = 0;
   let duplicateCount = 0;
+  let corruptedQuestionCount = 0;
+  let totalVisualIMatras = 0;
+  let totalCorruptedChars = 0;
+  const globalBadCodepoints = new Set<string>();
 
   const questions: ParsedQuestionItem[] = parsedQuestions.map((q) => {
     const keyEntry = answerMap.get(q.sourceQuestionNo);
     let correctOption: McqOption | null = keyEntry?.answer || q.inlineAnswer || null;
     const explanation = keyEntry?.explanation || q.explanation || null;
 
+    const cleanQText = normalizeUnicodeText(q.questionText);
+    const cleanA = normalizeUnicodeText(q.optionA);
+    const cleanB = normalizeUnicodeText(q.optionB);
+    const cleanC = normalizeUnicodeText(q.optionC);
+    const cleanD = normalizeUnicodeText(q.optionD);
+
     const flags = validateQuestionFields({
-      questionText: q.questionText,
-      optionA: q.optionA,
-      optionB: q.optionB,
-      optionC: q.optionC,
-      optionD: q.optionD,
+      questionText: cleanQText,
+      optionA: cleanA,
+      optionB: cleanB,
+      optionC: cleanC,
+      optionD: cleanD,
       correctOption,
     });
+
+    if (flags.includes('corrupted_text')) {
+      corruptedQuestionCount++;
+      const quality = detectTextCorruption(`${cleanQText} ${cleanA} ${cleanB} ${cleanC} ${cleanD}`);
+      totalVisualIMatras += quality.visualIMatraCount;
+      totalCorruptedChars +=
+        quality.replacementCount +
+        quality.puaCount +
+        quality.boxCount +
+        quality.controlCharCount +
+        quality.latinExtendedInDevanagariCount;
+      for (const cp of quality.sampleBadCodepoints) {
+        if (globalBadCodepoints.size < 12) globalBadCodepoints.add(cp);
+      }
+      issues.push({
+        type: 'corrupted_text',
+        questionNo: q.sourceQuestionNo,
+        message: `Question ${q.sourceQuestionNo}: Distorted/corrupted text detected (${quality.reasons.join(', ')}). Manual review required.`,
+      });
+    }
 
     if (keyEntry && q.inlineAnswer && keyEntry.answer !== q.inlineAnswer) {
       flags.push('answer_mismatch');
@@ -272,7 +395,7 @@ export function buildValidatedImportResult(
       flags.push('uncertain_extraction');
     }
 
-    const contentHash = normalizeQuestionHash(q.questionText);
+    const contentHash = normalizeQuestionHash(cleanQText);
     if (contentHash && seenHashes.has(contentHash)) {
       flags.push('duplicate');
       duplicateCount++;
@@ -302,13 +425,13 @@ export function buildValidatedImportResult(
 
     return {
       sourceQuestionNo: q.sourceQuestionNo,
-      questionText: q.questionText,
-      optionA: q.optionA,
-      optionB: q.optionB,
-      optionC: q.optionC,
-      optionD: q.optionD,
+      questionText: cleanQText,
+      optionA: cleanA,
+      optionB: cleanB,
+      optionC: cleanC,
+      optionD: cleanD,
       correctOption,
-      explanation,
+      explanation: explanation ? normalizeUnicodeText(explanation) : null,
       validationFlags: Array.from(new Set(flags)),
       contentHash,
     };
@@ -333,6 +456,15 @@ export function buildValidatedImportResult(
     }
   }
 
+  const likelyBrokenFontCMap =
+    corruptedQuestionCount > 0 && (totalVisualIMatras >= 3 || totalCorruptedChars >= 10);
+  const warningMessage =
+    corruptedQuestionCount === 0
+      ? null
+      : likelyBrokenFontCMap
+        ? `Broken Hindi/Devanagari PDF font encoding (/ToUnicode CMap) detected in ${corruptedQuestionCount} of ${questions.length} question(s). This commonly happens with PDFs created via "Microsoft: Print To PDF". Affected questions are flagged as "corrupted_text" and blocked from auto-verification. Re-export the source document using "Save as PDF" (Word / Google Docs / LibreOffice) with embedded Unicode fonts, or repair the flagged questions before publishing.`
+        : `${corruptedQuestionCount} question(s) contain suspicious or corrupted characters and have been flagged for manual review.`;
+
   return {
     questions,
     extractedQuestionCount: questions.length,
@@ -341,5 +473,13 @@ export function buildValidatedImportResult(
     duplicateCount,
     issueCount: issues.length,
     issues,
+    textQuality: {
+      corruptedQuestionCount,
+      likelyBrokenFontCMap,
+      visualIMatraCount: totalVisualIMatras,
+      corruptedCharCount: totalCorruptedChars,
+      sampleBadCodepoints: Array.from(globalBadCodepoints).slice(0, 10),
+      warningMessage,
+    },
   };
 }

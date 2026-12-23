@@ -37,7 +37,8 @@ export type ValidationFlag =
   | 'missing_answer'
   | 'duplicate'
   | 'uncertain_extraction'
-  | 'answer_mismatch';
+  | 'answer_mismatch'
+  | 'corrupted_text';
 
 export interface ParsedQuestionItem {
   sourceQuestionNo: number;
@@ -52,6 +53,15 @@ export interface ParsedQuestionItem {
   contentHash: string;
 }
 
+export interface TextQualitySummary {
+  corruptedQuestionCount: number;
+  likelyBrokenFontCMap: boolean;
+  visualIMatraCount: number;
+  corruptedCharCount: number;
+  sampleBadCodepoints: string[];
+  warningMessage: string | null;
+}
+
 export interface PdfImportParseResult {
   questions: ParsedQuestionItem[];
   extractedQuestionCount: number;
@@ -64,6 +74,7 @@ export interface PdfImportParseResult {
     questionNo?: number;
     message: string;
   }>;
+  textQuality: TextQualitySummary;
 }
 
 export interface SelfTestQuestionSelectionItem {

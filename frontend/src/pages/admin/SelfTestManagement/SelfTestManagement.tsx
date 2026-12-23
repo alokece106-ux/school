@@ -1138,17 +1138,27 @@ export function SelfTestManagement() {
             )}
 
             {lastImportSummary && (
-              <div className="st-alert st-alert--info" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '0.4rem' }}>
-                <span>
-                  Extracted: <strong>{lastImportSummary.extractedQuestionCount}</strong> • Answers Mapped: <strong>{lastImportSummary.matchedCount}</strong> • Duplicates: <strong>{lastImportSummary.duplicateCount}</strong> • Issues: <strong>{lastImportSummary.issueCount}</strong>
-                </span>
-                {Array.isArray(lastImportSummary.issues) && lastImportSummary.issues.length > 0 && (
-                  <small style={{ color: '#475569' }}>
-                    {lastImportSummary.issues.slice(0, 3).map((i: any) => i.message).join(' | ')}
-                    {lastImportSummary.issues.length > 3 ? ` (+${lastImportSummary.issues.length - 3} more in Review Questions below)` : ''}
-                  </small>
+              <>
+                {lastImportSummary.textQuality?.corruptedQuestionCount > 0 && (
+                  <div className="st-alert st-alert--error" role="alert" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '0.35rem' }}>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 700 }}>
+                      <AlertCircle size={15} /> Hindi / Unicode Text Distortion Detected ({lastImportSummary.textQuality.corruptedQuestionCount} question(s))
+                    </span>
+                    <small>{lastImportSummary.textQuality.warningMessage}</small>
+                  </div>
                 )}
-              </div>
+                <div className="st-alert st-alert--info" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '0.4rem' }}>
+                  <span>
+                    Extracted: <strong>{lastImportSummary.extractedQuestionCount}</strong> • Answers Mapped: <strong>{lastImportSummary.matchedCount}</strong> • Duplicates: <strong>{lastImportSummary.duplicateCount}</strong> • Issues: <strong>{lastImportSummary.issueCount}</strong>
+                  </span>
+                  {Array.isArray(lastImportSummary.issues) && lastImportSummary.issues.length > 0 && (
+                    <small style={{ color: '#475569' }}>
+                      {lastImportSummary.issues.slice(0, 3).map((i: any) => i.message).join(' | ')}
+                      {lastImportSummary.issues.length > 3 ? ` (+${lastImportSummary.issues.length - 3} more in Review Questions below)` : ''}
+                    </small>
+                  )}
+                </div>
+              </>
             )}
           </form>
 
@@ -1200,7 +1210,9 @@ export function SelfTestManagement() {
                           {q.verification_status}
                         </span>
                         {(q.validation_flags || []).map((f) => (
-                          <span key={f} className="st-badge st-badge--danger">{f}</span>
+                          <span key={f} className="st-badge st-badge--danger">
+                            {f === 'corrupted_text' ? 'Corrupted Text (Review Required)' : f}
+                          </span>
                         ))}
                       </div>
                       <button type="button" className="st-btn st-btn--ghost st-btn--sm" onClick={() => setEditingQuestion({ ...q })}>

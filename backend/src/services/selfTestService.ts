@@ -1336,6 +1336,7 @@ export class SelfTestService {
           duplicateCount: parsed.duplicateCount,
           issueCount: parsed.issueCount,
           issues: parsed.issues,
+          textQuality: parsed.textQuality,
         },
         storage: {
           bucket: STORAGE_BUCKET,

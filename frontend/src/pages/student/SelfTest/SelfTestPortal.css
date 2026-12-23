@@ -9,6 +9,7 @@
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+  font-family: 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', var(--font-body), sans-serif;
 }
 
 .st-hero {
@@ -134,9 +135,10 @@
 }
 
 .st-runner-qtext {
-  font-size: 1.08rem;
+  font-family: 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', var(--font-body), sans-serif;
+  font-size: 1.1rem;
   font-weight: 600;
-  line-height: 1.6;
+  line-height: 1.75;
   color: var(--color-text);
   white-space: pre-wrap;
 }
@@ -148,6 +150,8 @@
 }
 
 .st-runner-opt {
+  font-family: 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', var(--font-body), sans-serif;
+  line-height: 1.65;
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
@@ -239,6 +243,8 @@
 }
 
 .st-review-card {
+  font-family: 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', var(--font-body), sans-serif;
+  line-height: 1.7;
   background: var(--color-surface);
   border: 1px solid var(--color-border, #cbd5e1);
   border-left: 5px solid #94a3b8;
