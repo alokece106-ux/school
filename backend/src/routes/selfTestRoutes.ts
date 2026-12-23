@@ -109,6 +109,11 @@ router.post(
 
 router.get('/admin/versions/:versionId/questions', requireAdminAuth, SelfTestController.listQuestions);
 router.post(
+  '/admin/versions/:versionId/reprocess',
+  requireAdminAuth,
+  SelfTestController.reprocessVersion
+);
+router.post(
   '/admin/versions/:versionId/questions/verify',
   requireAdminAuth,
   SelfTestController.bulkVerifyQuestions

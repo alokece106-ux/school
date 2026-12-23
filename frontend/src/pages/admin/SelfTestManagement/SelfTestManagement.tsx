@@ -561,6 +561,38 @@ export function SelfTestManagement() {
     }
   };
 
+  const handleReprocessVersion = async () => {
+    if (!selectedVersionId || !selectedImportChapter?.selfTestId || uploadingRef.current) return;
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setUploadError(null);
+    uploadingRef.current = true;
+    setUploadingPdf(true);
+    setUploadStage('Reprocessing archived source PDF with Hybrid Hindi Engine...');
+    try {
+      const result = await SelfTestApi.reprocessVersion(selectedVersionId);
+      setLastImportSummary(result.parseSummary);
+      setUploadStage('Reprocessing completed — new draft version created.');
+      const methodLabel =
+        result.parseSummary.textQuality?.extractionMethod === 'native_with_cmap_repair'
+          ? 'Hybrid CID CMap Auto-Repair'
+          : result.parseSummary.textQuality?.extractionMethod === 'native'
+            ? 'Native Unicode'
+            : 'Hybrid (Review Required)';
+      setSuccessMsg(
+        `Created v${result.version.version_number} via ${methodLabel}: ${result.parseSummary.extractedQuestionCount} question(s), ${result.parseSummary.textQuality?.corruptedQuestionCount ?? 0} corrupted. Previous version preserved.`
+      );
+      await loadAll();
+      await loadVersionsAndQuestions(selectedImportChapter.selfTestId, result.version.id);
+    } catch (err: any) {
+      setUploadStage(null);
+      setErrorMsg(err?.message || 'Failed to reprocess version.');
+    } finally {
+      uploadingRef.current = false;
+      setUploadingPdf(false);
+    }
+  };
+
   const handleBulkVerify = async () => {
     if (!selectedVersionId) return;
     try {
@@ -1185,6 +1217,9 @@ export function SelfTestManagement() {
                   </select>
                   {selectedVersionId && (
                     <>
+                      <button type="button" className="st-btn st-btn--ghost st-btn--sm" onClick={handleReprocessVersion} disabled={uploadingPdf} title="Re-extract questions from the archived source PDF into a new draft version">
+                        <RefreshCw size={14} className={uploadingPdf ? 'st-spin' : ''} /> Reprocess PDF
+                      </button>
                       <button type="button" className="st-btn st-btn--primary st-btn--sm" onClick={handleBulkVerify}>
                         <CheckCircle2 size={14} /> Verify All Valid
                       </button>

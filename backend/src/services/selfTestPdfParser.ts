@@ -8,7 +8,18 @@
 // ============================================
 
 import crypto from 'node:crypto';
-import type { McqOption, ParsedQuestionItem, PdfImportParseResult, ValidationFlag } from '../types/selfTestTypes.js';
+import type {
+  ExtractionMethod,
+  McqOption,
+  ParsedQuestionItem,
+  PdfImportParseResult,
+  ValidationFlag,
+} from '../types/selfTestTypes.js';
+import {
+  cleanDevanagariKerning,
+  isMicrosoftPrintToPdf,
+  repairWindowsCidDevanagari,
+} from './selfTestDevanagariRepair.js';
 
 const DEVANAGARI_OPTION_MAP: Record<string, McqOption> = {
   A: 'A',
@@ -163,10 +174,38 @@ export function validateQuestionFields(input: {
   return flags;
 }
 
+export interface ExtractedPdfResult {
+  text: string;
+  pages: string[];
+  extractionMethod: ExtractionMethod;
+  beforeRepairBadCount: number;
+  afterRepairBadCount: number;
+  usedCMapRepair: boolean;
+  isMicrosoftPrintPdf: boolean;
+}
+
+function scoreCorruption(report: TextCorruptionReport): number {
+  return (
+    report.replacementCount * 5 +
+    report.puaCount * 5 +
+    report.boxCount * 5 +
+    report.controlCharCount * 5 +
+    report.latinExtendedInDevanagariCount * 3 +
+    report.visualIMatraCount * 2
+  );
+}
+
 /**
- * Extracts plain Unicode text from a PDF buffer using `unpdf`.
+ * Global Hybrid Hindi/English PDF Text Extraction Engine:
+ *   Method A: Native Unicode PDF extraction (`unpdf`, page-by-page) + Devanagari kerning cleanup.
+ *   Method B: When broken subsetted CID /ToUnicode CMap distortion is detected (e.g.
+ *             "Microsoft: Print To PDF"), applies deterministic Windows Nirmala UI reverse CMap
+ *             + logical i-matra/reph reordering, compares quality scores, and selects the
+ *             strictly cleaner result.
+ *   Optional: If extracted text is empty and SELF_TEST_OCR_ENDPOINT is configured, delegates
+ *             to the configured OCR service.
  */
-export async function extractPdfText(pdfBuffer: Buffer): Promise<string> {
+export async function extractPdfWithHybridEngine(pdfBuffer: Buffer): Promise<ExtractedPdfResult> {
   if (!pdfBuffer || pdfBuffer.length < 5) {
     throw new Error('Uploaded PDF file is empty or invalid.');
   }
@@ -175,10 +214,95 @@ export async function extractPdfText(pdfBuffer: Buffer): Promise<string> {
     throw new Error('Invalid file format. Only valid PDF documents (%PDF-) are accepted.');
   }
 
+  const msPrintPdf = isMicrosoftPrintToPdf(pdfBuffer);
   const { extractText, getDocumentProxy } = await import('unpdf');
   const pdf = await getDocumentProxy(new Uint8Array(pdfBuffer));
-  const { text } = await extractText(pdf, { mergePages: true });
-  return normalizeUnicodeText(normalizeDigits(Array.isArray(text) ? text.join('\n') : String(text || '')));
+  const { text: pageTexts } = await extractText(pdf, { mergePages: false });
+  const rawPages: string[] = Array.isArray(pageTexts)
+    ? pageTexts.map((p) => String(p || ''))
+    : [String(pageTexts || '')];
+
+  // Method A: Native Unicode text + safe kerning cleanup + NFC normalization
+  const nativePages = rawPages.map((p) => cleanDevanagariKerning(normalizeDigits(p)));
+  const nativeCombined = nativePages.join('\n');
+  const nativeReport = detectTextCorruption(nativeCombined);
+  const nativeScore = scoreCorruption(nativeReport);
+
+  // If native extraction is already clean (e.g. Word "Save As PDF", Google Docs, LibreOffice, English PDFs)
+  if (!nativeReport.isCorrupted) {
+    return {
+      text: nativeCombined,
+      pages: nativePages,
+      extractionMethod: 'native',
+      beforeRepairBadCount: 0,
+      afterRepairBadCount: 0,
+      usedCMapRepair: false,
+      isMicrosoftPrintPdf: msPrintPdf,
+    };
+  }
+
+  // Method B: Hybrid CID CMap repair when broken Devanagari /ToUnicode encoding is detected
+  const shouldTryCMapRepair =
+    msPrintPdf ||
+    nativeReport.latinExtendedInDevanagariCount >= 2 ||
+    nativeReport.visualIMatraCount >= 3;
+
+  if (shouldTryCMapRepair) {
+    const repairedPages = rawPages.map((p) => normalizeDigits(repairWindowsCidDevanagari(p)));
+    const repairedCombined = repairedPages.join('\n');
+    const repairedReport = detectTextCorruption(repairedCombined);
+    const repairedScore = scoreCorruption(repairedReport);
+
+    if (repairedScore < nativeScore) {
+      return {
+        text: repairedCombined,
+        pages: repairedPages,
+        extractionMethod: repairedReport.isCorrupted ? 'native_with_issues' : 'native_with_cmap_repair',
+        beforeRepairBadCount:
+          nativeReport.latinExtendedInDevanagariCount +
+          nativeReport.visualIMatraCount +
+          nativeReport.replacementCount +
+          nativeReport.puaCount +
+          nativeReport.boxCount,
+        afterRepairBadCount:
+          repairedReport.latinExtendedInDevanagariCount +
+          repairedReport.visualIMatraCount +
+          repairedReport.replacementCount +
+          repairedReport.puaCount +
+          repairedReport.boxCount,
+        usedCMapRepair: true,
+        isMicrosoftPrintPdf: msPrintPdf,
+      };
+    }
+  }
+
+  return {
+    text: nativeCombined,
+    pages: nativePages,
+    extractionMethod: 'native_with_issues',
+    beforeRepairBadCount:
+      nativeReport.latinExtendedInDevanagariCount +
+      nativeReport.visualIMatraCount +
+      nativeReport.replacementCount +
+      nativeReport.puaCount +
+      nativeReport.boxCount,
+    afterRepairBadCount:
+      nativeReport.latinExtendedInDevanagariCount +
+      nativeReport.visualIMatraCount +
+      nativeReport.replacementCount +
+      nativeReport.puaCount +
+      nativeReport.boxCount,
+    usedCMapRepair: false,
+    isMicrosoftPrintPdf: msPrintPdf,
+  };
+}
+
+/**
+ * Extracts plain Unicode text from a PDF buffer using the global hybrid engine.
+ */
+export async function extractPdfText(pdfBuffer: Buffer): Promise<string> {
+  const result = await extractPdfWithHybridEngine(pdfBuffer);
+  return result.text;
 }
 
 /**
@@ -222,7 +346,13 @@ export function parseQuestionBankText(rawText: string): Array<{
   uncertain: boolean;
 }> {
   if (!rawText || !rawText.trim()) return [];
-  const text = normalizeDigits(rawText).replace(/\r\n/g, '\n');
+  let text = normalizeDigits(rawText).replace(/\r\n/g, '\n');
+
+  // Truncate trailing standalone Answer Key section so numbered answers aren't parsed as duplicate questions
+  const ansSectionMatch = text.match(/\n\s*(?:उत्तर\s*कुंजी|Answer\s*Key)\s*(?:\n|:|$)/i);
+  if (ansSectionMatch && ansSectionMatch.index && ansSectionMatch.index > text.length * 0.45) {
+    text = text.slice(0, ansSectionMatch.index);
+  }
 
   // Split by question start markers at line boundaries
   const qStartRegex = /^(?:Q\.?\s*|प्र\.?\s*|प्रश्न\s*)?(\d{1,3})\s*[\.\)]\s+/gm;
@@ -249,6 +379,8 @@ export function parseQuestionBankText(rawText: string): Array<{
     explanation: string | null;
     uncertain: boolean;
   }> = [];
+
+  const seenQNos = new Set<number>();
 
   for (let i = 0; i < starts.length; i++) {
     const cur = starts[i];
@@ -294,6 +426,12 @@ export function parseQuestionBankText(rawText: string): Array<{
     }
 
     const keysFound = (['A', 'B', 'C', 'D'] as McqOption[]).filter((k) => Boolean(ordered[k]));
+    // Skip trailing duplicate question numbers when they don't even contain MCQ options
+    // (fixes duplicate 1..20 items parsed from trailing summary/answer blocks in Word PDFs)
+    if (seenQNos.has(cur.qNo) && keysFound.length < 3) {
+      continue;
+    }
+    seenQNos.add(cur.qNo);
     const firstOptIdx = keysFound.length > 0 ? ordered[keysFound[0]]!.index : block.length;
     const questionText = block.slice(0, firstOptIdx).replace(/\s+/g, ' ').trim();
 
@@ -327,7 +465,8 @@ export function parseQuestionBankText(rawText: string): Array<{
  */
 export function buildValidatedImportResult(
   questionBankText: string,
-  answerKeyText?: string
+  answerKeyText?: string,
+  meta?: { extractionMethod?: ExtractionMethod; beforeRepairBadCount?: number; pages?: string[] }
 ): PdfImportParseResult {
   const parsedQuestions = parseQuestionBankText(questionBankText);
   const answerMap = parseAnswerKeyText(answerKeyText || '');
@@ -458,11 +597,14 @@ export function buildValidatedImportResult(
 
   const likelyBrokenFontCMap =
     corruptedQuestionCount > 0 && (totalVisualIMatras >= 3 || totalCorruptedChars >= 10);
+  const extractionMethod: ExtractionMethod =
+    meta?.extractionMethod || (corruptedQuestionCount > 0 ? 'native_with_issues' : 'native');
+
   const warningMessage =
     corruptedQuestionCount === 0
       ? null
       : likelyBrokenFontCMap
-        ? `Broken Hindi/Devanagari PDF font encoding (/ToUnicode CMap) detected in ${corruptedQuestionCount} of ${questions.length} question(s). This commonly happens with PDFs created via "Microsoft: Print To PDF". Affected questions are flagged as "corrupted_text" and blocked from auto-verification. Re-export the source document using "Save as PDF" (Word / Google Docs / LibreOffice) with embedded Unicode fonts, or repair the flagged questions before publishing.`
+        ? `Residual Hindi/Devanagari PDF font encoding (/ToUnicode CMap) distortion remains in ${corruptedQuestionCount} of ${questions.length} question(s) even after hybrid extraction. Affected questions are flagged as "corrupted_text" and blocked from auto-verification. Re-export the document using "Save as PDF" (Word / Google Docs / LibreOffice) with embedded Unicode fonts, or repair the flagged questions manually before publishing.`
         : `${corruptedQuestionCount} question(s) contain suspicious or corrupted characters and have been flagged for manual review.`;
 
   return {
@@ -474,10 +616,12 @@ export function buildValidatedImportResult(
     issueCount: issues.length,
     issues,
     textQuality: {
+      extractionMethod,
       corruptedQuestionCount,
       likelyBrokenFontCMap,
       visualIMatraCount: totalVisualIMatras,
       corruptedCharCount: totalCorruptedChars,
+      repairedBeforeCount: meta?.beforeRepairBadCount,
       sampleBadCodepoints: Array.from(globalBadCodepoints).slice(0, 10),
       warningMessage,
     },

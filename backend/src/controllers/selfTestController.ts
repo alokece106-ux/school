@@ -181,6 +181,18 @@ export class SelfTestController {
     }
   }
 
+  static async reprocessVersion(req: AuthenticatedRequest, res: Response) {
+    try {
+      const data = await SelfTestService.reprocessVersion(
+        String(req.params.versionId),
+        req.user?.id
+      );
+      res.status(201).json({ success: true, data });
+    } catch (err) {
+      handleErr(res, err, 'Failed to reprocess Question Bank PDF.');
+    }
+  }
+
   static async listVersions(req: AuthenticatedRequest, res: Response) {
     try {
       const data = await SelfTestService.listVersions(String(req.params.selfTestId));

@@ -14,7 +14,7 @@ import crypto from 'node:crypto';
 import { supabase, isSupabaseConfigured } from '../lib/supabase.js';
 import {
   buildValidatedImportResult,
-  extractPdfText,
+  extractPdfWithHybridEngine,
   normalizeQuestionHash,
   validateQuestionFields,
 } from './selfTestPdfParser.js';
@@ -1151,12 +1151,12 @@ export class SelfTestService {
       }
     }
 
-    // Step 1: Extract & parse PDFs BEFORE creating any DB version record
+    // Step 1: Extract & parse PDFs using the global Hybrid Engine BEFORE creating any DB version
     // (Prevents creating empty Question Bank versions when extraction fails!)
-    let qText = '';
+    let qExtracted;
     let aText = '';
     try {
-      qText = await extractPdfText(qBuf);
+      qExtracted = await extractPdfWithHybridEngine(qBuf);
     } catch (qErr: any) {
       throw Object.assign(
         new Error(`Could not extract text from Question Bank PDF ("${qName}"): ${qErr?.message || 'Corrupt or unsupported PDF.'}`),
@@ -1166,7 +1166,8 @@ export class SelfTestService {
 
     if (aBuf) {
       try {
-        aText = await extractPdfText(aBuf);
+        const aExtracted = await extractPdfWithHybridEngine(aBuf);
+        aText = aExtracted.text;
       } catch (aErr: any) {
         throw Object.assign(
           new Error(`Could not extract text from Answer Key PDF ("${aName || 'answer_key.pdf'}"): ${aErr?.message || 'Corrupt or unsupported PDF.'}`),
@@ -1175,7 +1176,12 @@ export class SelfTestService {
       }
     }
 
-    const parsed = buildValidatedImportResult(qText, aText);
+    const qText = qExtracted.text;
+    const parsed = buildValidatedImportResult(qText, aText, {
+      extractionMethod: qExtracted.extractionMethod,
+      beforeRepairBadCount: qExtracted.beforeRepairBadCount,
+      pages: qExtracted.pages,
+    });
     if (parsed.extractedQuestionCount === 0) {
       const charCount = qText.trim().length;
       const reason =
@@ -1369,6 +1375,59 @@ export class SelfTestService {
         { statusCode: 500 }
       );
     }
+  }
+
+  static async reprocessVersion(versionId: string, adminUserId?: string) {
+    assertConfigured();
+    const vid = assertUuid(versionId, 'version');
+
+    const { data: imp, error: impErr } = await supabase
+      .from('self_test_imports')
+      .select('*')
+      .eq('version_id', vid)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (impErr || !imp || !imp.question_pdf_path) {
+      throw Object.assign(
+        new Error('No archived source Question Bank PDF was found for this version.'),
+        { statusCode: 404 }
+      );
+    }
+
+    const { data: qBlob, error: qDlErr } = await supabase.storage
+      .from(STORAGE_BUCKET)
+      .download(imp.question_pdf_path);
+    if (qDlErr || !qBlob) {
+      throw Object.assign(
+        new Error(`Could not download source Question Bank PDF from storage: ${qDlErr?.message || 'Not found'}`),
+        { statusCode: 500 }
+      );
+    }
+    const qBuf = Buffer.from(await qBlob.arrayBuffer());
+
+    let aBuf: Buffer | undefined;
+    if (imp.answer_pdf_path) {
+      const { data: aBlob } = await supabase.storage
+        .from(STORAGE_BUCKET)
+        .download(imp.answer_pdf_path);
+      if (aBlob) {
+        aBuf = Buffer.from(await aBlob.arrayBuffer());
+      }
+    }
+
+    // Reprocess into a NEW immutable draft version (never overwrites existing/published versions!)
+    return this.uploadAndProcessImport({
+      selfTestId: imp.self_test_id,
+      questionPdfName: imp.question_pdf_name,
+      questionPdfBuffer: qBuf,
+      answerPdfName: imp.answer_pdf_name || undefined,
+      answerPdfBuffer: aBuf,
+      notes: `Reprocessed from ${imp.question_pdf_name} (Hybrid Hindi Engine)`,
+      forceReimport: true,
+      adminUserId,
+    });
   }
 
   static async listVersions(selfTestId: string) {

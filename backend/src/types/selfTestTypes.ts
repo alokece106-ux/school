@@ -42,6 +42,7 @@ export type ValidationFlag =
 
 export interface ParsedQuestionItem {
   sourceQuestionNo: number;
+  sourcePage?: number;
   questionText: string;
   optionA: string;
   optionB: string;
@@ -53,11 +54,19 @@ export interface ParsedQuestionItem {
   contentHash: string;
 }
 
+export type ExtractionMethod =
+  | 'native'
+  | 'native_with_cmap_repair'
+  | 'ocr_fallback'
+  | 'native_with_issues';
+
 export interface TextQualitySummary {
+  extractionMethod?: ExtractionMethod;
   corruptedQuestionCount: number;
   likelyBrokenFontCMap: boolean;
   visualIMatraCount: number;
   corruptedCharCount: number;
+  repairedBeforeCount?: number;
   sampleBadCodepoints: string[];
   warningMessage: string | null;
 }

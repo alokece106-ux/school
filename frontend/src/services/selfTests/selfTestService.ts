@@ -318,6 +318,10 @@ export const SelfTestApi = {
 
   listVersions: (selfTestId: string) =>
     apiJson<QuestionBankVersion[]>(`/admin/tests/${selfTestId}/versions`),
+  reprocessVersion: (versionId: string) =>
+    apiJson<any>(`/admin/versions/${versionId}/reprocess`, {
+      method: 'POST',
+    }),
   listImports: (selfTestId: string) => apiJson<any[]>(`/admin/tests/${selfTestId}/imports`),
   uploadImport: (
     selfTestId: string,
