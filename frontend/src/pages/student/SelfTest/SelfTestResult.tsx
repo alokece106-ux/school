@@ -79,9 +79,9 @@ export function SelfTestResult() {
       <div className="st-kpi-grid">
         <div className="st-kpi"><span className="st-kpi__label">Total Questions</span><span className="st-kpi__value">{result.totalQuestions}</span></div>
         <div className="st-kpi"><span className="st-kpi__label">Attempted</span><span className="st-kpi__value">{result.attemptedCount}</span></div>
-        <div className="st-kpi"><span className="st-kpi__label">Correct (+1)</span><span className="st-kpi__value" style={{ color: '#059669' }}>{result.correctCount}</span></div>
-        <div className="st-kpi"><span className="st-kpi__label">Incorrect (0)</span><span className="st-kpi__value" style={{ color: '#dc2626' }}>{result.incorrectCount}</span></div>
-        <div className="st-kpi"><span className="st-kpi__label">Unanswered (0)</span><span className="st-kpi__value" style={{ color: '#64748b' }}>{result.unansweredCount}</span></div>
+        <div className="st-kpi"><span className="st-kpi__label">Correct (+1)</span><span className="st-kpi__value st-kpi__value--success">{result.correctCount}</span></div>
+        <div className="st-kpi"><span className="st-kpi__label">Incorrect (0)</span><span className="st-kpi__value st-kpi__value--danger">{result.incorrectCount}</span></div>
+        <div className="st-kpi"><span className="st-kpi__label">Unanswered (0)</span><span className="st-kpi__value st-kpi__value--muted">{result.unansweredCount}</span></div>
         <div className="st-kpi"><span className="st-kpi__label">Percentage</span><span className="st-kpi__value">{result.percentage}%</span></div>
       </div>
 
@@ -132,8 +132,7 @@ export function SelfTestResult() {
                 return (
                   <div
                     key={opt}
-                    className={`st-opt-pill ${isRight ? 'st-opt-pill--correct' : ''}`}
-                    style={isPicked && !isRight ? { borderColor: '#dc2626', background: '#fef2f2', color: '#991b1b' } : undefined}
+                    className={`st-opt-pill ${isRight ? 'st-opt-pill--correct' : isPicked ? 'st-opt-pill--wrong' : ''}`}
                   >
                     <strong>({opt})</strong> {item.options[opt]}
                     {isRight && ' ✓'}
@@ -144,7 +143,7 @@ export function SelfTestResult() {
             </div>
 
             {item.explanation && (
-              <div style={{ fontSize: '0.86rem', color: '#334155', background: '#f1f5f9', padding: '0.6rem 0.85rem', borderRadius: '8px' }}>
+              <div className="st-explanation">
                 <strong>Explanation:</strong> {item.explanation}
               </div>
             )}

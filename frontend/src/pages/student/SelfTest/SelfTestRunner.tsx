@@ -232,7 +232,7 @@ export function SelfTestRunner() {
         <div className="st-runner-qcard">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
             <span className="st-badge st-badge--ready">Question {currentQuestion.questionOrder} of {totalCount}</span>
-            <span style={{ fontSize: '0.82rem', color: '#64748b' }}>1 Mark • No Negative Marking</span>
+            <span className="st-runner-meta-note">1 Mark • No Negative Marking</span>
           </div>
 
           <div className="st-runner-qtext">{currentQuestion.questionText}</div>
@@ -241,7 +241,7 @@ export function SelfTestRunner() {
             <img
               src={currentQuestion.imageUrl}
               alt={`Question ${currentQuestion.questionOrder} diagram`}
-              style={{ maxHeight: '280px', borderRadius: '8px', objectFit: 'contain', border: '1px solid #cbd5e1' }}
+              style={{ maxHeight: '280px', borderRadius: '8px', objectFit: 'contain', border: '1px solid var(--st-border)' }}
             />
           )}
 
@@ -312,10 +312,10 @@ export function SelfTestRunner() {
           </div>
 
           <div className="st-legend">
-            <div><span className="st-legend-dot" style={{ background: '#dcfce7' }} />Answered ({attemptedCount})</div>
-            <div><span className="st-legend-dot" style={{ background: '#fee2e2' }} />Not Answered</div>
-            <div><span className="st-legend-dot" style={{ background: '#fef3c7' }} />Marked Review</div>
-            <div><span className="st-legend-dot" style={{ background: '#e2e8f0' }} />Not Visited</div>
+            <div><span className="st-legend-dot st-legend-dot--answered" />Answered ({attemptedCount})</div>
+            <div><span className="st-legend-dot st-legend-dot--not-answered" />Not Answered</div>
+            <div><span className="st-legend-dot st-legend-dot--review" />Marked Review</div>
+            <div><span className="st-legend-dot st-legend-dot--not-visited" />Not Visited</div>
           </div>
 
           <button
@@ -331,10 +331,7 @@ export function SelfTestRunner() {
 
       {showSubmitModal && (
         <div
-          style={{
-            position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', zIndex: 1000,
-            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem',
-          }}
+          className="st-modal-backdrop"
           onClick={() => !submitting && setShowSubmitModal(false)}
         >
           <div className="st-card" style={{ width: '100%', maxWidth: '460px' }} onClick={(e) => e.stopPropagation()}>

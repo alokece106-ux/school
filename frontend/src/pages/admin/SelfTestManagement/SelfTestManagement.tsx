@@ -712,10 +712,10 @@ export function SelfTestManagement() {
         <>
           <div className="st-kpi-grid">
             <div className="st-kpi"><span className="st-kpi__label">Total Chapters</span><span className="st-kpi__value">{totalChapters}</span></div>
-            <div className="st-kpi"><span className="st-kpi__label">Published Tests</span><span className="st-kpi__value" style={{ color: '#059669' }}>{publishedCount}</span></div>
-            <div className="st-kpi"><span className="st-kpi__label">Ready to Publish</span><span className="st-kpi__value" style={{ color: '#2563eb' }}>{readyCount}</span></div>
-            <div className="st-kpi"><span className="st-kpi__label">Needs Verification</span><span className="st-kpi__value" style={{ color: '#d97706' }}>{reviewCount}</span></div>
-            <div className="st-kpi"><span className="st-kpi__label">Bank Pending</span><span className="st-kpi__value" style={{ color: '#64748b' }}>{pendingCount}</span></div>
+            <div className="st-kpi"><span className="st-kpi__label">Published Tests</span><span className="st-kpi__value st-kpi__value--success">{publishedCount}</span></div>
+            <div className="st-kpi"><span className="st-kpi__label">Ready to Publish</span><span className="st-kpi__value st-kpi__value--info">{readyCount}</span></div>
+            <div className="st-kpi"><span className="st-kpi__label">Needs Verification</span><span className="st-kpi__value st-kpi__value--warn">{reviewCount}</span></div>
+            <div className="st-kpi"><span className="st-kpi__label">Bank Pending</span><span className="st-kpi__value st-kpi__value--muted">{pendingCount}</span></div>
             <div className="st-kpi"><span className="st-kpi__label">Student Attempts</span><span className="st-kpi__value">{totalAttempts}</span></div>
           </div>
 
@@ -1036,12 +1036,12 @@ export function SelfTestManagement() {
                   ))}
                 </select>
                 {impSubjectsError && (
-                  <small style={{ color: '#dc2626', display: 'block', marginTop: '0.3rem' }}>
+                  <small className="st-helper st-helper--error">
                     {impSubjectsError}
                   </small>
                 )}
                 {!impSubjectsLoading && !impSubjectsError && impClassId && impSubjects.length === 0 && (
-                  <small style={{ color: '#64748b', display: 'block', marginTop: '0.3rem' }}>
+                  <small className="st-helper">
                     No subjects are assigned to {getClassLabel(impClassId)} yet. Configure them in the Subjects tab.
                   </small>
                 )}
@@ -1076,12 +1076,12 @@ export function SelfTestManagement() {
                   ))}
                 </select>
                 {impChaptersError && (
-                  <small style={{ color: '#dc2626', display: 'block', marginTop: '0.3rem' }}>
+                  <small className="st-helper st-helper--error">
                     {impChaptersError}
                   </small>
                 )}
                 {!impChaptersLoading && !impChaptersError && impSubjectId && impChapters.length === 0 && (
-                  <small style={{ color: '#64748b', display: 'block', marginTop: '0.3rem' }}>
+                  <small className="st-helper">
                     No chapters exist for {getClassLabel(impClassId)} and this subject yet. Add one in the Chapters tab.
                   </small>
                 )}
@@ -1184,7 +1184,7 @@ export function SelfTestManagement() {
                     Extracted: <strong>{lastImportSummary.extractedQuestionCount}</strong> • Answers Mapped: <strong>{lastImportSummary.matchedCount}</strong> • Duplicates: <strong>{lastImportSummary.duplicateCount}</strong> • Issues: <strong>{lastImportSummary.issueCount}</strong>
                   </span>
                   {Array.isArray(lastImportSummary.issues) && lastImportSummary.issues.length > 0 && (
-                    <small style={{ color: '#475569' }}>
+                    <small className="st-alert__detail">
                       {lastImportSummary.issues.slice(0, 3).map((i: any) => i.message).join(' | ')}
                       {lastImportSummary.issues.length > 3 ? ` (+${lastImportSummary.issues.length - 3} more in Review Questions below)` : ''}
                     </small>
@@ -1294,16 +1294,13 @@ export function SelfTestManagement() {
       {/* ---------------- QUESTION EDIT MODAL ---------------- */}
       {editingQuestion && (
         <div
-          style={{
-            position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', zIndex: 1000,
-            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem',
-          }}
+          className="st-modal-backdrop"
           onClick={() => setEditingQuestion(null)}
         >
           <div className="st-card" style={{ width: '100%', maxWidth: '680px', maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 className="st-card__title">Edit Question #{editingQuestion.source_question_no ?? '?'}</h3>
-              <button type="button" onClick={() => setEditingQuestion(null)}><X size={18} /></button>
+              <button type="button" className="st-modal-close" onClick={() => setEditingQuestion(null)} aria-label="Close"><X size={18} /></button>
             </div>
             <div className="st-field">
               <label>Question Text (Hindi / English / Math)</label>

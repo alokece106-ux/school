@@ -180,7 +180,7 @@ export function SelfTestPortal() {
                     </div>
 
                     {!ch.isAvailable ? (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.84rem', color: '#64748b' }}>
+                      <div className="st-runner-meta-note" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.84rem' }}>
                         <Clock size={15} /> Question Bank not published yet.
                       </div>
                     ) : ch.inProgressAttemptId ? (
@@ -212,7 +212,7 @@ export function SelfTestPortal() {
           <div className="st-kpi-grid">
             <div className="st-kpi"><span className="st-kpi__label">Completed Attempts</span><span className="st-kpi__value">{performance?.totalCompletedAttempts ?? 0}</span></div>
             <div className="st-kpi"><span className="st-kpi__label">Average Score</span><span className="st-kpi__value">{performance?.averageScore ?? 0} / 20</span></div>
-            <div className="st-kpi"><span className="st-kpi__label">Highest Score</span><span className="st-kpi__value" style={{ color: '#059669' }}>{performance?.highestScore ?? 0} / 20</span></div>
+            <div className="st-kpi"><span className="st-kpi__label">Highest Score</span><span className="st-kpi__value st-kpi__value--success">{performance?.highestScore ?? 0} / 20</span></div>
             <div className="st-kpi"><span className="st-kpi__label">Overall Accuracy</span><span className="st-kpi__value">{performance?.overallAccuracy ?? 0}%</span></div>
           </div>
 
@@ -280,16 +280,13 @@ export function SelfTestPortal() {
       {/* ---------------- PRE-TEST INSTRUCTIONS MODAL ---------------- */}
       {preTestChapter && (
         <div
-          style={{
-            position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', zIndex: 1000,
-            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem',
-          }}
+          className="st-modal-backdrop"
           onClick={() => setPreTestChapter(null)}
         >
           <div className="st-card" style={{ width: '100%', maxWidth: '500px' }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 className="st-card__title">{preTestChapter.chapterName}</h3>
-              <button type="button" onClick={() => setPreTestChapter(null)}><X size={18} /></button>
+              <button type="button" className="st-modal-close" onClick={() => setPreTestChapter(null)} aria-label="Close"><X size={18} /></button>
             </div>
             <div className="st-chapter-card__meta">
               <div>Total Questions <strong>20 MCQs</strong></div>
