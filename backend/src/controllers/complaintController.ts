@@ -18,7 +18,8 @@ export const ComplaintController = {
   submit: async (req: AuthenticatedRequest, res: Response): Promise<void> => {
     try {
       const userId = req.user?.id;
-      const complaint = await ComplaintService.submitComplaint(req.body, userId);
+      const role = req.profile?.role;
+      const complaint = await ComplaintService.submitComplaint(req.body, userId, role);
 
       res.status(201).json({
         success: true,

@@ -147,15 +147,17 @@ export const TeacherService = {
   },
 
   /**
-   * Retrieves single teacher by ID
+   * Retrieves single active teacher's safe public profile by ID.
+   * Excludes contact_email, contact_phone, and user_id to prevent PII / initial-password exposure.
    */
   async getTeacherById(id: string): Promise<TeacherRow | null> {
     if (!isSupabaseConfigured) return null;
 
     const { data, error } = await supabase
       .from('teachers')
-      .select('*')
+      .select('id, name, designation, qualification, subject, photo_path, joined_year, bio, is_active, sort_order, created_at, updated_at')
       .eq('id', id)
+      .eq('is_active', true)
       .maybeSingle();
 
     if (error) {

@@ -82,14 +82,43 @@ export const ComplaintService = {
    */
   submitComplaint: async (
     dto: SubmitComplaintDto,
-    authenticatedUserId?: string
+    authenticatedUserId?: string,
+    authenticatedRole?: string
   ): Promise<Complaint> => {
-    // 1. Input sanitization & validation
-    const studentName = dto.student_name?.trim();
-    const admissionNumber = dto.admission_number?.trim();
-    const parentName = dto.parent_name?.trim();
-    const mobileNumber = dto.mobile_number?.trim().replace(/\D/g, '');
+    let studentName = dto.student_name?.trim();
+    let admissionNumber = dto.admission_number?.trim();
+    let parentName = dto.parent_name?.trim();
+    let mobileNumber = dto.mobile_number?.trim().replace(/\D/g, '');
     const description = dto.description?.trim();
+    let studentId: string | null = null;
+
+    // For authenticated students, derive authoritative identity from DB (prevents spoofing other students)
+    if (authenticatedRole === 'student' && authenticatedUserId && isSupabaseConfigured) {
+      const { data: ownStudent } = await supabase
+        .from('students')
+        .select('id, full_name, admission_number, father_guardian_name, mother_name, contact_phone')
+        .eq('user_id', authenticatedUserId)
+        .eq('is_active', true)
+        .maybeSingle();
+
+      if (ownStudent) {
+        studentId = ownStudent.id;
+        studentName = ownStudent.full_name;
+        admissionNumber = ownStudent.admission_number;
+        parentName = parentName || ownStudent.father_guardian_name || ownStudent.mother_name || 'Guardian';
+        mobileNumber = ownStudent.contact_phone ? ownStudent.contact_phone.replace(/\D/g, '') : mobileNumber;
+      }
+    } else if (isSupabaseConfigured && admissionNumber) {
+      // Safe separate parameterized lookup (no PostgREST .or() string interpolation)
+      const { data: studentRecord } = await supabase
+        .from('students')
+        .select('id')
+        .eq('admission_number', admissionNumber)
+        .maybeSingle();
+      if (studentRecord) {
+        studentId = studentRecord.id;
+      }
+    }
 
     if (!studentName || studentName.length < 2) {
       throw new Error('Student name is required (minimum 2 characters).');
@@ -105,24 +134,6 @@ export const ComplaintService = {
     }
     if (!description || description.length < 5) {
       throw new Error('Please describe your issue or concern in detail (minimum 5 characters).');
-    }
-
-    // 2. Resolve optional student_id from database if available
-    let studentId: string | null = null;
-    if (isSupabaseConfigured) {
-      try {
-        const { data: studentRecord } = await supabase
-          .from('students')
-          .select('id')
-          .or(`admission_number.eq.${admissionNumber},user_id.eq.${authenticatedUserId || '00000000-0000-0000-0000-000000000000'}`)
-          .maybeSingle();
-
-        if (studentRecord) {
-          studentId = studentRecord.id;
-        }
-      } catch {
-        // Non-fatal
-      }
     }
 
     // 3. Create record in data layer

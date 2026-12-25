@@ -593,7 +593,25 @@ export class StudentAdminService {
         .from('students')
         .select(
           `
-          *,
+          id,
+          admission_id,
+          admission_number,
+          full_name,
+          date_of_birth,
+          gender,
+          father_guardian_name,
+          mother_name,
+          contact_phone,
+          address,
+          religion,
+          caste,
+          aadhaar_last4,
+          date_of_admission,
+          profile_photo_path,
+          user_id,
+          is_active,
+          created_at,
+          updated_at,
           student_enrollments (
             id,
             roll_number,

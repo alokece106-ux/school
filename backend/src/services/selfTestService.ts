@@ -1564,7 +1564,28 @@ export class SelfTestService {
       content_hash: normalizeQuestionHash(nextText),
     };
     if (updates.explanation !== undefined) payload.explanation = updates.explanation?.trim() || null;
-    if (updates.imageUrl !== undefined) payload.image_url = updates.imageUrl?.trim() || null;
+    if (updates.imageUrl !== undefined) {
+      const rawUrl = updates.imageUrl?.trim() || '';
+      if (!rawUrl) {
+        payload.image_url = null;
+      } else if (rawUrl.startsWith('/') && !rawUrl.startsWith('//') && !rawUrl.startsWith('/\\')) {
+        payload.image_url = rawUrl;
+      } else {
+        let parsedImgUrl: URL;
+        try {
+          parsedImgUrl = new URL(rawUrl);
+        } catch {
+          throw Object.assign(new Error('Invalid diagram image URL format.'), { statusCode: 400 });
+        }
+        if (parsedImgUrl.protocol !== 'https:') {
+          throw Object.assign(
+            new Error('Diagram image URL must use https:// or a safe relative path.'),
+            { statusCode: 400 }
+          );
+        }
+        payload.image_url = parsedImgUrl.toString();
+      }
+    }
     if (updates.isActive !== undefined) payload.is_active = Boolean(updates.isActive);
     if (updates.verificationStatus !== undefined) {
       payload.verification_status = updates.verificationStatus;

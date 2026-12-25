@@ -68,9 +68,44 @@ function ensureVapidConfigured(): boolean {
   return vapidConfigured;
 }
 
+// Strict allowlist of legitimate browser Web Push service hostnames (SSRF protection)
+const ALLOWED_PUSH_HOST_SUFFIXES = [
+  '.push.services.mozilla.com',
+  '.notify.windows.com',
+  '.push.apple.com',
+  '.googleapis.com',
+];
+
+const ALLOWED_PUSH_EXACT_HOSTS = new Set([
+  'fcm.googleapis.com',
+  'android.googleapis.com',
+  'updates.push.services.mozilla.com',
+  'push.services.mozilla.com',
+  'jmt17.google.com',
+  'web.push.apple.com',
+  'push.apple.com',
+  'push.sandbox.apple.com',
+]);
+
+function isAllowedPushHost(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase();
+  if (!host) return false;
+  // Block raw IPv4 / IPv6 literals and localhost
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(':') || host === 'localhost') {
+    return false;
+  }
+  if (ALLOWED_PUSH_EXACT_HOSTS.has(host)) return true;
+  if (host.endsWith('.googleapis.com')) {
+    return host === 'fcm.googleapis.com' || host === 'android.googleapis.com';
+  }
+  return ALLOWED_PUSH_HOST_SUFFIXES.some(
+    (suffix) => suffix !== '.googleapis.com' && host.endsWith(suffix)
+  );
+}
+
 /**
  * Validates that a Web Push subscription object has a legitimate HTTPS endpoint
- * and non-empty cryptographic keys (`p256dh`, `auth`).
+ * hosted by a recognized browser push service and non-empty cryptographic keys.
  */
 export function validatePushSubscriptionInput(
   input: any
@@ -88,6 +123,18 @@ export function validatePushSubscriptionInput(
     const parsedUrl = new URL(endpoint);
     if (parsedUrl.protocol !== 'https:') {
       return { valid: false, error: 'Push subscription endpoint must use HTTPS.' };
+    }
+    if (parsedUrl.username || parsedUrl.password) {
+      return { valid: false, error: 'Push subscription endpoint must not contain credentials.' };
+    }
+    if (parsedUrl.port && parsedUrl.port !== '443') {
+      return { valid: false, error: 'Push subscription endpoint must use default HTTPS port 443.' };
+    }
+    if (!isAllowedPushHost(parsedUrl.hostname)) {
+      return {
+        valid: false,
+        error: 'Push subscription endpoint hostname is not a recognized browser push service.',
+      };
     }
   } catch {
     return { valid: false, error: 'Malformed push subscription endpoint URL.' };
@@ -289,6 +336,20 @@ export class PushService {
       };
       testPushSubscriptions.set(normalized.endpoint, row);
       return { success: true, subscription: this.sanitizeRow(row) };
+    }
+
+    // Ownership check: prevent one user from overwriting/hijacking another user's push subscription
+    const { data: existingSub } = await supabase
+      .from('push_subscriptions')
+      .select('id, user_id')
+      .eq('endpoint', normalized.endpoint)
+      .maybeSingle();
+
+    if (existingSub && existingSub.user_id && existingSub.user_id !== userId) {
+      return {
+        success: false,
+        error: 'This push subscription endpoint is already registered to another account.',
+      };
     }
 
     const { data, error } = await supabase

@@ -54,6 +54,8 @@ const INITIAL_SAMPLE_ENQUIRIES: AdmissionEnquiry[] = [
 ];
 
 function getStoredEnquiries(): AdmissionEnquiry[] {
+  // Never read/seed localStorage admission enquiries or sample Aadhaar numbers in production
+  if (!import.meta.env.DEV) return [];
   try {
     const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
     if (!raw) {
@@ -67,6 +69,8 @@ function getStoredEnquiries(): AdmissionEnquiry[] {
 }
 
 function saveStoredEnquiries(data: AdmissionEnquiry[]): void {
+  // Never persist admission enquiries (which may include sensitive PII / Aadhaar) to localStorage in production
+  if (!import.meta.env.DEV) return;
   try {
     localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(data));
   } catch (err) {
@@ -168,29 +172,7 @@ export const admissionService = {
 
       if (response.ok) {
         const result = await response.json();
-        // Also sync to local backup
-        if (result.enquiry) {
-          const stored = getStoredEnquiries();
-          stored.unshift({
-            id: result.enquiry.id,
-            enquiry_id: result.enquiry.enquiry_id,
-            student_name: cleanStudentName,
-            date_of_birth: formData.dateOfBirth,
-            gender: formData.gender,
-            class_applying_for: formData.classApplyingFor,
-            father_guardian_name: cleanFatherName,
-            mother_name: cleanMotherName,
-            mobile_number: cleanMobile,
-            address: cleanAddress,
-            religion: cleanReligion,
-            caste: cleanCaste,
-            aadhaar_number: cleanAadhaar,
-            status: 'New',
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          });
-          saveStoredEnquiries(stored);
-        }
+        // SECURITY: Never store plaintext Aadhaar numbers in browser localStorage.
         return result;
       } else {
         const errJson = await response.json().catch(() => null);
@@ -329,8 +311,10 @@ export const admissionService = {
         body: JSON.stringify({ status }),
       });
       if (response.ok) return true;
+      if (!import.meta.env.DEV) return false;
     } catch {
-      // Local fallback
+      if (!import.meta.env.DEV) return false;
+      // Local fallback (DEV only)
     }
 
     const stored = getStoredEnquiries();
@@ -355,8 +339,10 @@ export const admissionService = {
         headers,
       });
       if (response.ok) return true;
+      if (!import.meta.env.DEV) return false;
     } catch {
-      // Local fallback
+      if (!import.meta.env.DEV) return false;
+      // Local fallback (DEV only)
     }
 
     const stored = getStoredEnquiries();

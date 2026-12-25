@@ -66,10 +66,8 @@ router.post('/student-login', async (req: AuthenticatedRequest, res: Response): 
       return;
     }
 
-    // 1. Resolve student record in database by admission number or admission ID
-    const { data: student, error: studentErr } = await supabase
-      .from('students')
-      .select(`
+    // 1. Resolve student record using separate parameterized queries (prevents PostgREST .or() filter injection)
+    const studentSelect = `
         id,
         admission_number,
         admission_id,
@@ -88,9 +86,23 @@ router.post('/student-login', async (req: AuthenticatedRequest, res: Response): 
           sections (id, name),
           academic_sessions (id, name, is_current)
         )
-      `)
-      .or(`admission_number.ilike.${cleanAdm},admission_id.ilike.${cleanAdm}`)
+      `;
+
+    let { data: student, error: studentErr } = await supabase
+      .from('students')
+      .select(studentSelect)
+      .ilike('admission_number', cleanAdm.replace(/[\\%_]/g, '\\$&'))
       .maybeSingle();
+
+    if (!student && !studentErr) {
+      const fallback = await supabase
+        .from('students')
+        .select(studentSelect)
+        .ilike('admission_id', cleanAdm.replace(/[\\%_]/g, '\\$&'))
+        .maybeSingle();
+      student = fallback.data;
+      studentErr = fallback.error;
+    }
 
     if (studentErr || !student) {
       res.status(401).json({
@@ -455,7 +467,7 @@ router.post(
     try {
       const { newPassword } = req.body || {};
 
-      if (!newPassword || typeof newPassword !== 'string' || newPassword.trim().length < 8) {
+      if (typeof newPassword !== 'string' || newPassword.length < 8) {
         res.status(400).json({
           success: false,
           message: 'New password must be at least 8 characters.',
@@ -474,12 +486,17 @@ router.post(
         return;
       }
 
-      // Update password via admin API
+      // Preserve existing user_metadata (role, full_name, admission_number, etc.) while clearing flag
+      const { data: existingAuthUser } = await supabase.auth.admin.getUserById(userId);
+      const mergedMetadata = {
+        ...(existingAuthUser?.user?.user_metadata || {}),
+        must_change_password: false,
+      };
+
+      // Update password via admin API — NEVER trim/mutate user passwords
       const { error: pwdErr } = await supabase.auth.admin.updateUserById(userId, {
-        password: newPassword.trim(),
-        user_metadata: {
-          must_change_password: false,
-        },
+        password: newPassword,
+        user_metadata: mergedMetadata,
       });
 
       if (pwdErr) {

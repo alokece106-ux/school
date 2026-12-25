@@ -13,10 +13,11 @@ import { requireAdminAuth, requireRole } from '../middleware/adminAuthMiddleware
 
 const router = Router();
 
-// Student master data queries — accessible to school administrators and authenticated teachers
+// Academic master (class/section metadata) — accessible to school administrators and teachers
 router.get('/academic-master', requireRole(['admin', 'teacher']), StudentAdminController.getAcademicMaster);
-router.get('/', requireRole(['admin', 'teacher']), StudentAdminController.list);
-router.get('/:id', requireRole(['admin', 'teacher']), StudentAdminController.getById);
+// Full student records & PII — strictly require school administrator role
+router.get('/', requireAdminAuth, StudentAdminController.list);
+router.get('/:id', requireAdminAuth, StudentAdminController.getById);
 
 // State-altering administrative endpoints — strictly require school administrator role
 router.post('/', requireAdminAuth, StudentAdminController.create);

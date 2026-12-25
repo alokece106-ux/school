@@ -60,8 +60,8 @@ export async function requireAuth(
       return;
     }
 
-    // Development fallback
-    if (process.env.NODE_ENV !== 'production') {
+    // Development fallback — strictly requires BOTH NODE_ENV=development AND ALLOW_DEV_TOKENS=true
+    if (process.env.NODE_ENV === 'development' && process.env.ALLOW_DEV_TOKENS === 'true') {
       if (token === 'dev-admin-token') {
         const authReq = req as AuthenticatedRequest;
         authReq.user = { id: 'dev-admin', email: 'admin@jpidschool.edu.in' };
