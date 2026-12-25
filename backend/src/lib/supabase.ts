@@ -54,10 +54,17 @@ export const supabase: SupabaseClient = isSupabaseConfigured
 
 /**
  * Creates an isolated, non-persisting Supabase client for one-off operations
- * such as verifying student credentials without mutating the server singleton.
+ * such as verifying user credentials without mutating the server singleton.
+ * Prefers the least-privileged anon/publishable key when configured.
  */
 export function createEphemeralAuthClient(): SupabaseClient {
-  return createClient(supabaseUrl || 'https://placeholder.supabase.co', supabaseSecretKey || 'placeholder-key', {
+  const authKey =
+    process.env.SUPABASE_ANON_KEY?.trim() ||
+    process.env.SUPABASE_PUBLISHABLE_KEY?.trim() ||
+    supabaseSecretKey ||
+    'placeholder-key';
+
+  return createClient(supabaseUrl || 'https://placeholder.supabase.co', authKey, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,

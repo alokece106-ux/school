@@ -13,6 +13,7 @@
 // ============================================
 
 import { supabase, isSupabaseConfigured } from '../lib/supabase.js';
+import { sanitizePostgrestSearch } from '../lib/dateAndFilterUtils.js';
 
 export type AdmissionStatus =
   | 'New'
@@ -104,9 +105,9 @@ export const AdmissionModel = {
     }
 
     if (filters?.search) {
-      const q = filters.search.trim();
+      const q = sanitizePostgrestSearch(filters.search);
       if (q) {
-        // Safe parameterized ilike matching against student_name, mobile_number, or enquiry_id
+        // Safe sanitized ilike matching against student_name, mobile_number, or enquiry_id
         query = query.or(
           `student_name.ilike.%${q}%,mobile_number.ilike.%${q}%,enquiry_id.ilike.%${q}%`
         );

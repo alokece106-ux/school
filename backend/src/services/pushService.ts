@@ -6,6 +6,7 @@
 // Web Push delivery, and automatic cleanup of expired endpoints.
 // ============================================
 
+import dns from 'node:dns/promises';
 import { setVapidDetails, sendNotification } from 'web-push';
 import { supabase, isSupabaseConfigured } from '../lib/supabase.js';
 import type {
@@ -86,6 +87,45 @@ const ALLOWED_PUSH_EXACT_HOSTS = new Set([
   'push.apple.com',
   'push.sandbox.apple.com',
 ]);
+
+function isPrivateOrReservedIp(ip: string): boolean {
+  const clean = ip.trim().toLowerCase();
+  const m = clean.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (m) {
+    const [a, b] = [Number(m[1]), Number(m[2])];
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    if (a >= 224) return true;
+    return false;
+  }
+  if (clean === '::1' || clean === '::' || clean.startsWith('fc') || clean.startsWith('fd') || clean.startsWith('fe80:')) {
+    return true;
+  }
+  if (clean.startsWith('::ffff:')) {
+    return isPrivateOrReservedIp(clean.slice(7));
+  }
+  return false;
+}
+
+export async function assertSafeOutboundPushUrl(endpoint: string): Promise<void> {
+  const parsed = new URL(endpoint);
+  if (parsed.protocol !== 'https:' || (parsed.port && parsed.port !== '443') || !isAllowedPushHost(parsed.hostname)) {
+    throw new Error('Blocked outbound push request to disallowed endpoint host.');
+  }
+  if (pushSender !== sendNotification) return;
+  const records = await dns.lookup(parsed.hostname, { all: true });
+  if (!records || records.length === 0) {
+    throw new Error('Push service hostname could not be resolved.');
+  }
+  for (const r of records) {
+    if (isPrivateOrReservedIp(r.address)) {
+      throw new Error('Blocked outbound push request resolving to a private/reserved IP address.');
+    }
+  }
+}
 
 function isAllowedPushHost(hostname: string): boolean {
   const host = hostname.trim().toLowerCase();
@@ -515,6 +555,7 @@ export class PushService {
     await Promise.all(
       subs.map(async (sub) => {
         try {
+          await assertSafeOutboundPushUrl(sub.endpoint);
           await pushSender(
             {
               endpoint: sub.endpoint,

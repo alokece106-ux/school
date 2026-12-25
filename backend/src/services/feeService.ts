@@ -16,7 +16,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import crypto from 'node:crypto';
 import { supabase, isSupabaseConfigured } from '../lib/supabase.js';
+import { getIndiaTodayDate, isValidIsoDate, isValidUuid, toPaise } from '../lib/dateAndFilterUtils.js';
 import { parseCSVToObjects } from '../lib/csvParser.js';
 import { NotificationService } from './notificationService.js';
 
@@ -1096,6 +1098,9 @@ export class FeeService {
       dbSyncPromise = this.syncDatabaseToStore()
         .catch((err) => {
           console.warn('[FeeService] ensureDatabaseSynced error:', err);
+          if (process.env.NODE_ENV === 'production' && !cachedStore) {
+            throw new Error(`Unable to synchronize fee records from database: ${err?.message || 'Service unavailable'}`);
+          }
         })
         .finally(() => {
           dbSyncPromise = null;
@@ -1980,6 +1985,20 @@ export class FeeService {
       return { success: false, error: 'Student record not found.' };
     }
 
+    // Strict amount, date, and mode validation before idempotency or DB writes
+    if (typeof input.amount !== 'number' || !Number.isFinite(input.amount) || input.amount <= 0) {
+      return { success: false, error: 'Payment amount must be a positive number greater than 0.' };
+    }
+    const allowedModes = new Set(['Cash', 'UPI', 'Bank Transfer', 'Cheque', 'Online', 'Card', 'DD', 'Other']);
+    const normalizedMode = String(input.paymentMode || '').trim();
+    if (!allowedModes.has(normalizedMode)) {
+      return { success: false, error: `Invalid payment mode "${normalizedMode}".` };
+    }
+    const newPaymentDate = input.paymentDate ? input.paymentDate.trim() : getIndiaTodayDate();
+    if (!isValidIsoDate(newPaymentDate)) {
+      return { success: false, error: 'Payment date must be a valid YYYY-MM-DD date.' };
+    }
+
     // 1. Idempotency Guard: prevent duplicate payments on retries
     if (input.transactionReference && input.transactionReference.trim()) {
       const txRef = input.transactionReference.trim();
@@ -1994,12 +2013,12 @@ export class FeeService {
       }
     }
 
-    // Secondary Idempotency Guard: identical payment within last 15 seconds
+    // Secondary Idempotency Guard: identical payment within last 15 seconds (IST date aware)
     const recentDuplicate = store.payments.find((p) => {
       if (p.student_id !== student.student_id) return false;
-      if (Math.abs(parseFloat(p.amount_paid) - input.amount) > 0.01) return false;
+      if (toPaise(parseFloat(p.amount_paid)) !== toPaise(input.amount)) return false;
       if (p.payment_mode !== input.paymentMode) return false;
-      if (p.payment_date !== (input.paymentDate || new Date().toISOString().split('T')[0])) return false;
+      if (p.payment_date !== newPaymentDate) return false;
       if (!p.created_at) return false;
       const ageMs = Date.now() - new Date(p.created_at).getTime();
       return ageMs >= 0 && ageMs < 15000;
@@ -2017,32 +2036,47 @@ export class FeeService {
       allocations = this.computeAutoAllocations(student.student_id, input.amount);
     }
 
-    // 3. Validate allocations sum equals total amount
-    const allocSum = allocations.reduce((sum, a) => sum + a.amount, 0);
-    if (Math.abs(allocSum - input.amount) > 0.01) {
+    // 3. Validate every individual allocation is strictly positive and integer-paise sum matches
+    for (const a of allocations) {
+      if (typeof a.amount !== 'number' || !Number.isFinite(a.amount) || a.amount <= 0) {
+        return { success: false, error: 'Each fee allocation amount must be a positive number.' };
+      }
+    }
+    const allocSumPaise = allocations.reduce((sum, a) => sum + toPaise(a.amount), 0);
+    const inputPaise = toPaise(input.amount);
+    if (allocSumPaise !== inputPaise) {
       return {
         success: false,
-        error: `Sum of allocations (₹${allocSum.toFixed(2)}) must exactly equal payment amount (₹${input.amount.toFixed(2)}).`,
+        error: `Sum of allocations (₹${(allocSumPaise / 100).toFixed(2)}) must exactly equal payment amount (₹${(inputPaise / 100).toFixed(2)}).`,
       };
     }
 
-    const newPaymentDate = input.paymentDate || new Date().toISOString().split('T')[0];
     const isManualReceipt = Boolean(
       input.receiptNumber && input.receiptNumber.trim() && !input.autoGenerateReceipt
     );
 
-    // 4. Resolve Database Context (Student & Active Session) if configured
+    // 4. Resolve Database Context (Student & Active Session) — fail closed on errors!
     let dbStudent: any = null;
     let activeSessionId: string | null = null;
 
     if (isSupabaseConfigured) {
       try {
-        const { data: foundStudent } = await supabase
-          .from('students')
-          .select('id, admission_number')
-          .or(`id.eq.${student.student_id},admission_number.eq.${student.admission_number}`)
-          .maybeSingle();
-        dbStudent = foundStudent;
+        if (isValidUuid(student.student_id)) {
+          const { data: foundById } = await supabase
+            .from('students')
+            .select('id, admission_number')
+            .eq('id', student.student_id)
+            .maybeSingle();
+          dbStudent = foundById;
+        }
+        if (!dbStudent && student.admission_number) {
+          const { data: foundByAdm } = await supabase
+            .from('students')
+            .select('id, admission_number')
+            .eq('admission_number', student.admission_number)
+            .maybeSingle();
+          dbStudent = foundByAdm;
+        }
 
         const { data: activeSession } = await supabase
           .from('academic_sessions')
@@ -2063,6 +2097,18 @@ export class FeeService {
         }
       } catch (err: any) {
         console.error('[FeeService] Supabase context lookup error:', err);
+        return {
+          success: false,
+          error: 'Database unavailable while verifying student/session. Payment was NOT recorded.',
+        };
+      }
+
+      // FAIL CLOSED: Never silently skip DB persistence and return HTTP 201!
+      if (!dbStudent || !activeSessionId) {
+        return {
+          success: false,
+          error: 'Could not verify authoritative student or active academic session in database. Payment was NOT recorded.',
+        };
       }
     } else if (process.env.NODE_ENV === 'production') {
       return {

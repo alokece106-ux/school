@@ -16,6 +16,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { supabase, isSupabaseConfigured } from '../lib/supabase.js';
+import { isValidUuid } from '../lib/dateAndFilterUtils.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -283,13 +284,21 @@ export const ComplaintModel = {
   ): Promise<Complaint[]> => {
     if (isSupabaseConfigured && (userId || admissionNumber)) {
       try {
+        const safeUserId = isValidUuid(userId) ? userId.trim() : null;
+        const safeAdm =
+          typeof admissionNumber === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(admissionNumber.trim())
+            ? admissionNumber.trim()
+            : null;
+
         let query = supabase.from('complaints').select('*');
-        if (userId && admissionNumber) {
-          query = query.or(`user_id.eq.${userId},admission_number.eq.${admissionNumber}`);
-        } else if (userId) {
-          query = query.eq('user_id', userId);
-        } else if (admissionNumber) {
-          query = query.eq('admission_number', admissionNumber);
+        if (safeUserId && safeAdm) {
+          query = query.or(`user_id.eq.${safeUserId},admission_number.eq.${safeAdm}`);
+        } else if (safeUserId) {
+          query = query.eq('user_id', safeUserId);
+        } else if (safeAdm) {
+          query = query.eq('admission_number', safeAdm);
+        } else {
+          return [];
         }
 
         const { data, error } = await query.order('created_at', { ascending: false });

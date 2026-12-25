@@ -28,7 +28,7 @@ async function resolveStudentPhotoUrl(path: string | null | undefined): Promise<
     const cleanPath = path.replace(/^student-photos\//, '');
     const { data, error } = await supabase.storage
       .from('student-photos')
-      .createSignedUrl(cleanPath, 60 * 60 * 24 * 365);
+      .createSignedUrl(cleanPath, 60 * 60); // Short-lived 1-hour URL
     if (!error && data?.signedUrl) {
       return data.signedUrl;
     }
@@ -48,7 +48,7 @@ router.post('/student-login', async (req: AuthenticatedRequest, res: Response): 
   try {
     const { admissionNumber, password } = req.body || {};
     const cleanAdm = typeof admissionNumber === 'string' ? admissionNumber.trim() : '';
-    const cleanPwd = typeof password === 'string' ? password.trim() : '';
+    const cleanPwd = typeof password === 'string' ? password : ''; // NEVER trim/mutate user passwords
 
     if (!cleanAdm || !cleanPwd) {
       res.status(400).json({
@@ -506,6 +506,15 @@ router.post(
           message: 'Failed to update password: ' + pwdErr.message,
         });
         return;
+      }
+
+      // Best-effort revocation of other active sessions after password change
+      try {
+        if (typeof (supabase.auth.admin as any).signOut === 'function') {
+          await (supabase.auth.admin as any).signOut(userId, 'others');
+        }
+      } catch {
+        // Non-fatal if SDK/provider does not support scoped admin signOut
       }
 
       res.status(200).json({
